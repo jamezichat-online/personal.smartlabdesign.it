@@ -64,7 +64,7 @@ function polishedNormals(geo){
  for(const ids of buckets.values()){const normal=new THREE.Vector3();for(const i of ids)normal.add(new THREE.Vector3(n.getX(i),n.getY(i),n.getZ(i)));normal.normalize();for(const i of ids)n.setXYZ(i,normal.x,normal.y,normal.z);}
  n.needsUpdate=true;return geo;
 }
-const satinGlass=new THREE.MeshPhysicalMaterial({color:0xeeeae3,metalness:0,roughness:.43,ior:1.46,clearcoat:.35,clearcoatRoughness:.32,envMapIntensity:.65});
+const satinGlass=new THREE.MeshPhysicalMaterial({color:0xeeeae3,metalness:0,roughness:.43,ior:1.46,clearcoat:.35,clearcoatRoughness:.32,envMapIntensity:.65,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const ceramic=new THREE.MeshPhysicalMaterial({color:0xe5e3dc,metalness:0,roughness:.3,clearcoat:.6,clearcoatRoughness:.2});
 const finishes={
  titanium:{metal:0xb8b8b3,glass:0xeeeae3,roughness:.145,glassRoughness:.43},
@@ -79,6 +79,10 @@ function setFinish(name){
  document.querySelectorAll('.finish').forEach(button=>{const active=button.dataset.finish===name;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active)});
 }
 function solid(outline,depth,bevel,material){const geo=new THREE.ExtrudeGeometry(outline,{depth,bevelEnabled:true,bevelSegments:20,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:128});return new THREE.Mesh(polishedNormals(geo),material);}
+function displayCut(isLeft,point){
+ const cx=isLeft?-1.53:1.53;
+ return `vec2 ds=${point}.xy-vec2(${cx},0.);float dr=${isLeft?'ds.x<0.':'ds.x>0.'}?.40:0.;vec2 dq=max(abs(ds)-vec2(1.548,2.138)+dr,0.);bool displayArea=dr>0.?pow(dq.x/dr,2.25)+pow(dq.y/dr,2.25)<1.:max(abs(ds.x)-1.548,abs(ds.y)-2.138)<0.;if(displayArea)discard;`;
+}
 function shell(parent,x0,x1,rl,rr){
  // The metal front lands at z=.045, the common display/hinge contact plane.
  const body=solid(shape(x0,x1,-h/2,h/2,rl,rr),.120,.035,railMaterial(parent===left));body.position.z=-.11;
@@ -89,12 +93,18 @@ function shell(parent,x0,x1,rl,rr){
  };
  depth.customProgramCacheKey=()=>parent===left?'rail-shadow-left':'rail-shadow-right';body.customDepthMaterial=depth;parent.add(body);
  const border=shape(x0+.025,x1-.025,-h/2+.025,h/2-.025,Math.max(.005,rl-.025),Math.max(.005,rr-.025));
- const bezelMaterial=graphite.clone();bezelMaterial.polygonOffset=true;bezelMaterial.polygonOffsetFactor=-.5;bezelMaterial.polygonOffsetUnits=-.5;
+ const bezelMaterial=graphite.clone();
+ bezelMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 bezelPoint;').replace('#include <begin_vertex>','#include <begin_vertex>\nbezelPoint=position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 bezelPoint;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+displayCut(parent===left,'bezelPoint'));
+ };
+ bezelMaterial.customProgramCacheKey=()=>parent===left?'bezel-cut-left':'bezel-cut-right';
  const bezel=new THREE.Mesh(new THREE.ShapeGeometry(border,128),bezelMaterial);bezel.position.z=.045;parent.add(bezel);
  // Only the fixed half has a frosted rear panel. The moving half carries the cover display.
  if(parent===right){const inset=.045;
   const rear=solid(shape(x0+inset,x1-inset,-h/2+inset,h/2-inset,.012,.415),.018,.012,satinGlass);
-  rear.position.z=-.159;parent.add(rear);
+  // Exterior glass and metal both terminate at z=-.145: no proud glass edge.
+  rear.position.z=-.133;parent.add(rear);
  }
  return body;
 }
@@ -116,7 +126,7 @@ function cameraIsland(){
   const t=j/layers,e=Math.sin(t*Math.PI/2);
   const x0=.65+.12*e,x1=3.005-.09*e,y0=1.075+.065*e,y1=2.05-.065*e;
   const contour=shape(x0,x1,y0,y1,(y1-y0)*.5,(y1-y0)*.5).getSpacedPoints(count);
-  for(let i=0;i<count;i++)positions.push(contour[i].x,contour[i].y,-.17-.115*t);
+  for(let i=0;i<count;i++)positions.push(contour[i].x,contour[i].y,-.145-.140*t);
  }
  for(let j=0;j<layers;j++)for(let i=0;i<count;i++){
   const a=j*count+i,b=j*count+(i+1)%count,c=a+count,d=b+count;
@@ -165,7 +175,7 @@ for(const x of [1.72,2.27]){
 // Openings remove the rail surface and expose recessed socket walls.
 function railCut(isLeft){
  const holes=isLeft?Array.from({length:6},(_,i)=>[-2.48+i*.125,.027,.027]):[[.91,.255,.048],...Array.from({length:5},(_,i)=>[2.10+i*.125,.027,.027])];
- return holes.map(([x,rx,rz])=>`if(railPoint.y < -2.17 && capsule(railPoint.xz-vec2(${x.toFixed(5)},-.052),vec2(${rx.toFixed(5)},${rz.toFixed(5)})) < 0.) discard;`).join('\n');
+ return 'if(railPoint.z>.025){'+displayCut(isLeft,'railPoint')+'}\n'+holes.map(([x,rx,rz])=>`if(railPoint.y < -2.17 && capsule(railPoint.xz-vec2(${x.toFixed(5)},-.052),vec2(${rx.toFixed(5)},${rz.toFixed(5)})) < 0.) discard;`).join('\n');
 }
 function railMaterial(isLeft){
  const material=titanium.clone();railMaterials.push(material);
@@ -222,14 +232,15 @@ const frag=`precision highp float;
  ${study01EffectsGLSL}
  float rounded(vec2 p,vec2 size,float r){vec2 q=abs(p)-size+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
  vec2 imageRevealField(vec2 imagePoint,float p,bool cover){
-  float amount=pow(max(0.,1.-abs(2.*p-1.)),.72);
-  float side=smoothstep(0.,1.,clamp((cover?imagePoint.x:-imagePoint.x)/3.14,0.,1.));
-  float rim=1.-smoothstep(0.,.14,max(0.,1.-abs(imagePoint.y)/2.20));
-  float edge=max(side,rim);
-  // At 90 degrees amount=1: both masks cover EVERY image-plane pixel.
-  // On either side of 90 degrees both masks decrease monotonically to zero.
-  return vec2(pow(amount,.65)*mix(.42+.58*edge,1.,amount),
-              amount*mix(.20+.80*edge,1.,amount));
+  float u=clamp(cover?1.-imagePoint.x/3.14:-imagePoint.x/3.14,0.,1.);
+  float rise=smoothstep(0.,.5,p);
+  float travel=smoothstep(.5,1.,p);
+  // Hold the peak strengths; move a soft front across the IMAGE plane instead
+  // of fading every pixel uniformly. At 90 degrees the whole half is covered.
+  float feather=.18;
+  float boundary=mix(-feather,1.+feather,travel);
+  float coverage=rise*smoothstep(boundary-feather,boundary+feather,u);
+  return vec2(.80,.50)*coverage;
  }
  void main(){
  if(visibleFace<.5)discard;
@@ -274,7 +285,8 @@ const frag=`precision highp float;
  col=mix(col,texture2D(blurSmall,clamp(uv,0.,1.)).rgb,smoothstep(0.,.34,field.x));
  col=mix(col,texture2D(blurMedium,clamp(uv,0.,1.)).rgb,smoothstep(.20,.68,field.x));
  col=mix(col,texture2D(blurLarge,clamp(uv,0.,1.)).rgb,smoothstep(.58,1.,field.x));
- float shadow=moving?field.y:0.;
+ // Fixed half switches on gradually: 50% emitted content at 90 degrees.
+ float shadow=moving?field.y:1.-smoothstep(0.,1.,opening);
  // Broad low-energy specular lobe for the matte display coating.
  // BackSide rendering reverses GL winding; use the physical cover normal explicitly.
  vec3 N=normalize(worldNormal)*(face>1.5?-1.:1.);
@@ -304,11 +316,11 @@ const frag=`precision highp float;
  }`;
 function screen(parent,x0,x1,z,face,back=false,rl=x0<0?.395:.003,rr=x0<0?.003:.395){const geo=new THREE.ShapeGeometry(shape(x0,x1,-h/2+.065,h/2-.065,rl,rr),128);
  const u={lightLevel:studioLight,picture:{value:null},blurSmall:{value:null},blurMedium:{value:null},blurLarge:{value:null},outerEdge:{value:new THREE.Vector3()},opening:{value:.7},face:{value:face},bound:{value:-w},deviceInverse:{value:new THREE.Matrix4()},cameraInDevice:{value:new THREE.Vector3()},visibleFace:{value:1}};uniforms.push(u);
- const mat=new THREE.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:frag,side:back?THREE.BackSide:THREE.FrontSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const mat=new THREE.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:frag,side:back?THREE.BackSide:THREE.FrontSide,toneMapped:false});
  const mesh=new THREE.Mesh(geo,mat);mesh.position.z=z;parent.add(mesh);return mesh;}
 // Inner sheets overlap slightly; their texture and exterior aperture agree at 180°.
-const insideRight=screen(right,-.008,w-.065,.045,0,false,.001,.395);
-const insideLeft=screen(left,-w+.065,.008,.045,1,false,.395,.001);
+const insideRight=screen(right,0,w-.065,.045,0,false,0,.395);
+const insideLeft=screen(left,-w+.065,0,.045,1,false,.395,0);
 const outsideLeft=screen(left,-w+.065,-.015,-.160,2,true);
 // Circular cover camera in the latest supplied closed-device reference.
 rearDisc(left,-w+.265,h/2-.29,-.164,.091,.012,black);
