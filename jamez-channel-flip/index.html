@@ -779,8 +779,8 @@ function camStep(dt){
  if(!reduced){const zin=clamp(Math.min(cv.width/668,cv.height/860)/baseScale(),1,1.46);
   if(state.mode==='drag'){z=1+.1*state.pull;y=HOME.y+95*state.pull;x=HOME.x+state.aim*14;w=7}
   else if(state.mode==='launch'||state.mode==='air'){z=zin;x=547;y=show.on?(show.def.scr?769:318):clamp(state.y,318,1190);w=show.on?5:8;
-   if(show.on&&SECRETS[show.trick]){const zmax=Math.min(cv.width/480,cv.height/620)/baseScale();z=Math.max(zin,Math.min(zin*1.3,zmax))*(1+.07*punch);
-    x=lerp(547,state.x,.75);y=lerp(y,state.y-40,.6);w=7}}}
+   if(show.on&&SECRETS[show.trick]){const zmax=Math.min(cv.width/330,cv.height/470)/baseScale();z=Math.max(zin,Math.min(zin*1.75,zmax))*(1+.07*punch);
+    const half=cv.width/(baseScale()*z)/2;x=state.x;y=state.y-30;w=8;if(show.trick==='floater')x=Math.max(x,RIM.x+52-half)}}}
  const vh=cv.height/(baseScale()*z),lo=vh/2-110,hi=PLATE_H-vh/2+110;y=lo<hi?clamp(y,lo,hi):HOME.y+(state.mode==='drag'?y-HOME.y:0);
  for(const[k,v,t,o]of[['z','vz',z,w*.85],['x','vx',x,w],['y','vy',y,w]]){cam[v]+=(o*o*(t-cam[k])-2*o*cam[v])*dt;cam[k]+=cam[v]*dt}
 }
