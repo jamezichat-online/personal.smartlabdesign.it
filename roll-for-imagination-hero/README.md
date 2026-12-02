@@ -53,8 +53,8 @@ Tutte le immagini del progetto vanno generate nella stessa chat ChatGPT ("Layer 
 - Simbolo "&" generato in ChatGPT (`source/pulsanti/logo-simbolo-chatgpt-originale.png`), elaborato da `tools/make_logo.py` in `assets/logo-amp.webp` + `logo-amp-n.webp`.
 - Usa lo stesso shader delle card (`initMetal`, modalità UV semplice): stessa luce del cursore, scia e sweep. Senza WebGL resta l'immagine statica.
 
-## Cornice di pagina
+## Cornice della barra menu
 
-- Angolo generato in ChatGPT (`source/pulsanti/cornice-pagina-angolo-chatgpt-originale.png`), elaborato da `tools/make_page_frame.py` in `assets/frame-corner.webp`, `frame-edge-h.webp`, `frame-edge-v.webp` (bordi a tile speculare, senza giunture).
-- In pagina (`.pf`): 4 angoli specchiati + 4 bordi ripetuti, tutto scalato da `--m` (px CSS per px texture): desktop `.2px * --u`, mobile `.085px` con cornice fissa sul viewport.
-- `drawFrame()` disegna solo lo sfondo e i filetti della barra del menù.
+- Angolo generato in ChatGPT (`source/pulsanti/cornice-pagina-angolo-chatgpt-originale.png`), elaborato da `tools/make_page_frame.py` in `assets/frame-corner.webp` e `frame-edge-h.webp` (bordo a tile speculare, senza giunture).
+- In pagina (`.pf`): 4 angoli specchiati + 2 bordi orizzontali ripetuti attorno alla sola barra del menu; tutto scalato da `--m` (px CSS per px texture): desktop `.0825px * --u`, mobile `.07px` (barra fissa in alto).
+- `drawFrame()` disegna solo lo sfondo scuro della barra.
