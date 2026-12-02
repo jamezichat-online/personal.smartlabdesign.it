@@ -188,6 +188,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   .glow,.core,#l-clouds img{animation:none}
   .card,.nav a::after,.card svg,.layer{transition:none}
 }
+.gyro-chip{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);z-index:60;
+  font:600 11px/1 'Cinzel',serif;letter-spacing:.16em;text-transform:uppercase;color:#f3dfa6;background:rgba(14,10,24,.72);
+  border:1px solid rgba(230,196,120,.55);border-radius:999px;padding:11px 18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
 </style>
 </head>
 <body>
@@ -370,19 +373,57 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
   /* ---------- pointer / gyro ---------- */
   let tx = 0, ty = 0, cx = 0, cy = 0, engaged = false, idleAmt = 1;
+  const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
   const setT = (x, y) => {
     const r = hero.getBoundingClientRect();
-    tx = Math.max(-1, Math.min(1, ((x - r.left) / r.width - .5) * 2));
-    ty = Math.max(-1, Math.min(1, ((y - r.top) / r.height - .5) * 2));
+    tx = clamp(((x - r.left) / r.width - .5) * 2);
+    ty = clamp(((y - r.top) / r.height - .5) * 2);
     engaged = true;
   };
-  let px = 0, py = 0, lastMove = -9;
-  hero.addEventListener('pointermove', e => { setT(e.clientX, e.clientY); px = e.clientX; py = e.clientY; lastMove = performance.now() / 1000; }, { passive: true });
-  hero.addEventListener('pointerleave', () => { engaged = false; });
-  addEventListener('deviceorientation', e => {
-    if (e.gamma == null) return;
-    tx = Math.max(-1, Math.min(1, e.gamma / 22)); ty = Math.max(-1, Math.min(1, (e.beta - 50) / 22)); engaged = true;
+  let px = 0, py = 0, lastMove = -9, gyroLast = -9, g0 = null, pTx = 0, pTy = 0;
+  const gyroLive = () => performance.now() / 1000 - gyroLast < 1.2;
+  // mouse / pen only: on touch screens the parallax belongs to the gyroscope
+  hero.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    setT(e.clientX, e.clientY); px = e.clientX; py = e.clientY; lastMove = performance.now() / 1000;
   }, { passive: true });
+  hero.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !gyroLive()) engaged = false; });
+
+  /* gyroscope: tilt relative to how the phone is held (auto-calibrated, slow re-centring), screen-rotation aware.
+     iOS asks for permission on a user gesture, so a small chip triggers it; Android needs nothing. */
+  const onTilt = e => {
+    if (e.gamma == null || e.beta == null) return;
+    const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let x = e.gamma, y = e.beta;
+    if (ang === 90) { x = e.beta; y = -e.gamma; }
+    else if (ang === -90 || ang === 270) { x = -e.beta; y = e.gamma; }
+    else if (ang === 180) { x = -x; y = -y; }
+    if (!g0) g0 = { x, y };
+    g0.x += (x - g0.x) * .0015; g0.y += (y - g0.y) * .0015;
+    tx = clamp((x - g0.x) / 16); ty = clamp((y - g0.y) / 14);
+    const now = performance.now() / 1000;
+    gyroLast = now; engaged = true;
+    // title light follows the tilt: a virtual point travelling across the hero
+    const r = hero.getBoundingClientRect();
+    px = r.left + r.width * (.5 + tx * .5); py = r.top + r.height * (.5 + ty * .5);
+    if (Math.abs(tx - pTx) + Math.abs(ty - pTy) > .004) lastMove = now;
+    pTx = tx; pTy = ty;
+  };
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const listenTilt = () => addEventListener('deviceorientation', onTilt, { passive: true });
+  if (coarse && !reduce && typeof DeviceOrientationEvent !== 'undefined') {
+    listenTilt();    // Android/Chrome: events just flow; iOS: silent until permission is granted
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') setTimeout(() => {
+      if (gyroLast > 0) return;
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'gyro-chip'; chip.textContent = 'Attiva il movimento';
+      hero.appendChild(chip);
+      chip.addEventListener('click', async () => {
+        try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+        chip.remove();
+      });
+    }, 1200);
+  }
 
   /* ---------- candle life: rare crackle sparks, a thin smoke wisp from each wick, dust lit by the flames ---------- */
   const cv = $('embers'), g = cv.getContext('2d');
