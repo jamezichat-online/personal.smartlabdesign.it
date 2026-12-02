@@ -304,6 +304,7 @@ button:disabled { opacity:.55; cursor:default }
 .terrain-divider::after { content:"‹  ›"; position:absolute; left:var(--divider); top:50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:44px; height:44px; border:1px solid #e5c994; border-radius:50%; background:#211c17; color:#f0e5d0; font:700 19px system-ui; box-shadow:0 2px 8px #0009 }
 .terrain-divider input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; pointer-events:auto }
 .terrain-divider:focus-within::after { outline:3px solid #fff; outline-offset:3px }
+.terrain-surface { border:2px solid #82653d; box-shadow:inset 0 0 0 1px #e5c994,0 8px 24px #0008; background:#1b1712 }
 
 #atlas-detail{width:min(90vw,720px);max-height:85svh;padding:clamp(1rem,5vw,3rem);background:var(--bg);color:var(--paper);border:1px solid var(--gold)}#atlas-detail::backdrop{background:#000c}#atlas-detail h2{color:var(--amber);font:400 2.4rem var(--display)}#atlas-detail h3{color:var(--amber)}
 </style></head>
@@ -431,7 +432,7 @@ function relations(label, entries) {
 
 // Coordinates are source-image UVs: x right, y down, with no reprojection.
 const terrainClasses = ["unknown","water","plains","forest","desert","snow","mountain","hills","swamp"];
-const terrainMaterials = [[45,40,36],[23,72,84],[139,137,94],[73,100,66],[190,155,94],[206,211,217],[142,106,89],[158,123,83],[83,104,101]];
+const terrainMaterials = [[108,96,76],[16,71,81],[150,144,99],[58,93,61],[194,155,98],[205,211,205],[125,111,100],[160,127,83],[75,100,87]];
 const terrainAltitudes = [0,0,.011,.014,.012,.020,.068,.035,.008];
 
 function tagTerrain(r,g,b) {
@@ -556,7 +557,12 @@ function makeTerrainRenderer(canvas,image,raster) {
       shade.xy+=water*.12*vec2(sin(uv.x*145.+uv.y*60.+clock),cos(uv.y*330.-clock*.6));
       float key=.55+.47*max(0.,dot(normalize(shade),normalize(vec3(-.6,.55,.72))));
       float fleck=fract(sin(dot(floor(uv*vec2(935.,711.)),vec2(12.9898,4.1414)))*1037.);
-      vec3 base=mat.rgb*key*(1.+woodland*(fleck-.5)*.24);
+      float paper=fract(sin(dot(floor(uv*vec2(1440.,1060.)),vec2(17.31,9.71)))*31741.31);
+      float textureDetail=mix(.96,1.04,paper);
+      float canopy=1.+woodland*((fleck-.5)*.36);
+      vec3 base=mat.rgb*key*textureDetail*canopy;
+      float ridge=clamp(altitude*7.,0.,.35)*smoothstep(.72,.93,n.z);
+      base=mix(base,vec3(.76,.72,.64),ridge);
       base+=water*.075*pow(max(0.,sin(uv.y*88.+uv.x*51.-clock*.9)),8.);
       float fog=clamp((.55-uv.y)*tilt*.23,0.,.26);
       base=mix(base,vec3(.39,.46,.54),fog);
