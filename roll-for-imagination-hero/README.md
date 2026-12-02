@@ -41,3 +41,9 @@ Tutte le immagini del progetto vanno generate nella stessa chat ChatGPT ("Layer 
 - Layer a 1672×941 (nessun upscale per ora).
 - Card e icone sono in codice (non identiche al mockup); logo "&" tipografico.
 - Da fare: integrazione nel sito completo, eventuale upscale 2×, versione verticale dedicata più spinta.
+
+## Card centrali (cornice oro riflettente)
+
+- Grafica generata con ChatGPT Image 2 (cornice + sheet icone) in `source/pulsanti/`.
+- `tools/make_cards.py` ritaglia la cornice, ricava la normal map (`card-frame-n.webp`) e divide le icone in `assets/icon-1..6.webp`.
+- `initCards()` in `index.html`: shader WebGL con campionamento 9-slice (angoli mai deformati), luce puntuale che segue il cursore con scia, sweep di riflesso a riposo e boost in hover. Senza WebGL resta la cornice statica via `border-image`.

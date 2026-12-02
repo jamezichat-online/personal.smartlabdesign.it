@@ -114,23 +114,24 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
 /* ================= CARDS ================= */
 .cards{position:absolute;left:298px;top:201px;display:grid;grid-template-columns:repeat(6,169px);gap:14.6px}
-.card{--c:12px;position:relative;display:flex;flex-direction:column;align-items:center;height:135px;text-decoration:none;color:var(--cream);
-  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
-  background:linear-gradient(135deg,#dfb25c,#8a5818 42%,#c99a45 64%,#6a4210);
+.card{--c:14px;position:relative;display:flex;flex-direction:column;align-items:center;height:135px;text-decoration:none;color:var(--cream);
   transition:transform .35s cubic-bezier(.2,.7,.2,1),filter .35s}
-.card::before{content:"";position:absolute;inset:1.5px;z-index:0;
-  clip-path:polygon(10.5px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
-  background:radial-gradient(120% 90% at 50% 0%,rgba(44,31,16,.45),rgba(8,7,13,.88) 62%);backdrop-filter:blur(3px);transition:background .35s}
-.card::after{content:"";position:absolute;inset:6px;z-index:0;pointer-events:none;
-  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
-  box-shadow:inset 0 0 0 1px rgba(227,180,94,.22)}
-.card svg{position:relative;z-index:1;width:56px;height:56px;margin-top:14px;filter:drop-shadow(0 0 7px rgba(255,170,60,.45));transition:transform .35s cubic-bezier(.2,.7,.2,1),filter .35s}
-.card b{position:relative;z-index:1;margin-top:10px;font:700 14.6px/1 "Cinzel",serif;letter-spacing:.015em;color:#f2e6c9;text-transform:uppercase;white-space:nowrap}
+/* dark leather panel, tucked under the gold frame */
+.card::before{content:"";position:absolute;inset:3px;z-index:0;
+  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
+  background:radial-gradient(120% 90% at 50% 0%,rgba(44,31,16,.45),rgba(8,7,13,.9) 62%);backdrop-filter:blur(3px);transition:background .35s}
+/* static frame (9-slice of the ChatGPT artwork): fallback until the WebGL metal rim takes over */
+.card::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-sizing:border-box;border:21px solid transparent;
+  border-image-source:url(assets/card-frame.webp);border-image-slice:170;border-image-width:21px;border-image-repeat:stretch}
+.card.gl::after{display:none}
+.card .ic{position:relative;z-index:1;width:64px;height:64px;margin-top:9px;object-fit:contain;filter:drop-shadow(0 0 7px rgba(255,170,60,.35));transition:transform .35s cubic-bezier(.2,.7,.2,1),filter .35s}
+.card b{position:relative;z-index:1;margin-top:8px;font:700 14.6px/1 "Cinzel",serif;letter-spacing:.015em;color:#f2e6c9;text-transform:uppercase;white-space:nowrap}
 .card span{position:relative;z-index:1;margin-top:8px;font:500 14.2px/1 "Cormorant Garamond",serif;color:#ddd0b2;letter-spacing:.02em;white-space:nowrap}
 .card:hover,.card:focus-visible{transform:translateY(-6px);filter:drop-shadow(0 10px 22px rgba(255,160,50,.35))}
-.card:hover::before,.card:focus-visible::before{background:radial-gradient(120% 90% at 50% 0%,rgba(120,80,30,.65),rgba(16,12,18,.88) 64%)}
-.card:hover svg,.card:focus-visible svg{transform:scale(1.1);filter:drop-shadow(0 0 12px rgba(255,190,80,.8))}
+.card:hover::before,.card:focus-visible::before{background:radial-gradient(120% 90% at 50% 0%,rgba(120,80,30,.55),rgba(16,12,18,.9) 64%)}
+.card:hover .ic,.card:focus-visible .ic{transform:scale(1.08);filter:drop-shadow(0 0 12px rgba(255,190,80,.7))}
 .card:focus-visible{outline:2px solid #f6d98a;outline-offset:4px}
+.card .rim{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 .card:active{transform:translateY(-2px) scale(.985)}
 
 /* ================= MOBILE / PORTRAIT COMPOSITION ================= */
@@ -177,9 +178,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   .desc br{display:none}
 
   .cards{position:relative;left:auto;top:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:560px;margin:26px auto 0;padding:0 16px}
-  .card{height:112px;--c:10px}
-  .card svg{width:44px;height:44px;margin-top:11px}
-  .card b{font-size:12.5px;margin-top:8px}
+  .card{height:112px;--c:12px}
+  .card .ic{width:48px;height:48px;margin-top:8px}
+  .card b{font-size:12.5px;margin-top:6px}
   .card span{font-size:13px;margin-top:6px}
   .card span{white-space:normal;text-align:center;padding:0 8px;line-height:1.1}
   .card:hover,.card:focus-visible{transform:none}
@@ -189,7 +190,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 }
 @media (prefers-reduced-motion:reduce){
   .glow,.core,#l-clouds img{animation:none}
-  .card,.nav a::after,.card svg,.layer{transition:none}
+  .card,.nav a::after,.card .ic,.layer{transition:none}
 }
 .gyro-chip{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);z-index:60;
   font:600 11px/1 'Cinzel',serif;letter-spacing:.16em;text-transform:uppercase;color:#f3dfa6;background:rgba(14,10,24,.72);
@@ -293,39 +294,27 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
     <nav class="cards" aria-label="Sezioni della campagna">
       <a class="card" href="#campioni">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="url(#gold)">
-          <circle cx="27" cy="13" r="6.5"/><path d="M15 47V31q0-9 12-9t12 9v16z"/>
-          <circle cx="10.5" cy="21" r="4.6"/><path d="M2 47V37q0-7 8.5-7 4 0 6.5 1.6V47z" opacity=".9"/>
-          <circle cx="43.5" cy="21" r="4.6"/><path d="M52 47V37q0-7-8.5-7-4 0-6.5 1.6V47z" opacity=".9"/></g></svg>
+        <img class="ic" src="assets/icon-1.webp" alt="" width="224" height="224" decoding="async">
         <b>I Campioni</b><span>I protagonisti</span>
       </a>
       <a class="card" href="#living-map">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="url(#gold)"><path d="M4 13 19 8l16 6 15-5v32l-15 5-16-6-15 5z"/></g>
-          <g fill="none" stroke="#1a1006" stroke-width="1.6" stroke-linecap="round"><path d="M19 8v32M35 14v32"/><path d="M9 33c5-7 9 1 14-5s9 2 14-4" stroke-dasharray="2.5 2.5"/></g>
-          <path d="M40 20l3 3 3-3-3-4z" fill="#1a1006"/></svg>
+        <img class="ic" src="assets/icon-2.webp" alt="" width="224" height="224" decoding="async">
         <b>Living Map</b><span>Atlante di Faerûn</span>
       </a>
       <a class="card" href="#cronache">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="url(#gold)"><path d="M27 14C20 9 11 9 4 11v33c7-2 16-2 23 3 7-5 16-5 23-3V11c-7-2-16-2-23 3z"/></g>
-          <g fill="none" stroke="#1a1006" stroke-width="1.5" stroke-linecap="round"><path d="M27 14v33"/><path d="M9 18c5-1 11-1 14 1M9 24c5-1 11-1 14 1M9 30c5-1 11-1 14 1M45 18c-5-1-11-1-14 1M45 24c-5-1-11-1-14 1M45 30c-5-1-11-1-14 1"/></g></svg>
+        <img class="ic" src="assets/icon-3.webp" alt="" width="224" height="224" decoding="async">
         <b>Cronache</b><span>La storia della campagna</span>
       </a>
       <a class="card" href="#codex">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="url(#gold)"><path d="M10 8h24c4 0 6 2 6 6v26c0 4 2 6 6 6H18c-5 0-8-3-8-8z"/><path d="M40 14c0-4 3-6 6-6s5 2 5 5-2 5-5 5h-6z" opacity=".85"/></g>
-          <g fill="none" stroke="#1a1006" stroke-width="1.5" stroke-linecap="round"><path d="M16 17h18M16 23h18M16 29h14"/></g>
-          <path d="M50 4C44 8 38 18 35 30l2 1c8-5 13-15 13-27z" fill="#fff1c2"/><path d="M36 31l-6 9" stroke="#fff1c2" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <img class="ic" src="assets/icon-4.webp" alt="" width="224" height="224" decoding="async">
         <b>Codex</b><span>Luoghi, Divinità, NPC</span>
       </a>
       <a class="card" href="#missioni">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="none" stroke="url(#gold)" stroke-width="2"><circle cx="27" cy="27" r="22"/><circle cx="27" cy="27" r="17" stroke-width="1" opacity=".7"/></g>
-          <g fill="url(#gold)"><path d="M27 4l4.2 18.8L50 27l-18.8 4.2L27 50l-4.2-18.8L4 27l18.8-4.2z"/></g>
-          <path d="M27 11l3 13 13 3-13 3-3 13-3-13-13-3 13-3z" fill="#1a1006" opacity=".55"/><circle cx="27" cy="27" r="3" fill="#fff1c2"/></svg>
+        <img class="ic" src="assets/icon-5.webp" alt="" width="224" height="224" decoding="async">
         <b>Missioni</b><span>Quest e obiettivi</span>
       </a>
       <a class="card" href="#tavola">
-        <svg viewBox="0 0 54 54" aria-hidden="true"><g fill="url(#gold)"><path d="M4 12l15-4 16 5 15-4v33l-15 4-16-5-15 4z"/></g>
-          <g fill="none" stroke="#1a1006" stroke-width="1.5" stroke-linecap="round"><path d="M19 8v33M35 13v33"/><path d="M22 20l10 10M32 20L22 30" stroke-width="2.4"/></g>
-          <g fill="none" stroke="#1a1006" stroke-width="1.2" opacity=".6"><path d="M8 20h8M8 28h8M40 22h7M40 30h7"/></g></svg>
+        <img class="ic" src="assets/icon-6.webp" alt="" width="224" height="224" decoding="async">
         <b>La Tavola</b><span>Sessioni e replay</span>
       </a>
     </nav>
@@ -629,12 +618,127 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   };
   initTitle();
 
+  /* ---------- gold card frames: the ChatGPT frame (9-slice, corners never distorted) is lit like the title:
+     bevel normal map, metal environment, cursor = point light with a fading trail, idle glint sweep ---------- */
+  const initCards = () => {
+    const cards = [...document.querySelectorAll('.card')];
+    const glc = document.createElement('canvas');
+    let gl; try { gl = glc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (e) {}
+    if (!gl || !cards.length) return null;
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; };
+    const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
+    const fs = sh(gl.FRAGMENT_SHADER, `
+      precision highp float;
+      uniform sampler2D uA,uN;
+      uniform vec2 uSz,uCan,uOrg,uL,uFS; uniform float uK,uDpr,uCS,uCO,uSc,uSwX,uSw,uHov,uRad; uniform vec3 uP; uniform vec3 uTr[8];
+      vec3 ramp(float t){
+        t=clamp(t,0.,1.);
+        vec3 c0=vec3(.17,.075,.015),c1=vec3(.60,.34,.06),c2=vec3(.97,.75,.30),c3=vec3(1.,.96,.78);
+        return t<.4?mix(c0,c1,t/.4):t<.75?mix(c1,c2,(t-.4)/.35):mix(c2,c3,(t-.75)/.25);
+      }
+      float nine(float x,float W,float S){
+        return x<uCO ? x/uCO*uCS : x>W-uCO ? S-uCS+(x-(W-uCO))/uCO*uCS : uCS+(x-uCO)/(W-2.*uCO)*(S-2.*uCS);
+      }
+      vec3 pl(vec3 q,vec2 scr,vec3 n,vec3 V,float lum){
+        if(q.z<.003) return vec3(0.);
+        vec2 dv=(q.xy-scr)/uRad; dv.y=-dv.y;
+        float fall=exp(-dot(dv,dv)*.5)*q.z;
+        vec3 Lp=normalize(vec3(dv,.45));
+        float dp=max(dot(n,Lp),0.);
+        float sp=pow(max(dot(n,normalize(Lp+V)),0.),20.);
+        return fall*(sp*vec3(1.,.86,.5)*.95+dp*vec3(1.,.78,.36)*(.3+lum*.8)+vec3(1.,.8,.4)*.12);
+      }
+      void main(){
+        vec2 fc=vec2(gl_FragCoord.x,uCan.y-gl_FragCoord.y);
+        vec2 pd=fc/uK, scr=uOrg+fc/uDpr;
+        vec2 uv=vec2(nine(pd.x,uSz.x,uFS.x),nine(pd.y,uSz.y,uFS.y))/uFS; uv.y=1.-uv.y;
+        vec4 a=texture2D(uA,uv);
+        if(a.a<.004){gl_FragColor=vec4(0.);return;}
+        vec3 n=normalize(texture2D(uN,uv).xyz*2.-1.);
+        vec3 V=normalize(vec3(uL.x*.6,-uL.y*.45,1.));
+        vec3 L=normalize(vec3(uL.x*1.15+.2,-uL.y*.9+.55,.7));
+        vec3 R=reflect(-V,n);
+        float diff=clamp(dot(n,L),0.,1.);
+        float spec=pow(max(dot(n,normalize(L+V)),0.),42.);
+        float e=R.x*1.0+R.y*1.2+uL.x*.55-uL.y*.35+(scr.x*.0021-scr.y*.0012);
+        float env=smoothstep(0.,1.,.5+.36*sin(e*6.5+1.1)+.16*sin(e*15.+2.));
+        vec3 refl=ramp(env*.9+.08);
+        float lum=dot(a.rgb,vec3(.299,.587,.114));
+        vec3 base=a.rgb*(.74+.5*diff)*(1.+.25*uHov);
+        vec3 col=mix(base,refl*(.5+lum*.95),.36);
+        col+=spec*vec3(1.,.93,.72)*.8;
+        float sd=(scr.x+scr.y*.35-uSwX)/(uSc*70.);
+        col+=exp(-sd*sd)*uSw*vec3(1.,.9,.62)*.6*(.3+(1.-n.z)*2.2);
+        col+=uHov*vec3(1.,.82,.45)*.16*(.3+(1.-n.z)*2.);
+        vec3 lt=pl(uP,scr,n,V,lum);
+        for(int i=0;i<8;i++) lt+=pl(uTr[i],scr,n,V,lum);
+        col+=lt;
+        col=min(col,vec3(1.));
+        gl_FragColor=vec4(col*a.a,a.a);
+      }`);
+    if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const U = {}; for (const n of ['uA','uN','uSz','uCan','uOrg','uL','uFS','uK','uDpr','uCS','uCO','uSc','uSwX','uSw','uHov','uRad','uP','uTr']) U[n] = gl.getUniformLocation(pr, n);
+    const items = cards.map(card => {
+      const cv = document.createElement('canvas'); cv.className = 'rim'; cv.setAttribute('aria-hidden', 'true'); card.appendChild(cv);
+      return { card, cv, cx: cv.getContext('2d'), hov: 0 };
+    });
+    const FS = [1353, 740], CS = 170, CO = 21;      // source frame size, corner slice (source px), corner size on the card (design px)
+    let ready = false;
+    const tex = (img, unit) => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+    const ia = new Image(), inn = new Image(); let loaded = 0;
+    const done = () => {
+      if (++loaded < 2) return;
+      tex(ia, 0); tex(inn, 1); gl.uniform1i(U.uA, 0); gl.uniform1i(U.uN, 1);
+      gl.uniform2f(U.uFS, FS[0], FS[1]); gl.uniform1f(U.uCS, CS); gl.uniform1f(U.uCO, CO);
+      ready = true; for (const it of items) it.card.classList.add('gl');
+    };
+    ia.onload = inn.onload = done; ia.src = 'assets/card-frame.webp'; inn.src = 'assets/card-frame-n.webp';
+    const ct = Array.from({ length: 8 }, () => ({ x: 0, y: 0, i: 0 })), CT = new Float32Array(24);
+    let ch = 0, lastS = 0;
+    const render = (now, t, sw, lx, ly, dt) => {
+      if (!ready) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      if (engaged && now - lastS > 45) { lastS = now; ch = (ch + 1) % 8; ct[ch] = { x: px, y: py, i: .75 }; }
+      for (let i = 0; i < 8; i++) { const q = ct[i]; q.i *= Math.pow(.18, dt); CT[i * 3] = q.x; CT[i * 3 + 1] = q.y; CT[i * 3 + 2] = q.i < .01 ? 0 : q.i; }
+      for (const it of items) {
+        const r = it.card.getBoundingClientRect(), W = it.card.offsetWidth, H = it.card.offsetHeight;
+        if (r.width < 4 || !W) continue;
+        const cw = Math.round(r.width * dpr), chh = Math.round(r.height * dpr), sc = r.width / W;
+        if (glc.width !== cw || glc.height !== chh) { glc.width = cw; glc.height = chh; gl.viewport(0, 0, cw, chh); }
+        if (it.cv.width !== cw || it.cv.height !== chh) { it.cv.width = cw; it.cv.height = chh; }
+        it.hov += ((it.card.matches(':hover') ? 1 : 0) - it.hov) * .14;
+        gl.uniform2f(U.uSz, W, H); gl.uniform2f(U.uCan, cw, chh); gl.uniform2f(U.uOrg, r.left, r.top); gl.uniform2f(U.uL, lx, ly);
+        gl.uniform1f(U.uK, cw / W); gl.uniform1f(U.uDpr, cw / r.width);
+        gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uRad, 150 * sc);
+        gl.uniform1f(U.uSwX, sw.x); gl.uniform1f(U.uSw, sw.k); gl.uniform1f(U.uHov, it.hov);
+        gl.uniform3f(U.uP, px, py, reduce ? 0 : curI * .95); gl.uniform3fv(U.uTr, CT);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        it.cx.clearRect(0, 0, cw, chh); it.cx.drawImage(glc, 0, 0);
+      }
+    };
+    return { render };
+  };
+
   /* ---------- main loop ---------- */
   const ampMul = () => mobile ? 1.5 : 1;
   let last = performance.now(), t0 = last, visible = true;
   let act = 0, curI = 0, lastTr = 0, trHead = 0;
   const trail = Array.from({ length: 8 }, () => ({ x: 0, y: 0, i: 0 })), TR = new Float32Array(24);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
+  const CARDS = initCards();
   const frame = now => {
     requestAnimationFrame(frame);
     if (!visible) { last = now; return; }
@@ -650,6 +754,11 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         l.el.style.transform = `translate3d(${(-cx * l.amp * m).toFixed(2)}px,${(-cy * l.amp * m * .42).toFixed(2)}px,0) scale(${l.s})`;
     }
     stepSparks(dt, t);
+    if (CARDS) {
+      const sp = (t % 8) / 8, vwp = innerWidth;
+      CARDS.render(now, t, { x: (-.25 + 1.5 * sp) * vwp, k: reduce ? 0 : (1 - .85 * act) * Math.sin(Math.PI * Math.min(1, sp * 1.15)) },
+        reduce ? 0 : Math.sin(t * .55) * .75, reduce ? 0 : Math.cos(t * .4) * .25, dt);
+    }
     if (T) {
       // idle reflection: always on, driven by time only (as before)
       const lx = reduce ? 0 : Math.sin(t * .55) * .75, ly = reduce ? 0 : Math.cos(t * .4) * .25;
