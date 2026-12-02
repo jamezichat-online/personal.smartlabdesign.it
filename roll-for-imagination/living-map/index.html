@@ -325,7 +325,7 @@ button:disabled { opacity:.55; cursor:default }
         <nav id="atlas-places" aria-label="Luoghi documentati"></nav>
       </div>
       <div id="atlas-reference-index" hidden>
-        <p class="source-note">Apri le tavole originali dal dispositivo e confrontale in due viste indipendenti.</p>
+        <p class="source-note">Le tavole della campagna sono pronte. Puoi anche scegliere immagini dal dispositivo.</p>
         <label class="codex-search">Tavola generale<input type="file" id="atlas-overview-file" accept="image/png,image/jpeg,image/webp"></label>
         <label class="codex-search">Tavola di dettaglio<input type="file" id="atlas-detail-file" accept="image/png,image/jpeg,image/webp"></label>
         <nav id="atlas-reference-links" aria-label="Tavole locali">
@@ -783,7 +783,10 @@ const replayScenes = [
 const atlasByPlace = new Map(campaign.locations.map(place => [place.id, place]));
 const atlasReduced = matchMedia("(prefers-reduced-motion: reduce)");
 const atlasState = {id:"faerun", scale:"all", info:"overview", mode:"explore", step:0, seen:0, fog:false, playing:false, timer:0, sceneKey:""};
-const atlasReferences = new Map();
+const atlasReferences = new Map([
+  ["tavola-generale", {url:"maps/world-overview.webp", name:"Tavola generale della campagna", bundled:true}],
+  ["tavola-dettaglio", {url:"maps/faerun-detail.webp", name:"Tavola di dettaglio di Faerûn", bundled:true}]
+]);
 const atlasReferenceTitles = {"tavola-generale":"Tavola generale", "tavola-dettaglio":"Tavola di dettaglio"};
 const atlasStory = atlasData.events.map((event,index) => {
   const [image,chapter,heroes,icon] = replayScenes[index];
@@ -1113,7 +1116,7 @@ async function restoreReferences() {
     for (const id of Object.keys(atlasReferenceTitles)) {
       const request = tx.objectStore("plates").get(id);
       request.onsuccess = () => {
-        if (!request.result || atlasReferences.has(id)) return;
+        if (!request.result || !atlasReferences.get(id)?.bundled) return;
         atlasReferences.set(id,{url:URL.createObjectURL(request.result),name:request.result.name});
         if (location.hash === placeHref(id)) renderAtlasReference(id);
       };
@@ -1141,7 +1144,7 @@ async function loadAtlasReference(id, input) {
     return;
   }
   const previous = atlasReferences.get(id);
-  if (previous) URL.revokeObjectURL(previous.url);
+  if (previous && !previous.bundled) URL.revokeObjectURL(previous.url);
   atlasReferences.set(id,{url,name:file.name});
   rememberReference(id,file).catch(() => undefined);
   if (location.hash === placeHref(id)) {
