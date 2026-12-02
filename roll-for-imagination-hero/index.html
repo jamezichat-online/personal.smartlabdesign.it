@@ -647,7 +647,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         vec3 Lp=normalize(vec3(dv,.45));
         float dp=max(dot(n,Lp),0.);
         float sp=pow(max(dot(n,normalize(Lp+V)),0.),20.);
-        return fall*(sp*vec3(1.,.86,.5)*.95+dp*vec3(1.,.78,.36)*(.3+lum*.8)+vec3(1.,.8,.4)*.12);
+        return fall*(sp*vec3(1.,.86,.5)*.5+dp*vec3(1.,.78,.36)*(.14+lum*.34)+vec3(1.,.8,.4)*.03);
       }
       void main(){
         vec2 fc=vec2(gl_FragCoord.x,uCan.y-gl_FragCoord.y);
@@ -712,7 +712,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     const render = (now, t, sw, lx, ly, dt) => {
       if (!ready) return;
       const dpr = Math.min(devicePixelRatio || 1, 2);
-      if (engaged && now - lastS > 45) { lastS = now; ch = (ch + 1) % 8; ct[ch] = { x: px, y: py, i: .75 }; }
+      if (engaged && now - lastS > 45) { lastS = now; ch = (ch + 1) % 8; ct[ch] = { x: px, y: py, i: .5 }; }
       for (let i = 0; i < 8; i++) { const q = ct[i]; q.i *= Math.pow(.18, dt); CT[i * 3] = q.x; CT[i * 3 + 1] = q.y; CT[i * 3 + 2] = q.i < .01 ? 0 : q.i; }
       for (const it of items) {
         const r = it.card.getBoundingClientRect(), W = it.card.offsetWidth, H = it.card.offsetHeight;
@@ -723,9 +723,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         it.hov += ((it.card.matches(':hover') ? 1 : 0) - it.hov) * .14;
         gl.uniform2f(U.uSz, W, H); gl.uniform2f(U.uCan, cw, chh); gl.uniform2f(U.uOrg, r.left, r.top); gl.uniform2f(U.uL, lx, ly);
         gl.uniform1f(U.uK, cw / W); gl.uniform1f(U.uDpr, cw / r.width);
-        gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uRad, 150 * sc);
+        gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uRad, (plain ? 38 : 62) * sc);
         gl.uniform1f(U.uSwX, sw.x); gl.uniform1f(U.uSw, sw.k); gl.uniform1f(U.uHov, it.hov);
-        gl.uniform3f(U.uP, px, py, reduce ? 0 : curI * .95); gl.uniform3fv(U.uTr, CT);
+        gl.uniform3f(U.uP, px, py, reduce ? 0 : curI * .7); gl.uniform3fv(U.uTr, CT);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         it.cx.clearRect(0, 0, cw, chh); it.cx.drawImage(glc, 0, 0);
       }
