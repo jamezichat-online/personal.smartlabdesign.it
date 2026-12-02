@@ -83,9 +83,17 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
 /* ================= FRAME ================= */
 .frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* page frame: ChatGPT corner (mirrored x4) + tiled straight edges; everything scales with --m (css px per texture px) */
+.pf{position:absolute;inset:0;pointer-events:none;z-index:1;--m:calc(.2px*var(--u,1))}
+.pf i{position:absolute;display:block;background-repeat:no-repeat}
+.pf .c{width:calc(396*var(--m));height:calc(396*var(--m));background-image:url(assets/frame-corner.webp);background-size:100% 100%}
+.pf .tl{left:0;top:0}.pf .tr{right:0;top:0;transform:scaleX(-1)}.pf .bl{left:0;bottom:0;transform:scaleY(-1)}.pf .br{right:0;bottom:0;transform:scale(-1,-1)}
+.pf .h{left:calc(396*var(--m));right:calc(396*var(--m));height:calc(102*var(--m));background-image:url(assets/frame-edge-h.webp);background-repeat:repeat-x;background-size:calc(712*var(--m)) 100%}
+.pf .v{top:calc(396*var(--m));bottom:calc(396*var(--m));width:calc(102*var(--m));background-image:url(assets/frame-edge-v.webp);background-repeat:repeat-y;background-size:100% calc(712*var(--m))}
+.pf .t{top:0}.pf .b{bottom:0;transform:scaleY(-1)}.pf .l{left:0}.pf .r{right:0;transform:scaleX(-1)}
 
 /* ================= TOP BAR ================= */
-.topbar{position:absolute;left:0;right:0;top:0;height:calc(66px*var(--u));display:flex;align-items:center}
+.topbar{position:absolute;left:0;right:0;top:calc(13px*var(--u));height:calc(53px*var(--u));display:flex;align-items:center}
 .logo{position:relative;margin-left:calc(88px*var(--u));display:flex;align-items:center;gap:calc(10px*var(--u));color:var(--cream);text-decoration:none;height:calc(52px*var(--u))}
 .logo .amp{position:relative;flex:none;width:calc(56px*var(--u));height:calc(56px*var(--u));margin:calc(-2px*var(--u)) calc(-4px*var(--u)) 0 0;filter:drop-shadow(0 0 6px rgba(255,170,60,.35))}
 .logo .amp img,.logo .amp .rim{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -150,16 +158,17 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
   .ui{position:relative;inset:auto;left:auto;top:auto;width:auto;height:auto;transform:none;margin-top:calc(var(--artH) * -.34);padding:0 0 calc(34px + env(safe-area-inset-bottom));z-index:2}
   .frame{display:none}
+  .pf{position:fixed;z-index:1000;--m:.085px}
 
   .ui-block{position:static;left:auto;bottom:auto;width:auto;height:auto;transform:none}
   .topbar{display:block;position:fixed;left:0;right:0;top:0;width:auto;height:56px;z-index:50;
     background:rgba(5,6,15,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(227,180,94,.35);pointer-events:auto;padding-top:env(safe-area-inset-top)}
-  .logo{position:absolute;margin:0;left:16px;top:6px;height:44px}
+  .logo{position:absolute;margin:0;left:36px;top:12px;height:44px}
   .logo .amp{width:42px;height:42px;margin:-2px -3px 0 0}
   .logo .t i{font-size:11.5px}
   .logo .t b{font-size:15.5px}
   .realm{display:none}
-  .burger{display:flex;position:absolute;right:8px;top:6px;width:44px;height:44px;align-items:center;justify-content:center;background:none;border:0;cursor:pointer}
+  .burger{display:flex;position:absolute;right:26px;top:12px;width:44px;height:44px;align-items:center;justify-content:center;background:none;border:0;cursor:pointer}
   .burger span,.burger span::before,.burger span::after{display:block;width:22px;height:2px;background:#efc566;border-radius:2px;transition:transform .3s,opacity .3s}
   .burger span{position:relative}
   .burger span::before,.burger span::after{content:"";position:absolute;left:0}
@@ -253,22 +262,10 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#0a0d1c" stop-opacity=".96"/><stop offset="1" stop-color="#070a16" stop-opacity=".9"/>
         </linearGradient>
-        <symbol id="corner" viewBox="0 0 110 100" overflow="visible">
-          <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M0 66 V16 Q0 0 16 0 H66" stroke-width="3.2"/>
-            <path d="M11 56 V24 Q11 11 24 11 H56" stroke-width="1.6"/>
-            <path d="M20 20 C40 16 52 28 45 40 C40 48 27 45 30 37 C32 31 40 33 38 38" stroke-width="2"/>
-            <path d="M34 5 C50 8 64 2 80 12 C68 11 58 16 50 13" stroke-width="1.6"/>
-            <path d="M5 34 C8 50 2 64 12 80 C11 68 16 58 13 50" stroke-width="1.6"/>
-            <path d="M66 0 C78 0 88 6 96 2" stroke-width="1.4"/>
-            <path d="M0 66 C0 78 6 88 2 96" stroke-width="1.4"/>
-          </g>
-          <path d="M19 5 l6 6 -6 6 -6 -6z" fill="url(#gold)"/>
-          <circle cx="100" cy="1.5" r="2.4" fill="url(#gold)"/><circle cx="1.5" cy="100" r="2.4" fill="url(#gold)"/>
-        </symbol>
       </defs>
       <g id="fr"></g>
     </svg>
+    <div class="pf" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="h t"></i><i class="h b"></i><i class="v l"></i><i class="v r"></i></div>
 
     <header class="topbar" id="topbar">
       <a class="logo" href="#" aria-label="Roll for Imagination, home">
@@ -350,18 +347,13 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   const frameSvg = $('frame'), fr = $('fr'), fgGrad = $('fg');
   const drawFrame = (W, H, u) => {
     const f = n => (n * u).toFixed(2);
-    const ch = (i, c) => `M${f(i + c)} ${f(i)}H${(W - (i + c) * u).toFixed(2)}L${(W - i * u).toFixed(2)} ${f(i + c)}V${(H - (i + c) * u).toFixed(2)}L${(W - (i + c) * u).toFixed(2)} ${(H - i * u).toFixed(2)}H${f(i + c)}L${f(i)} ${(H - (i + c) * u).toFixed(2)}V${f(i + c)}Z`;
     frameSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     fgGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
     fgGrad.setAttribute('x1', 0); fgGrad.setAttribute('x2', W); fgGrad.setAttribute('y1', 0); fgGrad.setAttribute('y2', 0);
-    const cr = (tx, ty, sx, sy) => `<use href="#corner" width="110" height="100" transform="translate(${tx} ${ty}) scale(${sx * u} ${sy * u}) translate(3 3)"/>`;
     fr.innerHTML =
-      `<path d="M${f(17)} ${f(6)}H${(W - 17 * u).toFixed(2)}L${(W - 6 * u).toFixed(2)} ${f(17)}V${f(66)}H${f(6)}V${f(17)}Z" fill="url(#bar)"/>` +
+      `<path d="M${f(6)} ${f(6)}H${(W - 6 * u).toFixed(2)}V${f(66)}H${f(6)}Z" fill="url(#bar)"/>` +
       `<path d="M${f(6)} ${f(66.5)}H${(W - 6 * u).toFixed(2)}" stroke="url(#fg)" stroke-width="${Math.max(1.2, 1.6 * u).toFixed(2)}" fill="none"/>` +
-      `<path d="M${f(6)} ${f(70)}H${(W - 6 * u).toFixed(2)}" stroke="#e3b45e" stroke-opacity=".18" stroke-width="1" fill="none"/>` +
-      `<path d="${ch(5, 14)}" fill="none" stroke="url(#fg)" stroke-width="${Math.max(1.2, 2 * u).toFixed(2)}"/>` +
-      `<path d="${ch(11.5, 12.5)}" fill="none" stroke="#e3b45e" stroke-opacity=".38" stroke-width="1"/>` +
-      cr(0, 0, 1, 1) + cr(W, 0, -1, 1) + cr(0, H, 1, -1) + cr(W, H, -1, -1);
+      `<path d="M${f(6)} ${f(70)}H${(W - 6 * u).toFixed(2)}" stroke="#e3b45e" stroke-opacity=".18" stroke-width="1" fill="none"/>`;
   };
 
   /* ---------- fit: desktop = full-bleed cover art + fluid UI (--u), mobile = portrait crop ---------- */
