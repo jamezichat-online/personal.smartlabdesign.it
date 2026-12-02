@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#131217">
+<meta name="description" content="La compagnia di Roll for Imagination, una campagna di Dungeons & Dragons ambientata a Faerûn.">
+<title>Roll for Imagination</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="#" aria-label="Roll for Imagination, copertina">Roll for<br>Imagination</a>
+  <nav aria-label="Navigazione della campagna"><a href="#" data-nav="cover">Copertina</a><a href="#compagnia" data-nav="roster">Compagnia</a></nav>
+  <span class="edition">Forgotten Realms</span>
+</header>
+<main>
+<section class="view cover" id="cover" aria-labelledby="cover-title">
+  <div class="cover-wash" aria-hidden="true"></div>
+  <div class="hero-scene">
+    <div class="hero-dice" aria-hidden="true"><div class="die d12"><img src="assets/dice-12.webp" alt=""></div><div class="die d20"><img src="assets/dice-20.webp" alt=""></div><div class="die d8"><img src="assets/dice-8.webp" alt=""></div></div>
+    <div class="ensemble" id="ensemble" role="img" aria-label="Ritratto di gruppo dei sei avventurieri della compagnia"></div>
+  </div>
+  <div class="cover-copy"><h1 id="cover-title">Roll for<br>Imagination</h1><p>Sei avventurieri in una campagna di Dungeons &amp; Dragons ambientata a Faerûn.</p><a class="primary" href="#compagnia">Esplora la compagnia</a></div>
+</section>
+<section class="view roster" id="roster" aria-labelledby="roster-title" hidden>
+  <h1 class="roster-title" id="roster-title">La compagnia di Faerûn</h1>
+  <div class="orbit-word" aria-hidden="true">D&amp;D</div><div class="orbit" id="orbit" aria-label="Carosello dei personaggi"></div>
+  <div class="roster-meta"><h2 id="roster-name" aria-live="polite"></h2><p class="allegiance" id="roster-allegiance"></p><ul class="roster-kit" id="roster-kit" aria-label="Equipaggiamento distintivo"></ul></div>
+  <div class="roster-actions"><div class="pager"><button class="icon-button" data-step="-1" aria-label="Personaggio precedente">‹</button><span class="counter" id="roster-counter"></span><button class="icon-button" data-step="1" aria-label="Personaggio successivo">›</button></div><button class="primary" id="inspect">Apri la scheda</button></div>
+  <div class="roster-hint">Trascina o usa la rotella</div>
+</section>
+<section class="view detail" id="detail" aria-label="Scheda del personaggio" hidden>
+  <div id="detail-scenes"></div>
+  <div class="detail-controls"><a href="#compagnia">Torna alla compagnia</a><div class="pager"><button class="icon-button" data-step="-1" aria-label="Scheda precedente">‹</button><span class="counter" id="detail-counter" aria-live="polite"></span><button class="icon-button" data-step="1" aria-label="Scheda successiva">›</button></div></div>
+</section>
+</main>
+<template id="profile">
+  <article class="dossier">
+    <div class="dossier-ring" aria-hidden="true"></div><div class="dossier-word" aria-hidden="true"></div>
+    <div class="dossier-copy"><h1></h1><p class="allegiance"></p><p class="alias" hidden></p><p class="classification"></p><p class="intro"></p></div>
+    <figure class="dossier-figure"><div class="portrait"><div class="hotspots"></div></div></figure>
+    <aside class="equipment"><h2>Equipaggiamento</h2><div class="equipment-list"></div>
+    <section class="divinity" aria-label="Simbolo della divinità"><img alt=""><div><h2 class="divinity-name"></h2><p class="divinity-aspect"></p></div><p class="divinity-symbol"></p><div class="divinity-sources"></div></section></aside>
+  </article>
+</template>
+</body>
+</html>
