@@ -573,8 +573,8 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         vec3 refl=ramp(env*.9+.08);
         float lum=dot(a.rgb,vec3(.299,.587,.114));
         vec3 base=a.rgb*(.74+.5*diff)*(1.-.24*uAct);
-        vec3 col=mix(base,refl*(.5+lum*.95),uPlain>.5?.14:.36);
-        col+=spec*vec3(1.,.93,.72)*(uPlain>.5?.22:.8);
+        vec3 col=mix(base,refl*(.5+lum*.95),.36);
+        col+=spec*vec3(1.,.93,.72)*.8;
         float s=v.x*1.0+v.y*.35-(uL.x*.5+.5)*1.5+.25;
         float glint=exp(-pow(s/.07,2.));
         col+=glint*uSw*vec3(1.,.9,.62)*.6*(.3+(1.-n.z)*2.2);
