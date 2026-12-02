@@ -647,8 +647,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         vec3 Lp=normalize(vec3(dv,.45));
         float dp=max(dot(n,Lp),0.);
         float sp=pow(max(dot(n,normalize(Lp+V)),0.),20.);
-        return uPlain>.5 ? fall*(sp*vec3(1.,.86,.5)*.95+dp*vec3(1.,.78,.36)*(.3+lum*.8)+vec3(1.,.8,.4)*.12)
-                         : fall*(sp*vec3(1.,.86,.5)*.5+dp*vec3(1.,.78,.36)*(.14+lum*.34)+vec3(1.,.8,.4)*.03);
+        return fall*(sp*vec3(1.,.86,.5)*.5+dp*vec3(1.,.78,.36)*(.14+lum*.34)+vec3(1.,.8,.4)*.03);
       }
       void main(){
         vec2 fc=vec2(gl_FragCoord.x,uCan.y-gl_FragCoord.y);
@@ -666,9 +665,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         float env=smoothstep(0.,1.,.5+.36*sin(e*6.5+1.1)+.16*sin(e*15.+2.));
         vec3 refl=ramp(env*.9+.08);
         float lum=dot(a.rgb,vec3(.299,.587,.114));
-        vec3 base=a.rgb*(uPlain>.5?.4+.28*diff:.74+.5*diff)*(1.+.25*uHov);
-        vec3 col=mix(base,refl*(.5+lum*.95),uPlain>.5?.14:.36);
-        col+=spec*vec3(1.,.93,.72)*(uPlain>.5?.22:.8);
+        vec3 base=a.rgb*(uPlain>.5?1.0+.2*diff:.74+.5*diff)*(1.+.25*uHov);
+        vec3 col=mix(base,refl*(.5+lum*.95),uPlain>.5?.07:.36);
+        col+=spec*vec3(1.,.93,.72)*(uPlain>.5?.12:.8);
         float sd=(scr.x+scr.y*.35-uSwX)/(uSc*70.);
         col+=exp(-sd*sd)*uSw*vec3(1.,.9,.62)*.6*(.3+(1.-n.z)*2.2);
         col+=uHov*vec3(1.,.82,.45)*.16*(.3+(1.-n.z)*2.);
@@ -713,7 +712,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     const render = (now, t, sw, lx, ly, dt) => {
       if (!ready) return;
       const dpr = Math.min(devicePixelRatio || 1, 2);
-      if (engaged && now - lastS > 45) { lastS = now; ch = (ch + 1) % 8; ct[ch] = { x: px, y: py, i: plain ? .75 : .5 }; }
+      if (engaged && now - lastS > 45) { lastS = now; ch = (ch + 1) % 8; ct[ch] = { x: px, y: py, i: plain ? .4 : .5 }; }
       for (let i = 0; i < 8; i++) { const q = ct[i]; q.i *= Math.pow(.18, dt); CT[i * 3] = q.x; CT[i * 3 + 1] = q.y; CT[i * 3 + 2] = q.i < .01 ? 0 : q.i; }
       for (const it of items) {
         const r = it.card.getBoundingClientRect(), W = it.card.offsetWidth, H = it.card.offsetHeight;
@@ -724,9 +723,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         it.hov += ((it.card.matches(':hover') ? 1 : 0) - it.hov) * .14;
         gl.uniform2f(U.uSz, W, H); gl.uniform2f(U.uCan, cw, chh); gl.uniform2f(U.uOrg, r.left, r.top); gl.uniform2f(U.uL, lx, ly);
         gl.uniform1f(U.uK, cw / W); gl.uniform1f(U.uDpr, cw / r.width);
-        gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uRad, (plain ? 150 : 62) * sc);
+        gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uRad, (plain ? 34 : 62) * sc);
         gl.uniform1f(U.uSwX, sw.x); gl.uniform1f(U.uSw, sw.k); gl.uniform1f(U.uHov, it.hov);
-        gl.uniform3f(U.uP, px, py, reduce ? 0 : curI * (plain ? .95 : .7)); gl.uniform3fv(U.uTr, CT);
+        gl.uniform3f(U.uP, px, py, reduce ? 0 : curI * (plain ? .55 : .7)); gl.uniform3fv(U.uTr, CT);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         it.cx.clearRect(0, 0, cw, chh); it.cx.drawImage(glc, 0, 0);
       }

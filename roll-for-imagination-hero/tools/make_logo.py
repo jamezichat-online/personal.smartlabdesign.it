@@ -15,9 +15,9 @@ a = np.array(c).astype(np.float32); al = a[..., 3] / 255.
 lum = (a[..., 0] * .299 + a[..., 1] * .587 + a[..., 2] * .114) / 255.
 dt = distance_transform_edt(al > .5)
 bevel = np.clip(dt / 7., 0, 1) ** .6
-h = gaussian_filter(bevel, 1.0) * 7 + gaussian_filter(lum * al, 1.2) * 9
+h = gaussian_filter(bevel, 1.0) * 7 + gaussian_filter(lum * al, 1.2) * 5
 gx = np.gradient(h, axis=1); gy = np.gradient(h, axis=0)
-n = np.dstack([-gx, gy, np.ones_like(h) * .32]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+n = np.dstack([-gx, gy, np.ones_like(h) * .55]); n /= np.linalg.norm(n, axis=2, keepdims=True)
 Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8)).save(ROOT + '/assets/logo-amp-n.webp', quality=90, method=6)
 c.save(ROOT + '/assets/logo-amp.webp', quality=92, method=6, alpha_quality=100)
 print(c.size, os.path.getsize(ROOT + '/assets/logo-amp.webp'), os.path.getsize(ROOT + '/assets/logo-amp-n.webp'))
