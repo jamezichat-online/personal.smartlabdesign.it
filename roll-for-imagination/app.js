@@ -1,40 +1,38 @@
 "use strict";
 
-const basic = "https://www.dndbeyond.com/sources/dnd/basic-rules-2014/appendix-b-gods-of-the-multiverse#DeitiesoftheForgottenRealms";
-const archive = "https://forgottenrealms.fandom.com/wiki/";
 const characters = [
-  { id: "cagliostro", name: "Cagliostro", title: "Sacerdote di Ilmater", kind: "Umano · Sacerdote",
+  { id: "cagliostro", name: "Cagliostro", title: "Campione di Ilmater", kind: "Umano · Sacerdote",
     intro: "Il sacerdote della compagnia. Affronta lo scontro con il martello in una mano e lo scudo nell’altra.",
     size: [647,1016,1], colors: ["#edc699","#3d2626","#885745"], feet: [[25,99,15],[78,99,17]], cover: [.12,24,3,0],
     gear: [["Martello da guerra","Arma contundente con testa in metallo, decorata con l’emblema delle mani legate.",14,17],["Scudo di Ilmater","Scudo con l’emblema delle mani legate, ripreso anche sulle vesti del sacerdote.",79,45]],
     deity: ["Ilmater","Dio della resistenza","Due mani legate ai polsi da un cordone rosso."] },
   { id: "kaleb", name: "Kaleb Mano Silente", alias: "Desmond Al Ramal", word: "Kaleb\nMano Silente", title: "Campione di Shar", kind: "Umano · Ninja / Guerriero",
     intro: "Impugna sempre due katane contemporaneamente. Il Macellaio porta il veleno sul filo. La Katana d’Ombra è legata a Shar.",
-    size: [761,1014,1], colors: ["#e3b3f1","#32243b","#644768"], feet: [[27,99,14],[67,97,18]], cover: [.71,26,2,4],
-    gear: [["Il Macellaio","Katana fisica dal profilo aggressivo. Una lieve tinta verde sul filo rivela il veleno che impregna la lama.",28,62],["Katana d’Ombra","La seconda katana, legata a Shar. La lama scura è circondata da un lieve alone viola e nero.",85,62]],
+    size: [761,1014,1], colors: ["#e3b3f1","#32243b","#644768"], feet: [[27,99,14],[67,97,18]], cover: [.71,27,2,4],
+    gear: [["Il Macellaio","Katana fisica dal profilo aggressivo. Il filo avvelenato ha un bagliore verde-giallo.",28,62],["Katana d’Ombra","La seconda katana, legata a Shar. L’aura viola accompagna una lama che favorisce l’occultamento.",85,62]],
     deity: ["Shar","Dea dell’oscurità e della perdita","Disco nero cinto da un anello viola scuro."] },
   { id: "j", name: "J", title: "Campione di Mask", kind: "Mezzelfo · Ladro",
     intro: "Infiltratore della compagnia, equipaggiato per muoversi furtivamente e combattere con la balestra.",
-    size: [646,1013,.97], colors: ["#dec2a4","#342b26","#695442"], feet: [[32,99,15],[77,98,17]], cover: [.27,23,2,1],
-    gear: [["Balestra","La sua arma distintiva, con calcio di legno scuro, staffa e arco in metallo.",77,43],["Medaglione di Mask","Emblema del suo patrono, portato sul petto sopra l’armatura di cuoio.",63,26]],
+    size: [646,1013,.97], colors: ["#dec2a4","#342b26","#695442"], feet: [[32,99,15],[77,98,17]], cover: [.27,24,2,1],
+    gear: [["Balestra","La balestra è confermata nelle indicazioni più recenti del dossier.",77,43],["Medaglione a maschera","Il medaglione richiama il suo patrono, Mask.",63,26],["Due pugnali ricurvi","Le due lame ricurve sono visibili nel ritratto di riferimento del dossier."]],
     deity: ["Mask","Dio dei ladri","Maschera nera."] },
   { id: "durnim", name: "Durnim", title: "Campione di Auril", kind: "Duergar · Mago",
     intro: "Mago duergar. Canalizza la magia attraverso il cristallo alla sommità del suo bastone arcano.",
     size: [577,848,.76], colors: ["#b9d9f3","#252d48","#505686"], feet: [[28,99,17],[66,97,20]], cover: [.41,20,1,2],
-    gear: [["Bastone arcano","Focus da mago con cristallo viola incastonato tra le volute. Durnim lo usa per canalizzare gli incantesimi.",86,7]],
+    gear: [["Bastone arcano","Il bastone con cristallo accompagna la sua magia arcana.",86,7],["Pergamene e fiale","Fanno parte del suo equipaggiamento documentato."]],
     deity: ["Auril","Dea dell’inverno","Fiocco di neve a sei punte."] },
   { id: "turok", name: "Turok", title: "Campione di Grumbar", kind: "Nano · Guerriero",
     intro: "Guerriero dalla corporatura bassa e robusta. Impugna a due mani una grande ascia da guerra nanica.",
     size: [745,832,.78], colors: ["#f0b78c","#392b22","#775038"], feet: [[20,99,19],[65,97,24]], cover: [.86,27,3,5],
-    gear: [["Ascia da guerra nanica","Ascia massiccia a doppia lama. Le incisioni geometriche risaltano sull’acciaio e sulle finiture in bronzo.",82,19]],
+    gear: [["Ascia da guerra nanica","Grande ascia bipenne impugnata a due mani.",82,19]],
     deity: ["Grumbar","Signore elementale della terra","Montagne su un campo viola."],
-    source: ["Faiths and Pantheons · Tavola delle divinità","https://www.scribd.com/document/522369576/DnD-3-5-Forgotten-Realms-Campaing-Acessory-Faiths-Pantheons"] },
+  },
   { id: "aramil", name: "Aramil", title: "Campione di Eilistraee", kind: "Mezzo drow · Guerriero",
-    intro: "Combattente di prima linea in armatura nera. Ciocche bianche incorniciano il volto. Impugna una lama dorata e una d’argento.",
-    size: [996,1510,1.01], colors: ["#d7c8f3","#30253c","#574d76"], feet: [[26,99,14],[66,95,23]], cover: [.55,29,4,3],
-    gear: [["Lama dorata","Spada lunga avvolta da un bagliore ambrato, impugnata nella mano destra.",37,66],["Lama d’argento","Spada lunga dalla lama chiara, impugnata nella mano sinistra.",84,68],["Medaglione di Eilistraee","Il medaglione raffigura una danzatrice sotto una falce di luna.",59,25],["Armatura nera","Armatura scura e borchiata, indossata sotto un mantello lacero.",36,27]],
+    intro: "Guerriero corazzato. Impugna contemporaneamente una spada dalla lama dorata luminosa e una argentata.",
+    size: [996,1510,.92], colors: ["#d7c8f3","#30253c","#574d76"], feet: [[26,99,14],[66,95,23]], cover: [.55,22,4,3],
+    gear: [["Lama dorata","Spada dalla lama dorata luminosa.",37,66],["Lama d’argento","Spada dalla lama argentata.",84,68],["Armatura nera","Armatura nera e mantello viola.",36,27]],
     deity: ["Eilistraee","Signora della Danza","Spada d’argento davanti alla luna piena, con un nimbo di filamenti. Variante storica."],
-    source: ["Demihuman Deities · TSR","https://eldalin.com/private/dnd/2nd_Ed/TSR%209585%20-%20Demihuman%20Deities.pdf#page=15"] },
+  },
 ];
 const hand = 'M34 71V62L23 52l-7-15q-2-5 2-6 2-1 5 4l5 8-7-24q-1-5 3-5 2 0 3 4l8 19-4-25q0-5 3-5 3 0 4 5l5 23 1-20q0-4 3-4 3 0 3 4l2 27 3-6q3-5 6-3 2 2 0 7l-4 13-9 12v8z';
 const emblems = {
@@ -48,7 +46,8 @@ const emblems = {
 const $ = (selector, root = document) => root.querySelector(selector);
 const el = (tag, cls, copy) => Object.assign(document.createElement(tag), {className: cls || "", textContent: copy || ""});
 const vars = (node, values) => Object.entries(values).forEach(([key, value]) => node.style.setProperty("--" + key, value));
-const views = { cover: $("#cover"), roster: $("#roster"), detail: $("#detail") };
+const views = Object.fromEntries([...document.querySelectorAll("main > .view")].map(node => [node.id, node]));
+const sigilURL = id => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${emblems[id]}</svg>`);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const count = characters.length;
@@ -82,7 +81,7 @@ const ensemble = $("#ensemble");
 const lineup = characters.map(c => {
   const figure = el("div","cover-person");
   const [center,width,layer,entry] = c.cover;
-  vars(figure,{center:center*100+"%",width:width+"%",ratio:ratio(c),layer,entry:entry*85+"ms"});
+  vars(figure,{center:center*100+"%",width:width+"%",ratio:ratio(c),stature:c.size[2],layer,entry:entry*85+"ms"});
   figure.append(shadow(c),portrait(c));
   ensemble.append(figure);
   return {figure,center,target:0,offset:0};
@@ -109,8 +108,7 @@ hero.addEventListener("pointermove", e => {
   if (!r.width || !g.width) return;
   heroAim = [2*(e.clientX-r.left)/r.width-1,2*(e.clientY-r.top)/r.height-1];
   const x = (e.clientX-g.left)/g.width, y = (g.bottom-e.clientY)/g.height;
-  const tall = Math.min(1,g.width*.39/g.height);
-  const vertical = clamp((y+.03)/.09,0,1)*clamp((tall+.09-y)/.10,0,1);
+  const vertical = clamp((y+.03)/.09,0,1)*clamp((1.09-y)/.10,0,1);
   for (const p of lineup) {
     const d = p.center-x;
     p.target = clamp(1-Math.abs(d)/.32,0,1)**1.4 * vertical * Math.tanh(d/.032) * clamp(g.width*.028,11,25);
@@ -133,6 +131,7 @@ const orbitFigures = characters.map((c,i) => {
   button.type = "button";
   button.setAttribute("aria-label",c.name);
   const images = ["","-soft","-haze"].map(v => portrait(c,v));
+  images.slice(1).forEach(image=>{ image.loading="lazy"; image.decoding="async"; });
   figure.append(shadow(c),...images,button);
   orbit.append(figure);
   button.addEventListener("click",() => {
@@ -246,7 +245,7 @@ function handleWheel(e) {
   if (view==="detail" && !horizontal) {
     const panel=e.target.closest(".equipment");
     const limit=panel?panel.scrollHeight-panel.clientHeight:0;
-    if (limit>1 && (delta>0?panel.scrollTop<limit-1:panel.scrollTop>1)) return;
+    if (limit>1) return;
   }
   e.preventDefault();
   const now=performance.now(), side=Math.sign(delta);
@@ -261,6 +260,15 @@ function handleWheel(e) {
 views.roster.addEventListener("wheel",handleWheel,{passive:false});
 views.detail.addEventListener("wheel",handleWheel,{passive:false});
 
+const portraitIndex = $("#portrait-index");
+characters.forEach((character, index) => {
+  const link = linked("", routeFor(index), "portrait-link");
+  const image = portrait(character);
+  const caption = el("span", "", character.name);
+  link.append(image, caption);
+  portraitIndex.append(link);
+});
+
 function createDossier(c) {
   const scene=$("#profile").content.firstElementChild.cloneNode(true);
   scene.dataset.character=c.id;
@@ -273,25 +281,36 @@ function createDossier(c) {
     alias.textContent=c.alias;
     alias.hidden=false;
   }
-  const [deity,aspect,symbol]=c.deity;
-  $(".divinity-name",scene).textContent=deity;
-  $(".divinity-aspect",scene).textContent=aspect;
-  $(".divinity-symbol",scene).textContent=symbol;
-  $(".divinity img",scene).src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${emblems[c.id]}</svg>`);
-  for (const [label,url] of [c.source||["D&D Beyond · Regole base",basic],["Archivio · "+deity,archive+deity]]) {
-    const link=el("a","",label);
-    Object.assign(link,{href:url,target:"_blank",rel:"noopener noreferrer"});
-    $(".divinity-sources",scene).append(link);
+  const [deity]=c.deity;
+  const profile=campaign.heroes[c.id];
+  $(".hero-physical",scene).textContent=profile.height+" · "+profile.profile;
+  for (const [chapter,copy] of profile.milestones) {
+    const item=el("li");
+    item.append(linked(campaign.chapters[chapter].title,chapterHref(chapter)),el("p","",copy));
+    $(".hero-timeline",scene).append(item);
   }
+  $(".divinity-name",scene).textContent=deity;
+  $(".divinity-aspect",scene).textContent = "Emblema illustrativo";
+  $(".divinity img",scene).src = sigilURL(c.id);
+  const deityEntry=campaign.codex.find(entry=>entry.title===deity);
+  if (deityEntry) $(".divinity-sources",scene).append(linked("Apri nel Codex",codexHref(deityEntry.id)));
+  $(".divinity-symbol",scene).textContent="Dossier · p. "+profile.page;
   $(".portrait",scene).prepend(shadow(c),portrait(c,"",c.name+" a figura intera con il suo equipaggiamento"));
   const parts=[];
+  const profileTabs = [...scene.querySelectorAll("[data-profile-panel]")];
+  const panels = [...scene.querySelectorAll("[data-panel]")];
+  function selectPanel(name) {
+    for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
+    for (const tab of profileTabs) tab.setAttribute("aria-pressed", String(tab.dataset.profilePanel === name));
+  }
+  profileTabs.forEach(tab => tab.addEventListener("click", () => selectPanel(tab.dataset.profilePanel)));
   let active=-1;
   function show(index) {
     active=active===index?-1:index;
     parts.forEach(({button,description,hotspot,plus},i)=>{
       const open=i===active;
       button.setAttribute("aria-expanded",String(open));
-      hotspot.setAttribute("aria-pressed",String(open));
+      hotspot?.setAttribute("aria-pressed",String(open));
       description.hidden=!open;
       plus.textContent=open?"−":"+";
     });
@@ -309,12 +328,17 @@ function createDossier(c) {
     button.addEventListener("click",()=>show(i));
     row.append(button,description);
     $(".equipment-list",scene).append(row);
+    if (x === undefined || y === undefined) { parts.push({button,description,plus}); return; }
     const hotspot=el("button","hotspot",String(i+1));
     hotspot.type="button";
     hotspot.setAttribute("aria-pressed","false");
     hotspot.setAttribute("aria-label",name);
     vars(hotspot,{x:x+"%",y:y+"%"});
-    hotspot.addEventListener("click",()=>show(i));
+    hotspot.addEventListener("click",()=>{
+      selectPanel("kit");
+      if (active !== i) show(i);
+      button.focus({preventScroll:true});
+    });
     $(".hotspots",scene).append(hotspot);
     parts.push({button,description,hotspot,plus});
   });
@@ -346,12 +370,17 @@ function renderDetail(index, inside) {
   detailIndex=index;
   detailScene=scene;
   $("#detail-counter").textContent=indexLabel(index);
+  [...portraitIndex.children].forEach((link, i) => {
+    if (i === index) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
 }
 function syncRoute() {
   const hash=location.hash;
   const index=hash.startsWith("#personaggio/")?characters.findIndex(c=>c.id===hash.slice(13)):-1;
   const previous=view;
-  view=index>=0?"detail":hash==="#compagnia"?"roster":"cover";
+  const [route, subroute=""] = hash.slice(1).split("/");
+  view=index>=0?"detail":hash==="#compagnia"?"roster":companionRoutes[route]||"cover";
   for (const [key,node] of Object.entries(views)) node.hidden=key!==view;
   document.querySelectorAll("[data-nav]").forEach(link=>{
     if (link.dataset.nav===(view==="detail"?"roster":view)) link.setAttribute("aria-current","page");
@@ -367,13 +396,19 @@ function syncRoute() {
     selected=position=target=index;
     renderDetail(index,previous==="detail");
   } else if (view==="roster") renderOrbit();
-  if (view!==previous || view==="detail") window.scrollTo(0,0);
+  else renderCompanion(view, subroute);
+  if (view!==previous || view==="detail" || view==="chronicle") window.scrollTo(0,0);
+  if (previous && view!==previous) {
+    const heading=views[view].querySelector("h1");
+    heading?.setAttribute("tabindex","-1");
+    heading?.focus({preventScroll:true});
+  }
   document.title=view==="detail"?characters[selected].name+" · Roll for Imagination":"Roll for Imagination";
 }
 $("#inspect").addEventListener("click",openDetail);
 document.querySelectorAll("[data-step]").forEach(button=>button.addEventListener("click",()=>advance(Number(button.dataset.step))));
 window.addEventListener("keydown",e=>{
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || view==="cover") return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["roster","detail"].includes(view) || e.target.closest("input,textarea,select")) return;
   if (e.key==="Escape") {
     location.hash=view==="detail"?"#compagnia":"#";
   } else if (["ArrowLeft","ArrowRight"].includes(e.key)) {
@@ -382,5 +417,10 @@ window.addEventListener("keydown",e=>{
   }
 });
 window.addEventListener("resize",renderOrbit);
+$(".skip").addEventListener("click",event=>{
+  event.preventDefault();
+  $("#main-content").focus();
+});
 window.addEventListener("hashchange",syncRoute);
+initializeCompanion();
 syncRoute();

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Città · Passaggio</title>
+  <defs>
+    <linearGradient id="city-hover-metal" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop stop-color="#f0c687"/>
+      <stop offset=".48" stop-color="#4b3224"/>
+      <stop offset="1" stop-color="#181411"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="url(#city-hover-metal)" stroke="#14100d" stroke-width="4"/>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="none" stroke="#f0c687" stroke-width="1.6"/>
+  <circle cx="32" cy="27" r="17.5" fill="#191613" fill-opacity=".92" stroke="#f0c687" stroke-width="1.4"/>
+  <g fill="none" stroke="#fff1d2" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 34V22h4v4h4v-8h4v8h4v-4h4v12ZM29 34v-4h6v4"/>
+  </g>
+  <circle cx="32" cy="27" r="24" fill="none" stroke="#f0c687" stroke-opacity=".62"/>
+</svg>

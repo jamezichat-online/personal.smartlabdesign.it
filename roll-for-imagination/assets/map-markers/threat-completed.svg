@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Minaccia · Completato</title>
+  <defs>
+    <linearGradient id="threat-completed-metal" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop stop-color="#d0b183"/>
+      <stop offset=".48" stop-color="#30291f"/>
+      <stop offset="1" stop-color="#181411"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="url(#threat-completed-metal)" stroke="#14100d" stroke-width="4"/>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="none" stroke="#d0b183" stroke-width="1.6"/>
+  <circle cx="32" cy="27" r="17.5" fill="#191613" fill-opacity=".92" stroke="#d0b183" stroke-width="1.4"/>
+  <g fill="none" stroke="#fff0d6" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m32 17 11 19H21Zm0 7v5m0 3v.5"/>
+  </g>
+  <circle cx="50" cy="45" r="8" fill="#263b32" stroke="#dee9b7" stroke-width="1.5"/><path d="m46 45 3 3 5-6" fill="none" stroke="#dee9b7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

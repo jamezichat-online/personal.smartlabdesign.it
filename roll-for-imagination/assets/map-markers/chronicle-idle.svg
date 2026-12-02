@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Cronaca · Normale</title>
+  <defs>
+    <linearGradient id="chronicle-idle-metal" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop stop-color="#c89c69"/>
+      <stop offset=".48" stop-color="#34261e"/>
+      <stop offset="1" stop-color="#181411"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="url(#chronicle-idle-metal)" stroke="#14100d" stroke-width="4"/>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="none" stroke="#c89c69" stroke-width="1.6"/>
+  <circle cx="32" cy="27" r="17.5" fill="#191613" fill-opacity=".92" stroke="#c89c69" stroke-width="1.4"/>
+  <g fill="none" stroke="#ffe4bc" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 21c-4-3-7-4-11-3v15c4-1 7 0 11 3 4-3 7-4 11-3V18c-4-1-7 0-11 3Zm0 0v15m-7-12 3 1m-3 3 3 1m11-5-3 1m3 3-3 1"/>
+  </g>
+  
+</svg>

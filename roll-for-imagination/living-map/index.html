@@ -314,7 +314,7 @@ button:disabled { opacity:.55; cursor:default }
 @media (max-width:740px) { .terrain-canvas { min-height:300px } }
 
 #atlas-detail{width:min(90vw,720px);max-height:85svh;padding:clamp(1rem,5vw,3rem);background:var(--bg);color:var(--paper);border:1px solid var(--gold)}#atlas-detail::backdrop{background:#000c}#atlas-detail h2{color:var(--amber);font:400 2.4rem var(--display)}#atlas-detail h3{color:var(--amber)}
-</style></head>
+</style><link rel="stylesheet" href="../campaign-ui.css"></head>
 <body><header class="masthead"><a class="brand" href="../">Roll for<br>Imagination</a><nav aria-label="Navigazione della campagna"><a href="../#compagnia">Campioni</a><a href="#mappa" aria-current="page">Living Map</a></nav><span class="edition">Forgotten Realms</span></header>
 <main><section class="view companion-view" id="map" aria-labelledby="map-title">
   <div class="volume-head atlas-heading"><p class="eyebrow">The Living Map</p><h1 id="map-title">Atlante di Faerûn</h1>
@@ -322,7 +322,7 @@ button:disabled { opacity:.55; cursor:default }
   <div class="atlas-tabs" aria-label="Modalità atlante">
     <a class="secondary" id="atlas-explore-tab" href="#mappa/faerun">Esplora</a>
     <a class="secondary" id="atlas-replay-tab" href="#mappa/replay">Journey Replay</a>
-    <a class="secondary" id="atlas-reference-tab" href="#mappa/tavola-generale">Tavole locali</a>
+    <a class="secondary" id="atlas-reference-tab" href="#mappa/tavola-generale">Tavole della campagna</a>
   </div>
   <div class="living-atlas">
     <aside class="atlas-index" aria-label="Indice dell’atlante">
@@ -332,13 +332,15 @@ button:disabled { opacity:.55; cursor:default }
         <nav id="atlas-places" aria-label="Luoghi documentati"></nav>
       </div>
       <div id="atlas-reference-index" hidden>
-        <p class="source-note">Le tavole della campagna sono pronte. Puoi anche scegliere immagini dal dispositivo.</p>
-        <label class="codex-search">Tavola generale<input type="file" id="atlas-overview-file" accept="image/png,image/jpeg,image/webp"></label>
-        <label class="codex-search">Tavola di dettaglio<input type="file" id="atlas-detail-file" accept="image/png,image/jpeg,image/webp"></label>
+
         <nav id="atlas-reference-links" aria-label="Tavole locali">
           <a class="secondary" href="#mappa/tavola-generale">Tavola generale</a>
           <a class="secondary" href="#mappa/tavola-dettaglio">Dettaglio</a>
         </nav>
+        <details class="atlas-replace"><summary>Usa una tavola dal dispositivo</summary>
+        <label class="codex-search">Tavola generale<input type="file" id="atlas-overview-file" accept="image/png,image/jpeg,image/webp"></label>
+        <label class="codex-search">Tavola di dettaglio<input type="file" id="atlas-detail-file" accept="image/png,image/jpeg,image/webp"></label>
+        </details>
       </div>
       <div id="atlas-replay-index" hidden>
         <div class="atlas-replay-tools">
@@ -410,12 +412,16 @@ function control(text, className, onClick) {
   return button;
 }
 
-function chapterArt(chapter) {
-  const scene = el("div", "campaign-art");
+function chapterArt(chapter, decorative = false) {
+  const tag = decorative ? "span" : "div";
+  const scene = el(tag, "campaign-art");
   scene.dataset.scene = chapter.image;
-  const image = el("div", "campaign-art-image");
-  image.setAttribute("role", "img");
-  image.setAttribute("aria-label", chapter.alt || chapter.title);
+  const image = el(tag, "campaign-art-image");
+  if (decorative) scene.setAttribute("aria-hidden", "true");
+  else {
+    image.setAttribute("role", "img");
+    image.setAttribute("aria-label", chapter.alt || chapter.title);
+  }
   scene.append(image);
   return scene;
 }
@@ -1090,7 +1096,7 @@ function renderAtlasReference(id) {
   $("#map-window").tabIndex = file ? 0 : -1;
   $(".atlas-camera").hidden = !file;
   $("#atlas-tilt").hidden = !file;
-  $("#atlas-status").textContent = file ? "Tavola di riferimento · locale" : "Carica una tavola";
+  $("#atlas-status").textContent = file ? (file.bundled ? "Tavola della campagna" : "Tavola dal dispositivo") : "Carica una tavola";
   $("#atlas-stage-title").replaceChildren(el("p","eyebrow","Confronto cartografico"),el("h2","",title));
   $("#atlas-info-tabs").hidden = true;
   const note = $("#map-note");

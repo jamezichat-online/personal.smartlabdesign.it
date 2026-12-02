@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Missione · Selezionato</title>
+  <defs>
+    <linearGradient id="quest-selected-metal" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop stop-color="#ffdb9c"/>
+      <stop offset=".48" stop-color="#533623"/>
+      <stop offset="1" stop-color="#181411"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="url(#quest-selected-metal)" stroke="#14100d" stroke-width="4"/>
+  <path d="M32 4C18 4 10 14 10 27c0 12 9 19 22 32 13-13 22-20 22-32C54 14 46 4 32 4Z" fill="none" stroke="#ffdb9c" stroke-width="1.6"/>
+  <circle cx="32" cy="27" r="17.5" fill="#191613" fill-opacity=".92" stroke="#ffdb9c" stroke-width="1.4"/>
+  <g fill="none" stroke="#fff3d4" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 37V18h14l-3 5 3 5H25m5-7 2 3 3-3"/>
+  </g>
+  <path d="M32 1v5M7 27h5m40 0h5M32 60v3" stroke="#ffdb9c" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
