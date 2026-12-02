@@ -22,8 +22,8 @@
   --gold-1:#fff1c2; --gold-2:#efc566; --gold-3:#c88a2c; --gold-4:#7d4e14;
   --gold:#e3b45e; --cream:#efe3c8; --ink:#05060f;
   --gold-grad:linear-gradient(135deg,#f6d98a 0%,#b9791f 45%,#f0c768 70%,#8a5a18 100%);
-  --k:1; --km:.55;
-  --artH:clamp(400px,62svh,640px);
+  --k:1; --km:.55; --sy:0px; --u:1;
+  --artH:clamp(400px,62svh,780px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--ink)}
@@ -35,12 +35,19 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   background:#05060f url(assets/01-sky.webp) center/cover;touch-action:pan-y}
 .hero::before{content:"";position:absolute;inset:0;background:rgba(3,4,12,.55);pointer-events:none}
 .artbox{position:absolute;inset:0}
-.design{position:absolute;left:50%;top:50%;width:1672px;height:941px;
-  transform:translate(-50%,-50%) scale(var(--k));transform-origin:50% 50%}
-.stage{overflow:hidden;background:#070815}
-.bx .stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 90px,#000 calc(100% - 90px),transparent);mask-image:linear-gradient(90deg,transparent,#000 90px,#000 calc(100% - 90px),transparent)}
-.by .stage{-webkit-mask-image:linear-gradient(180deg,transparent,#000 90px,#000 calc(100% - 90px),transparent);mask-image:linear-gradient(180deg,transparent,#000 90px,#000 calc(100% - 90px),transparent)}
-.ui{pointer-events:none}
+.design{position:absolute;width:1672px;height:941px}
+/* art: full-bleed "cover" scaling (never narrower than 1440 design px, so the six champions stay in frame);
+   crop is shared 30% top / 70% bottom, a surplus of viewport height is a feathered sky gap above the art */
+.stage{left:50%;top:0;transform:translate(-50%,var(--sy)) scale(var(--k));transform-origin:50% 0;overflow:hidden;background:#070815}
+.by .stage{-webkit-mask-image:linear-gradient(180deg,transparent,#000 140px);mask-image:linear-gradient(180deg,transparent,#000 140px)}
+.ui{position:absolute;inset:0;pointer-events:none}
+/* title/cards readability scrim, in viewport space: dissolves sideways before the candles and the lantern */
+.scrim{position:absolute;left:0;right:0;bottom:0;height:calc(565px*var(--u));pointer-events:none;
+  background:
+   radial-gradient(calc(870px*var(--u)) calc(188px*var(--u)) at 50% calc(100% - 283px*var(--u)),rgba(4,5,12,.78),rgba(4,5,12,0)),
+   linear-gradient(180deg,rgba(4,5,14,0) 0%,rgba(4,5,14,.55) 43%,rgba(4,5,14,.42) 80%,rgba(4,5,14,.1) 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 13%,#000 31%,#000 69%,transparent 87%);
+  mask-image:linear-gradient(90deg,transparent 13%,#000 31%,#000 69%,transparent 87%)}
 .ui a,.ui button{pointer-events:auto}
 
 /* ================= PARALLAX LAYERS ================= */
@@ -71,47 +78,42 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 .moon-aura{left:1105px;top:-20px;width:260px;height:260px;background:radial-gradient(closest-side,rgba(160,190,255,.35),rgba(120,150,255,.10) 60%,transparent 76%);animation:none}
 #embers{position:absolute;inset:0;width:1672px;height:941px;pointer-events:none;mix-blend-mode:screen}
 
-/* dark band behind title + cards: dissolves horizontally BEFORE reaching the candles and the lantern */
-.grade{position:absolute;inset:0;pointer-events:none}
-.grade.c{
-  background:
-   radial-gradient(52% 20% at 50% 70%,rgba(4,5,12,.78),rgba(4,5,12,0) 100%),
-   linear-gradient(180deg,rgba(4,5,14,0) 40%,rgba(4,5,14,.55) 66%,rgba(4,5,14,.42) 88%,rgba(4,5,14,.1) 100%);
-  -webkit-mask-image:linear-gradient(90deg,transparent 13%,#000 31%,#000 69%,transparent 87%);
-  mask-image:linear-gradient(90deg,transparent 13%,#000 31%,#000 69%,transparent 87%)}
+/* vignette */
 .grade.v{background:radial-gradient(120% 95% at 50% 46%,rgba(0,0,0,0) 58%,rgba(2,3,10,.42) 100%)}
 
 /* ================= FRAME ================= */
-.frame{position:absolute;inset:0;width:1672px;height:941px;pointer-events:none}
+.frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* ================= TOP BAR ================= */
-.topbar{position:absolute;left:0;top:0;width:1672px;height:66px}
-.logo{position:absolute;left:88px;top:8px;display:flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;height:52px}
-.logo .amp{font:900 46px/1 "Cinzel Decorative",serif;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,170,60,.35))}
+.topbar{position:absolute;left:0;right:0;top:0;height:calc(66px*var(--u));display:flex;align-items:center}
+.logo{position:relative;margin-left:calc(88px*var(--u));display:flex;align-items:center;gap:calc(10px*var(--u));color:var(--cream);text-decoration:none;height:calc(52px*var(--u))}
+.logo .amp{font:900 calc(46px*var(--u))/1 "Cinzel Decorative",serif;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,170,60,.35))}
 .logo .t{display:flex;flex-direction:column;line-height:1}
-.logo .t i{font:600 15.5px/1 "Cinzel",serif;font-style:normal;letter-spacing:.07em;color:#f1e3c0}
-.logo .t b{font:700 21px/1 "Cinzel",serif;letter-spacing:.015em;color:#f4e6c4;margin-top:3px}
-.nav{position:absolute;left:546px;top:0;height:66px;display:flex;gap:56px;align-items:center}
-.nav a{position:relative;font:600 12.9px/1 "Cinzel",serif;letter-spacing:.04em;color:#e9dcc0;text-decoration:none;text-transform:uppercase;padding:22px 0 20px;transition:color .25s}
-.nav a::after{content:"";position:absolute;left:0;right:0;bottom:11px;height:2px;background:linear-gradient(90deg,transparent,#f3cf7a,transparent);box-shadow:0 0 10px rgba(255,190,80,.8);transform:scaleX(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.logo .t i{font:600 calc(15.5px*var(--u))/1 "Cinzel",serif;font-style:normal;letter-spacing:.07em;color:#f1e3c0}
+.logo .t b{font:700 calc(21px*var(--u))/1 "Cinzel",serif;letter-spacing:.015em;color:#f4e6c4;margin-top:calc(3px*var(--u))}
+.nav{flex:1;height:100%;display:flex;justify-content:center;gap:calc(56px*var(--u));align-items:center}
+.nav a{position:relative;font:600 calc(12.9px*var(--u))/1 "Cinzel",serif;letter-spacing:.04em;color:#e9dcc0;text-decoration:none;text-transform:uppercase;padding:calc(22px*var(--u)) 0 calc(20px*var(--u));transition:color .25s}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:calc(11px*var(--u));height:2px;background:linear-gradient(90deg,transparent,#f3cf7a,transparent);box-shadow:0 0 10px rgba(255,190,80,.8);transform:scaleX(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
 .nav a:hover,.nav a[aria-current]{color:#f6d98a}
 .nav a[aria-current]::after,.nav a:hover::after{transform:scaleX(1)}
 .nav a:focus-visible{outline:2px solid #f6d98a;outline-offset:6px}
-.realm{position:absolute;right:97px;top:17px;font:600 23.5px/1 "Cormorant Garamond",serif;font-style:italic;color:#f0cf86;text-shadow:0 0 12px rgba(255,180,70,.35);letter-spacing:.01em}
+.realm{margin-right:calc(97px*var(--u));font:600 calc(23.5px*var(--u))/1 "Cormorant Garamond",serif;font-style:italic;color:#f0cf86;text-shadow:0 0 12px rgba(255,180,70,.35);letter-spacing:.01em;white-space:nowrap}
+@media (max-width:1180px) and (min-width:820px){.realm{display:none}.nav{justify-content:flex-end;padding-right:calc(60px*var(--u))}}
 .burger{display:none}
 
-/* ================= TITLE BLOCK (desktop = absolute in design space) ================= */
-.kicker{position:absolute;left:0;width:1672px;top:484px;text-align:center;font:600 15.5px/1 "Cinzel",serif;letter-spacing:.62em;padding-left:.62em;color:#fbf0d4;text-shadow:0 0 12px #000,0 2px 8px #000,0 0 4px #000,0 0 2px #000}
-.title{position:absolute;left:400px;top:504px;width:873px;aspect-ratio:1617/228;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+/* ================= TITLE BLOCK (desktop = a 1672x336 design block, scaled by --u, anchored bottom-centre) ================= */
+.ui-block{position:absolute;left:50%;bottom:calc(121px*var(--u));width:1672px;height:336px;transform:translateX(-50%) scale(var(--u));transform-origin:50% 100%}
+.kicker{position:absolute;left:0;width:1672px;top:0;text-align:center;font:600 15.5px/1 "Cinzel",serif;letter-spacing:.62em;padding-left:.62em;color:#fbf0d4;text-shadow:0 0 12px #000,0 2px 8px #000,0 0 4px #000,0 0 2px #000}
+.title{position:absolute;left:400px;top:20px;width:873px;aspect-ratio:1617/228;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 .title img,.title canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .title canvas{opacity:0}
 .title.gl canvas{opacity:1}
 .title.gl img{opacity:0}
-.sub{position:absolute;left:0;width:1672px;top:596px;text-align:center;font:600 14.3px/1 "Cinzel",serif;letter-spacing:.42em;padding-left:.42em;color:#e0b45c;text-shadow:0 2px 8px #000}
-.desc{position:absolute;left:486px;width:700px;top:624px;text-align:center;font:500 18px/1.36 "Cormorant Garamond",serif;font-style:italic;color:#eee3ca;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.sub{position:absolute;left:0;width:1672px;top:112px;text-align:center;font:600 14.3px/1 "Cinzel",serif;letter-spacing:.42em;padding-left:.42em;color:#e0b45c;text-shadow:0 2px 8px #000}
+.desc{position:absolute;left:486px;width:700px;top:140px;text-align:center;font:500 18px/1.36 "Cormorant Garamond",serif;font-style:italic;color:#eee3ca;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 
 /* ================= CARDS ================= */
-.cards{position:absolute;left:298px;top:685px;display:grid;grid-template-columns:repeat(6,169px);gap:14.6px}
+.cards{position:absolute;left:298px;top:201px;display:grid;grid-template-columns:repeat(6,169px);gap:14.6px}
 .card{--c:12px;position:relative;display:flex;flex-direction:column;align-items:center;height:135px;text-decoration:none;color:var(--cream);
   clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
   background:linear-gradient(135deg,#dfb25c,#8a5818 42%,#c99a45 64%,#6a4210);
@@ -132,21 +134,22 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 .card:active{transform:translateY(-2px) scale(.985)}
 
 /* ================= MOBILE / PORTRAIT COMPOSITION ================= */
-@media (max-width:819px),(max-aspect-ratio:9/10){
+@media (max-width:819px),(max-aspect-ratio:6/5),(max-height:500px){
   .hero{height:auto;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;background:var(--ink)}
   .hero::before{display:none}
   .artbox{position:relative;inset:auto;height:var(--artH);flex:none;overflow:hidden}
   .artbox .stage{left:50%;top:auto;bottom:0;transform:translateX(-50%) scale(var(--km));transform-origin:50% 100%}
   .bx .stage,.by .stage{-webkit-mask-image:none;mask-image:none}
   .artbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,rgba(5,6,15,0),var(--ink) 96%);pointer-events:none}
-  .grade.c{-webkit-mask-image:none;mask-image:none;background:none}
+  .scrim{display:none}
 
-  .ui{position:relative;left:auto;top:auto;width:auto;height:auto;transform:none;margin-top:calc(var(--artH) * -.34);padding:0 0 calc(34px + env(safe-area-inset-bottom));z-index:2}
+  .ui{position:relative;inset:auto;left:auto;top:auto;width:auto;height:auto;transform:none;margin-top:calc(var(--artH) * -.34);padding:0 0 calc(34px + env(safe-area-inset-bottom));z-index:2}
   .frame{display:none}
 
-  .topbar{position:fixed;left:0;right:0;top:0;width:auto;height:56px;z-index:50;
+  .ui-block{position:static;left:auto;bottom:auto;width:auto;height:auto;transform:none}
+  .topbar{display:block;position:fixed;left:0;right:0;top:0;width:auto;height:56px;z-index:50;
     background:rgba(5,6,15,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(227,180,94,.35);pointer-events:auto;padding-top:env(safe-area-inset-top)}
-  .logo{left:16px;top:6px;height:44px}
+  .logo{position:absolute;margin:0;left:16px;top:6px;height:44px}
   .logo .amp{font-size:34px}
   .logo .t i{font-size:11.5px}
   .logo .t b{font-size:15.5px}
@@ -159,7 +162,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   .topbar.open .burger span{background:transparent}
   .topbar.open .burger span::before{transform:translateY(7px) rotate(45deg)}
   .topbar.open .burger span::after{transform:translateY(-7px) rotate(-45deg)}
-  .nav{position:absolute;left:0;right:0;top:56px;height:auto;flex-direction:column;align-items:stretch;gap:0;padding:6px 20px 14px;
+  .nav{position:absolute;flex:none;justify-content:flex-start;left:0;right:0;top:56px;height:auto;flex-direction:column;align-items:stretch;gap:0;padding:6px 20px 14px;
     background:rgba(5,6,15,.96);border-bottom:1px solid rgba(227,180,94,.35);
     transform:translateY(-8px);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s}
   .topbar.open .nav{opacity:1;transform:none;visibility:visible}
@@ -218,7 +221,6 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
       <div class="layer" id="l-d20"    data-amp="22"  data-s="1"><div class="glow d20-aura"></div><img src="assets/06-d20.webp" alt="" decoding="async"></div>
       <div class="layer" id="l-champ"  data-amp="13"  data-s="1"><img src="assets/07-champions.webp" alt="I sei campioni: elfo oscuro, nano mago, paladino, ranger, mago e nano guerriero" decoding="async" fetchpriority="high"></div>
       <div class="layer" id="l-fg"     data-amp="7" data-s="1.012"><img src="assets/08-foreground.webp" alt="" decoding="async"><div class="fgmirror"></div></div>
-      <div class="grade c"></div>
       <div class="grade v"></div>
       <!-- light sources + sparks: above the grade, same motion as the foreground -->
       <div class="layer" id="l-lights" data-amp="7" data-s="1.012">
@@ -233,9 +235,10 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     </div>
   </div>
 
-  <div class="design ui" id="ui">
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="ui" id="ui">
     <!-- frame: gold border, corner ornaments, nav bar -->
-    <svg class="frame" viewBox="0 0 1672 941" aria-hidden="true">
+    <svg class="frame" id="frame" aria-hidden="true">
       <defs>
         <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stop-color="#b9791f"/><stop offset=".2" stop-color="#f3d27a"/>
@@ -258,15 +261,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
           <circle cx="100" cy="1.5" r="2.4" fill="url(#gold)"/><circle cx="1.5" cy="100" r="2.4" fill="url(#gold)"/>
         </symbol>
       </defs>
-      <path d="M17 6 H1655 L1666 17 V66 H6 V17 Z" fill="url(#bar)"/>
-      <path d="M6 66.5 H1666" stroke="url(#fg)" stroke-width="1.6" fill="none"/>
-      <path d="M6 70 H1666" stroke="#e3b45e" stroke-opacity=".18" stroke-width="1"/>
-      <path d="M19 5 H1653 L1667 19 V922 L1653 936 H19 L5 922 V19 Z" fill="none" stroke="url(#fg)" stroke-width="2"/>
-      <path d="M24 11.5 H1648 L1660.5 24 V917 L1648 929.5 H24 L11.5 917 V24 Z" fill="none" stroke="#e3b45e" stroke-opacity=".38" stroke-width="1"/>
-      <use href="#corner" x="3" y="3" width="110" height="100"/>
-      <use href="#corner" x="3" y="3" width="110" height="100" transform="translate(1672 0) scale(-1 1)"/>
-      <use href="#corner" x="3" y="3" width="110" height="100" transform="translate(0 941) scale(1 -1)"/>
-      <use href="#corner" x="3" y="3" width="110" height="100" transform="translate(1672 941) scale(-1 -1)"/>
+      <g id="fr"></g>
     </svg>
 
     <header class="topbar" id="topbar">
@@ -285,6 +280,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
       <div class="realm">Forgotten Realms</div>
     </header>
 
+    <div class="ui-block">
     <div class="titleblock">
       <p class="kicker">LA CAMPAGNA DEI</p>
       <h1 class="title" id="hero-title">
@@ -333,6 +329,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         <b>La Tavola</b><span>Sessioni e replay</span>
       </a>
     </nav>
+    </div>
   </div>
 </section>
 
@@ -340,7 +337,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 (() => {
   const $ = id => document.getElementById(id);
   const hero = $('hero'), artbox = $('artbox'), stage = $('stage'), topbar = $('topbar');
-  const mq = matchMedia('(max-width:819px),(max-aspect-ratio:9/10)');
+  const mq = matchMedia('(max-width:819px),(max-aspect-ratio:6/5),(max-height:500px)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mobile = mq.matches;
 
@@ -355,18 +352,39 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     else { im.addEventListener('load', show, { once: true }); im.addEventListener('error', show, { once: true }); }
   }
 
-  /* ---------- fit: desktop = contain in design space, mobile = portrait crop ---------- */
+  /* ---------- gold frame: drawn for the real viewport, corner ornaments keep their proportions ---------- */
+  const frameSvg = $('frame'), fr = $('fr'), fgGrad = $('fg');
+  const drawFrame = (W, H, u) => {
+    const f = n => (n * u).toFixed(2);
+    const ch = (i, c) => `M${f(i + c)} ${f(i)}H${(W - (i + c) * u).toFixed(2)}L${(W - i * u).toFixed(2)} ${f(i + c)}V${(H - (i + c) * u).toFixed(2)}L${(W - (i + c) * u).toFixed(2)} ${(H - i * u).toFixed(2)}H${f(i + c)}L${f(i)} ${(H - (i + c) * u).toFixed(2)}V${f(i + c)}Z`;
+    frameSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    fgGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    fgGrad.setAttribute('x1', 0); fgGrad.setAttribute('x2', W); fgGrad.setAttribute('y1', 0); fgGrad.setAttribute('y2', 0);
+    const cr = (tx, ty, sx, sy) => `<use href="#corner" width="110" height="100" transform="translate(${tx} ${ty}) scale(${sx * u} ${sy * u}) translate(3 3)"/>`;
+    fr.innerHTML =
+      `<path d="M${f(17)} ${f(6)}H${(W - 17 * u).toFixed(2)}L${(W - 6 * u).toFixed(2)} ${f(17)}V${f(66)}H${f(6)}V${f(17)}Z" fill="url(#bar)"/>` +
+      `<path d="M${f(6)} ${f(66.5)}H${(W - 6 * u).toFixed(2)}" stroke="url(#fg)" stroke-width="${Math.max(1.2, 1.6 * u).toFixed(2)}" fill="none"/>` +
+      `<path d="M${f(6)} ${f(70)}H${(W - 6 * u).toFixed(2)}" stroke="#e3b45e" stroke-opacity=".18" stroke-width="1" fill="none"/>` +
+      `<path d="${ch(5, 14)}" fill="none" stroke="url(#fg)" stroke-width="${Math.max(1.2, 2 * u).toFixed(2)}"/>` +
+      `<path d="${ch(11.5, 12.5)}" fill="none" stroke="#e3b45e" stroke-opacity=".38" stroke-width="1"/>` +
+      cr(0, 0, 1, 1) + cr(W, 0, -1, 1) + cr(0, H, 1, -1) + cr(W, H, -1, -1);
+  };
+
+  /* ---------- fit: desktop = full-bleed cover art + fluid UI (--u), mobile = portrait crop ---------- */
   const fit = () => {
     mobile = mq.matches;
-    const vw = hero.clientWidth, vh = hero.clientHeight;
+    const vw = hero.clientWidth, vh = hero.clientHeight, root = document.documentElement.style;
     if (mobile) {
-      stage.style.setProperty('--km', (artbox.clientHeight / 941).toFixed(4));
-      artbox.classList.remove('bx', 'by');
+      stage.style.setProperty('--km', Math.max(artbox.clientHeight / 941, artbox.clientWidth / 1672).toFixed(4));
+      artbox.classList.remove('by');
     } else {
-      const k = Math.min(vw / 1672, vh / 941);
-      document.documentElement.style.setProperty('--k', k.toFixed(4));
-      const wide = vw / vh > 1672 / 941 + .01, tall = vw / vh < 1672 / 941 - .01;
-      artbox.classList.toggle('bx', wide); artbox.classList.toggle('by', tall);
+      const k = Math.min(Math.max(vw / 1672, vh / 941), vw / 1440), h = 941 * k;
+      root.setProperty('--k', k.toFixed(4));
+      root.setProperty('--sy', (h <= vh ? vh - h : -(h - vh) * .3).toFixed(1) + 'px');
+      artbox.classList.toggle('by', h < vh - 1);
+      const u = Math.min(Math.max(.72, Math.min(vw / 1672, vh / 941)), vw * .95 / 1087, 1.7);
+      root.setProperty('--u', u.toFixed(4));
+      drawFrame(vw, vh, u);
     }
     sizeTitle();
   };
