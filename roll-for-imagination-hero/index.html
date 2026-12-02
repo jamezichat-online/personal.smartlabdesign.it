@@ -87,7 +87,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 /* ================= TOP BAR ================= */
 .topbar{position:absolute;left:0;right:0;top:0;height:calc(66px*var(--u));display:flex;align-items:center}
 .logo{position:relative;margin-left:calc(88px*var(--u));display:flex;align-items:center;gap:calc(10px*var(--u));color:var(--cream);text-decoration:none;height:calc(52px*var(--u))}
-.logo .amp{font:900 calc(46px*var(--u))/1 "Cinzel Decorative",serif;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,170,60,.35))}
+.logo .amp{position:relative;flex:none;width:calc(56px*var(--u));height:calc(56px*var(--u));margin:calc(-2px*var(--u)) calc(-4px*var(--u)) 0 0;filter:drop-shadow(0 0 6px rgba(255,170,60,.35))}
+.logo .amp img,.logo .amp .rim{position:absolute;inset:0;width:100%;height:100%;display:block}
+.logo .amp.gl img{visibility:hidden}
 .logo .t{display:flex;flex-direction:column;line-height:1}
 .logo .t i{font:600 calc(15.5px*var(--u))/1 "Cinzel",serif;font-style:normal;letter-spacing:.07em;color:#f1e3c0}
 .logo .t b{font:700 calc(21px*var(--u))/1 "Cinzel",serif;letter-spacing:.015em;color:#f4e6c4;margin-top:calc(3px*var(--u))}
@@ -151,7 +153,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   .topbar{display:block;position:fixed;left:0;right:0;top:0;width:auto;height:56px;z-index:50;
     background:rgba(5,6,15,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(227,180,94,.35);pointer-events:auto;padding-top:env(safe-area-inset-top)}
   .logo{position:absolute;margin:0;left:16px;top:6px;height:44px}
-  .logo .amp{font-size:34px}
+  .logo .amp{width:42px;height:42px;margin:-2px -3px 0 0}
   .logo .t i{font-size:11.5px}
   .logo .t b{font-size:15.5px}
   .realm{display:none}
@@ -267,7 +269,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
     <header class="topbar" id="topbar">
       <a class="logo" href="#" aria-label="Roll for Imagination, home">
-        <span class="amp" aria-hidden="true">&amp;</span>
+        <span class="amp" aria-hidden="true"><img src="assets/logo-amp.webp" alt="" width="512" height="512" decoding="async"></span>
         <span class="t"><i>ROLL FOR</i><b>IMAGINATION</b></span>
       </a>
       <button class="burger" id="burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="nav"><span></span></button>
@@ -571,8 +573,8 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         vec3 refl=ramp(env*.9+.08);
         float lum=dot(a.rgb,vec3(.299,.587,.114));
         vec3 base=a.rgb*(.74+.5*diff)*(1.-.24*uAct);
-        vec3 col=mix(base,refl*(.5+lum*.95),.36);
-        col+=spec*vec3(1.,.93,.72)*.8;
+        vec3 col=mix(base,refl*(.5+lum*.95),uPlain>.5?.14:.36);
+        col+=spec*vec3(1.,.93,.72)*(uPlain>.5?.22:.8);
         float s=v.x*1.0+v.y*.35-(uL.x*.5+.5)*1.5+.25;
         float glint=exp(-pow(s/.07,2.));
         col+=glint*uSw*vec3(1.,.9,.62)*.6*(.3+(1.-n.z)*2.2);
@@ -620,8 +622,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
 
   /* ---------- gold card frames: the ChatGPT frame (9-slice, corners never distorted) is lit like the title:
      bevel normal map, metal environment, cursor = point light with a fading trail, idle glint sweep ---------- */
-  const initCards = () => {
-    const cards = [...document.querySelectorAll('.card')];
+  const initMetal = (cards, ASRC, NSRC, FS, plain) => {
     const glc = document.createElement('canvas');
     let gl; try { gl = glc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (e) {}
     if (!gl || !cards.length) return null;
@@ -630,7 +631,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     const fs = sh(gl.FRAGMENT_SHADER, `
       precision highp float;
       uniform sampler2D uA,uN;
-      uniform vec2 uSz,uCan,uOrg,uL,uFS; uniform float uK,uDpr,uCS,uCO,uSc,uSwX,uSw,uHov,uRad; uniform vec3 uP; uniform vec3 uTr[8];
+      uniform vec2 uSz,uCan,uOrg,uL,uFS; uniform float uPlain,uK,uDpr,uCS,uCO,uSc,uSwX,uSw,uHov,uRad; uniform vec3 uP; uniform vec3 uTr[8];
       vec3 ramp(float t){
         t=clamp(t,0.,1.);
         vec3 c0=vec3(.17,.075,.015),c1=vec3(.60,.34,.06),c2=vec3(.97,.75,.30),c3=vec3(1.,.96,.78);
@@ -651,7 +652,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
       void main(){
         vec2 fc=vec2(gl_FragCoord.x,uCan.y-gl_FragCoord.y);
         vec2 pd=fc/uK, scr=uOrg+fc/uDpr;
-        vec2 uv=vec2(nine(pd.x,uSz.x,uFS.x),nine(pd.y,uSz.y,uFS.y))/uFS; uv.y=1.-uv.y;
+        vec2 uv=uPlain>.5 ? pd/uSz : vec2(nine(pd.x,uSz.x,uFS.x),nine(pd.y,uSz.y,uFS.y))/uFS; uv.y=1.-uv.y;
         vec4 a=texture2D(uA,uv);
         if(a.a<.004){gl_FragColor=vec4(0.);return;}
         vec3 n=normalize(texture2D(uN,uv).xyz*2.-1.);
@@ -664,9 +665,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         float env=smoothstep(0.,1.,.5+.36*sin(e*6.5+1.1)+.16*sin(e*15.+2.));
         vec3 refl=ramp(env*.9+.08);
         float lum=dot(a.rgb,vec3(.299,.587,.114));
-        vec3 base=a.rgb*(.74+.5*diff)*(1.+.25*uHov);
-        vec3 col=mix(base,refl*(.5+lum*.95),.36);
-        col+=spec*vec3(1.,.93,.72)*.8;
+        vec3 base=a.rgb*(uPlain>.5?.4+.28*diff:.74+.5*diff)*(1.+.25*uHov);
+        vec3 col=mix(base,refl*(.5+lum*.95),uPlain>.5?.14:.36);
+        col+=spec*vec3(1.,.93,.72)*(uPlain>.5?.22:.8);
         float sd=(scr.x+scr.y*.35-uSwX)/(uSc*70.);
         col+=exp(-sd*sd)*uSw*vec3(1.,.9,.62)*.6*(.3+(1.-n.z)*2.2);
         col+=uHov*vec3(1.,.82,.45)*.16*(.3+(1.-n.z)*2.);
@@ -684,12 +685,12 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const U = {}; for (const n of ['uA','uN','uSz','uCan','uOrg','uL','uFS','uK','uDpr','uCS','uCO','uSc','uSwX','uSw','uHov','uRad','uP','uTr']) U[n] = gl.getUniformLocation(pr, n);
+    const U = {}; for (const n of ['uPlain','uA','uN','uSz','uCan','uOrg','uL','uFS','uK','uDpr','uCS','uCO','uSc','uSwX','uSw','uHov','uRad','uP','uTr']) U[n] = gl.getUniformLocation(pr, n);
     const items = cards.map(card => {
       const cv = document.createElement('canvas'); cv.className = 'rim'; cv.setAttribute('aria-hidden', 'true'); card.appendChild(cv);
       return { card, cv, cx: cv.getContext('2d'), hov: 0 };
     });
-    const FS = [1353, 740], CS = 170, CO = 21;      // source frame size, corner slice (source px), corner size on the card (design px)
+    const CS = 170, CO = 21;      // 9-slice: corner slice (source px), corner size on the card (design px)
     let ready = false;
     const tex = (img, unit) => {
       const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -702,10 +703,10 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     const done = () => {
       if (++loaded < 2) return;
       tex(ia, 0); tex(inn, 1); gl.uniform1i(U.uA, 0); gl.uniform1i(U.uN, 1);
-      gl.uniform2f(U.uFS, FS[0], FS[1]); gl.uniform1f(U.uCS, CS); gl.uniform1f(U.uCO, CO);
+      gl.uniform1f(U.uPlain, plain ? 1 : 0); gl.uniform2f(U.uFS, FS[0], FS[1]); gl.uniform1f(U.uCS, CS); gl.uniform1f(U.uCO, CO);
       ready = true; for (const it of items) it.card.classList.add('gl');
     };
-    ia.onload = inn.onload = done; ia.src = 'assets/card-frame.webp'; inn.src = 'assets/card-frame-n.webp';
+    ia.onload = inn.onload = done; ia.src = ASRC; inn.src = NSRC;
     const ct = Array.from({ length: 8 }, () => ({ x: 0, y: 0, i: 0 })), CT = new Float32Array(24);
     let ch = 0, lastS = 0;
     const render = (now, t, sw, lx, ly, dt) => {
@@ -731,6 +732,8 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
     };
     return { render };
   };
+  const initCards = () => initMetal([...document.querySelectorAll('.card')], 'assets/card-frame.webp', 'assets/card-frame-n.webp', [1353, 740], false);
+  const initLogo = () => { const el = document.querySelector('.logo .amp'); return el ? initMetal([el], 'assets/logo-amp.webp', 'assets/logo-amp-n.webp', [512, 512], true) : null; };
 
   /* ---------- main loop ---------- */
   const ampMul = () => mobile ? 1.5 : 1;
@@ -738,7 +741,7 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
   let act = 0, curI = 0, lastTr = 0, trHead = 0;
   const trail = Array.from({ length: 8 }, () => ({ x: 0, y: 0, i: 0 })), TR = new Float32Array(24);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
-  const CARDS = initCards();
+  const CARDS = initCards(), LOGO = initLogo();
   const frame = now => {
     requestAnimationFrame(frame);
     if (!visible) { last = now; return; }
@@ -754,9 +757,9 @@ body{font-family:"Cinzel",serif;color:var(--cream);-webkit-font-smoothing:antial
         l.el.style.transform = `translate3d(${(-cx * l.amp * m).toFixed(2)}px,${(-cy * l.amp * m * .42).toFixed(2)}px,0) scale(${l.s})`;
     }
     stepSparks(dt, t);
-    if (CARDS) {
+    for (const M of [CARDS, LOGO]) if (M) {
       const sp = (t % 8) / 8, vwp = innerWidth;
-      CARDS.render(now, t, { x: (-.25 + 1.5 * sp) * vwp, k: reduce ? 0 : (1 - .85 * act) * Math.sin(Math.PI * Math.min(1, sp * 1.15)) },
+      M.render(now, t, { x: (-.25 + 1.5 * sp) * vwp, k: reduce ? 0 : (1 - .85 * act) * Math.sin(Math.PI * Math.min(1, sp * 1.15)) },
         reduce ? 0 : Math.sin(t * .55) * .75, reduce ? 0 : Math.cos(t * .4) * .25, dt);
     }
     if (T) {

@@ -47,3 +47,8 @@ Tutte le immagini del progetto vanno generate nella stessa chat ChatGPT ("Layer 
 - Grafica generata con ChatGPT Image 2 (cornice + sheet icone) in `source/pulsanti/`.
 - `tools/make_cards.py` ritaglia la cornice, ricava la normal map (`card-frame-n.webp`) e divide le icone in `assets/icon-1..6.webp`.
 - `initCards()` in `index.html`: shader WebGL con campionamento 9-slice (angoli mai deformati), luce puntuale che segue il cursore con scia, sweep di riflesso a riposo e boost in hover. Senza WebGL resta la cornice statica via `border-image`.
+
+## Logo nella nav
+
+- Simbolo "&" generato in ChatGPT (`source/pulsanti/logo-simbolo-chatgpt-originale.png`), elaborato da `tools/make_logo.py` in `assets/logo-amp.webp` + `logo-amp-n.webp`.
+- Usa lo stesso shader delle card (`initMetal`, modalità UV semplice): stessa luce del cursore, scia e sweep. Senza WebGL resta l'immagine statica.
