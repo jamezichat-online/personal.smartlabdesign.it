@@ -306,6 +306,13 @@ button:disabled { opacity:.55; cursor:default }
 .terrain-divider:focus-within::after { outline:3px solid #fff; outline-offset:3px }
 .terrain-surface { border:2px solid #82653d; box-shadow:inset 0 0 0 1px #e5c994,0 8px 24px #0008; background:#1b1712 }
 
+.atlas-3d-open .atlas-stage-frame { display:none }
+.atlas-terrain-host > button { margin:.4rem 0 }
+.atlas-3d-open .atlas-terrain-host > button { display:none }
+.atlas-terrain-host .terrain-panel { margin-top:0 }
+.terrain-canvas { min-height:420px; aspect-ratio:16/9 }
+@media (max-width:740px) { .terrain-canvas { min-height:300px } }
+
 #atlas-detail{width:min(90vw,720px);max-height:85svh;padding:clamp(1rem,5vw,3rem);background:var(--bg);color:var(--paper);border:1px solid var(--gold)}#atlas-detail::backdrop{background:#000c}#atlas-detail h2{color:var(--amber);font:400 2.4rem var(--display)}#atlas-detail h3{color:var(--amber)}
 </style></head>
 <body><header class="masthead"><a class="brand" href="../">Roll for<br>Imagination</a><nav aria-label="Navigazione della campagna"><a href="../#compagnia">Campioni</a><a href="#mappa" aria-current="page">Living Map</a></nav><span class="edition">Forgotten Realms</span></header>
@@ -635,7 +642,7 @@ function mountAtlasTerrain(url,output) {
   amount.type="range";amount.min="0";amount.max="100";amount.value="50";
   label.append(amount);
   const modes=[["atlas","Original Atlas"],["terrain","Living Diorama"],["overlay","Geographic Overlay"]];
-  let mode="atlas",renderer,raf=0,grab,observer,closed=false;
+  let mode="terrain",renderer,raf=0,grab,observer,closed=false;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const buttons=modes.map(([id,text])=>control(text,"secondary",()=>chooseMode(id)));
   const zenith=control("Zenitale","secondary",()=>{camera.tilt=0;camera.heading=0;paint();});
@@ -645,6 +652,7 @@ function mountAtlasTerrain(url,output) {
   const close=control("Chiudi confronto","secondary",()=>{
     if(terrainUi.active?.panel===panel) terrainUi.active=null;
     dispose();
+    document.querySelector(".atlas-main")?.classList.remove("atlas-3d-open");
     panel.remove();
     output.querySelector("button")?.focus();
   });
@@ -652,6 +660,7 @@ function mountAtlasTerrain(url,output) {
   scene.append(canvas,label);
   panel.append(close,toolbar,scene,status);
   output.append(panel);
+  document.querySelector(".atlas-main")?.classList.add("atlas-3d-open");
   function paint() {
     if(!raf) raf=requestAnimationFrame(draw);
   }
@@ -766,6 +775,7 @@ function atlasTerrainEntry(url) {
 }
 function clearAtlasTerrain() {
   terrainUi.active?.dispose();
+  document.querySelector(".atlas-main")?.classList.remove("atlas-3d-open");
   terrainUi.active=null;
 }
 window.addEventListener("hashchange",clearAtlasTerrain);
@@ -1086,7 +1096,14 @@ function renderAtlasReference(id) {
   const note = $("#map-note");
   note.replaceChildren(el("h2","","Tavole indipendenti"),el("p","","Usa la vista generale per orientarti e il dettaglio per leggere i toponimi. La calibrazione fra le due tavole è in attesa di riscontro."));
   if (file) note.append(el("p","source-note",file.name));
-  if (file && id === "tavola-dettaglio" && typeof atlasTerrainEntry === "function") note.append(atlasTerrainEntry(file.url));
+  document.querySelector(".atlas-terrain-host")?.remove();
+  if (file && id === "tavola-dettaglio" && typeof atlasTerrainEntry === "function") {
+    const host = atlasTerrainEntry(file.url);
+    host.classList.add("atlas-terrain-host");
+    document.querySelector(".atlas-stage-frame").after(host);
+    clearAtlasTerrain();
+    mountAtlasTerrain(file.url, host);
+  }
   $("#atlas-reference-links").querySelectorAll("a").forEach(link => link.setAttribute("aria-current",link.hash.endsWith(id) ? "location" : "false"));
   resetAtlasCamera();
   setAtlasTilt(false);
