@@ -298,6 +298,13 @@ button:disabled { opacity:.55; cursor:default }
 .terrain-canvas { display:block; width:100%; aspect-ratio:16/10; min-height:270px; touch-action:none; cursor:grab; background:#0e1011 }
 .terrain-canvas:active { cursor:grabbing }
 
+.terrain-surface { position:relative }
+.terrain-divider { position:absolute; inset:0; z-index:5; color:transparent; pointer-events:none; font-size:0; --divider:50% }
+.terrain-divider::before { content:""; position:absolute; top:0; bottom:0; left:var(--divider); width:2px; background:#fff4d8; box-shadow:0 0 6px #000; transform:translateX(-50%) }
+.terrain-divider::after { content:"‹  ›"; position:absolute; left:var(--divider); top:50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:44px; height:44px; border:1px solid #e5c994; border-radius:50%; background:#211c17; color:#f0e5d0; font:700 19px system-ui; box-shadow:0 2px 8px #0009 }
+.terrain-divider input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; pointer-events:auto }
+.terrain-divider:focus-within::after { outline:3px solid #fff; outline-offset:3px }
+
 #atlas-detail{width:min(90vw,720px);max-height:85svh;padding:clamp(1rem,5vw,3rem);background:var(--bg);color:var(--paper);border:1px solid var(--gold)}#atlas-detail::backdrop{background:#000c}#atlas-detail h2{color:var(--amber);font:400 2.4rem var(--display)}#atlas-detail h3{color:var(--amber)}
 </style></head>
 <body><header class="masthead"><a class="brand" href="../">Roll for<br>Imagination</a><nav aria-label="Navigazione della campagna"><a href="../#compagnia">Campioni</a><a href="#mappa" aria-current="page">Living Map</a></nav><span class="edition">Forgotten Realms</span></header>
@@ -537,7 +544,7 @@ function makeTerrainRenderer(canvas,image,raster) {
   const fragment=shader(gl.FRAGMENT_SHADER,`
     precision ${precision} float;
     uniform sampler2D original,material,normals;
-    uniform float blend,clock,tilt;
+    uniform float blend,clock,tilt,divider,canvasWidth;
     varying vec2 uv;
     varying float altitude;
     void main(){
@@ -553,7 +560,8 @@ function makeTerrainRenderer(canvas,image,raster) {
       base+=water*.075*pow(max(0.,sin(uv.y*88.+uv.x*51.-clock*.9)),8.);
       float fog=clamp((.55-uv.y)*tilt*.23,0.,.26);
       base=mix(base,vec3(.39,.46,.54),fog);
-      gl_FragColor=vec4(mix(base,texture2D(original,uv).rgb,blend),1.);
+      float originalWeight = divider < 0.0 ? blend : step(gl_FragCoord.x / canvasWidth, divider);
+      gl_FragColor=vec4(mix(base,texture2D(original,uv).rgb,originalWeight),1.);
     }`);
   const program=gl.createProgram();
   gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
@@ -565,7 +573,7 @@ function makeTerrainRenderer(canvas,image,raster) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(program,"point");
   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
-  const uniforms=Object.fromEntries(["fit","shift","tilt","heading","zoom","ratio","blend","clock"].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms=Object.fromEntries(["fit","shift","tilt","heading","zoom","ratio","blend","clock","divider","canvasWidth"].map(name=>[name,gl.getUniformLocation(program,name)]));
   const textures=[];
   function texture(index,name,content,sampling) {
     const tex=gl.createTexture(); textures.push(tex);
@@ -584,13 +592,14 @@ function makeTerrainRenderer(canvas,image,raster) {
   gl.enable(gl.DEPTH_TEST);
   return {
     count:triangles.length/3,
-    draw(camera,blend,seconds) {
+    draw(camera,blend,seconds,divider = -1) {
       const aspect=canvas.width/canvas.height,fit=Math.min(1,1/(ratio*aspect))*.95;
       gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(uniforms.fit,fit,fit*aspect);
       gl.uniform2f(uniforms.shift,camera.x,camera.y);
       gl.uniform1f(uniforms.tilt,camera.tilt);gl.uniform1f(uniforms.heading,camera.heading);
       gl.uniform1f(uniforms.zoom,camera.zoom);gl.uniform1f(uniforms.ratio,ratio);
+      gl.uniform1f(uniforms.divider,divider);gl.uniform1f(uniforms.canvasWidth,canvas.width);
       gl.uniform1f(uniforms.blend,blend);gl.uniform1f(uniforms.clock,seconds);
       gl.drawElements(gl.TRIANGLES,triangles.length,gl.UNSIGNED_SHORT,0);
     },
@@ -615,7 +624,7 @@ function mountAtlasTerrain(url,output) {
   const status=el("p","source-note","Preparazione del terreno…");
   status.setAttribute("role","status");
   const camera={x:0,y:0,zoom:1,tilt:0,heading:0};
-  const label=el("label","terrain-blend","Opacità della carta ");
+  const label=el("label","terrain-divider","Confronta originale e diorama ");
   const amount=el("input");
   amount.type="range";amount.min="0";amount.max="100";amount.value="50";
   label.append(amount);
@@ -626,7 +635,7 @@ function mountAtlasTerrain(url,output) {
   const zenith=control("Zenitale","secondary",()=>{camera.tilt=0;camera.heading=0;paint();});
   const zoomIn=control("+","secondary",()=>zoom(1.25));zoomIn.setAttribute("aria-label","Ingrandisci terreno");
   const zoomOut=control("−","secondary",()=>zoom(.8));zoomOut.setAttribute("aria-label","Riduci terreno");
-  toolbar.append(...buttons,zenith,zoomOut,zoomIn,label);
+  toolbar.append(...buttons,zenith,zoomOut,zoomIn);
   const close=control("Chiudi confronto","secondary",()=>{
     if(terrainUi.active?.panel===panel) terrainUi.active=null;
     dispose();
@@ -634,7 +643,7 @@ function mountAtlasTerrain(url,output) {
     output.querySelector("button")?.focus();
   });
   const scene=el("div","terrain-surface");
-  scene.append(canvas);
+  scene.append(canvas,label);
   panel.append(close,toolbar,scene,status);
   output.append(panel);
   function paint() {
@@ -644,7 +653,7 @@ function mountAtlasTerrain(url,output) {
     raf=0;
     if(closed||!renderer||!canvas.isConnected||document.hidden||$("#map").hidden) return;
     const blend=mode==="atlas"?1:mode==="terrain"?0:Number(amount.value)/100;
-    renderer.draw(camera,blend,reduced.matches?0:time/1000);
+    renderer.draw(camera,blend,reduced.matches?0:time/1000,mode==="overlay"?Number(amount.value)/100:-1);
     if(mode==="terrain"&&!reduced.matches&&camera.tilt>0) paint();
   }
   function chooseMode(id) {
@@ -704,7 +713,8 @@ function mountAtlasTerrain(url,output) {
   });
   const resume=()=>paint();
   document.addEventListener("visibilitychange",resume);
-  amount.addEventListener("input",paint);
+  amount.addEventListener("input",()=>{label.style.setProperty("--divider",amount.value+"%");paint();});
+  label.style.setProperty("--divider","50%");
   function dispose() {
     if(closed) return;
     closed=true;
@@ -1073,6 +1083,39 @@ function renderAtlasReference(id) {
   setAtlasTilt(false);
 }
 
+function referenceDatabase() {
+  return new Promise((resolve,reject) => {
+    const request = indexedDB.open("roll-imagination-local-atlas",1);
+    request.onupgradeneeded = () => request.result.createObjectStore("plates");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function rememberReference(id,file) {
+  const db = await referenceDatabase();
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction("plates","readwrite");
+    tx.objectStore("plates").put(file,id);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function restoreReferences() {
+  try {
+    const db = await referenceDatabase();
+    const tx = db.transaction("plates","readonly");
+    for (const id of Object.keys(atlasReferenceTitles)) {
+      const request = tx.objectStore("plates").get(id);
+      request.onsuccess = () => {
+        if (!request.result || atlasReferences.has(id)) return;
+        atlasReferences.set(id,{url:URL.createObjectURL(request.result),name:request.result.name});
+        if (location.hash === placeHref(id)) renderAtlasReference(id);
+      };
+    }
+    tx.oncomplete = () => db.close();
+  } catch { /* Local persistence may be unavailable in private browsing. */ }
+}
+
 async function loadAtlasReference(id, input) {
   const file = input.files[0];
   if (!file) return;
@@ -1094,6 +1137,7 @@ async function loadAtlasReference(id, input) {
   const previous = atlasReferences.get(id);
   if (previous) URL.revokeObjectURL(previous.url);
   atlasReferences.set(id,{url,name:file.name});
+  rememberReference(id,file).catch(() => undefined);
   if (location.hash === placeHref(id)) {
     if (typeof clearAtlasTerrain === "function") clearAtlasTerrain();
     renderAtlasReference(id);
@@ -1283,6 +1327,7 @@ function initializeAtlas() {
     $("#atlas-legend").append(list,el("h3","","Riferimenti editoriali"),sources);
   });
   initializeAtlasCamera();
+  restoreReferences();
 }
 
 
