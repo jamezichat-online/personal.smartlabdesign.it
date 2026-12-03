@@ -28,7 +28,7 @@ export async function makeHandMotion({which,master,motion}){
   const [clean,arm,shadow,holdout]=await Promise.all([
     decodedImage('./layers/'+which+'-clean.webp'),
     decodedImage('./layers/'+which+'-arm.png'),
-    decodedImage('./layers/'+which+'-shadow.png'),
+    decodedImage('./layers/'+which+'-shadow.png'+(which==='rear'?'?v=contact-3':'')),
     which==='rear'?decodedImage('./layers/rear-occlusion.png'):null
   ]);
   if(clean.naturalWidth!==sw||clean.naturalHeight!==sh||
