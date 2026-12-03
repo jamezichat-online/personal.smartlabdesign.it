@@ -1,9 +1,11 @@
-import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
+import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs?v=viewport-1';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
-import {addOrbit} from './orbit.mjs?v=wheel-1';
+import {addOrbit} from './orbit.mjs?v=viewport-1';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
-import {wheelScrub,wheelPixels} from './scrub.mjs?v=wheel-1';
+import {wheelScrub,wheelPixels} from './scrub.mjs?v=viewport-1';
+import {makeLayout} from './layout.mjs?v=viewport-1';
+import {makeFinder,covers} from './finder.mjs?v=viewport-1';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
@@ -11,7 +13,10 @@ const hotspot=$('hotspot'), wheelSwitch=$('wheel'), home=$('home'), scene=$('sce
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(pointer: coarse)');
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
-const safari=$('safari'), lens=$('lens');
+const safari=$('safari');
+const fit=makeLayout({viewport:$('viewport'),stage});
+const finder=$('finder'), openFolder=makeFinder(finder);
+const deskFolders=[...stage.querySelectorAll('.desk-nav button')];
 let position=windowPosition(0,0), press=null, touchTrack=null, suppressClick=false, mounted=false;
 let pendingSafariTap=null;
 const pointer=document.createElement('div');
@@ -22,6 +27,11 @@ function place(next){
   position=next;
   rect(safari,screenSpace(position.window));
   rect(portal,screenSpace(position.content));
+  guardFolders();
+}
+function guardFolders(){
+  const live=safari.getBoundingClientRect();
+  for(const b of deskFolders)b.style.visibility=covers(live,b.getBoundingClientRect())?'hidden':'';
 }
 function deselectSafari(){
   pendingSafariTap=null;
@@ -44,22 +54,26 @@ let view='rear', traveling=false, ready=false, aim=0, hand=0, motionFrame=0;
 function select(which){
   view=which;
   stage.dataset.view=which;
+  fit(which==='pov'?1:0);
   const first=which==='rear';
   resetPointer();
   scene.textContent=first?'Vista dallo studio':'Vista in prima persona';
   guide.textContent=touch.matches
     ? (first?'Scorri il dito sulla hero per muovere il braccio. Tocca il monitor per cambiare vista.':'Scorri il dito per muovere il puntatore. Tocca Safari per selezionarlo, poi trascinalo. Tocca due volte la finestra per tornare alla hero.')
     : (first?'Muovi il cursore in orizzontale, poi clicca sul monitor.':'Trascina Safari sul desktop, oppure clicca sulla finestra per tornare all’inizio.');
+  $('belowHint').textContent=first?'Tap the screen to step into the studio.'
+    :(touch.matches?'Double tap the window to step back.':'Click the window to step back.');
   hotspot.setAttribute('aria-label',first?'Passa alla visuale in prima persona':'Entra nello schermo e torna alla vista iniziale');
   if(mounted)place(windowPosition(0,0));
   else rect(portal,insert);
   portal.style.display=first?'none':'block';
   portal.style.opacity='1';
-  camera.style.transform='';lens.style.removeProperty('--lens-blur');
+  camera.style.transform='';
   rear.style.opacity='';rear.style.transform='';pov.style.transform='';
+  guardFolders();
 }
 select('rear');hotspot.disabled=true;wheelSwitch.disabled=true;home.disabled=true;
-const playOrbit=addOrbit({stage,video:$('orbitVideo'),screen,safari:$('safari'),portal,copy:$('heroCopy'),geometry});
+const playOrbit=addOrbit({stage,video:$('orbitVideo'),screen,safari:$('safari'),portal,copy:$('heroCopy'),geometry,progress:fit});
 // The tracked orbit keeps its own pristine clones. In the live POV all
 // desktop contents sit inside the monitor's overflow mask.
 screen.append(safari,portal,pointer);
@@ -127,7 +141,7 @@ hotspot.addEventListener('pointerdown',e=>{
   hotspot.setPointerCapture(e.pointerId);
 });
 stage.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||!e.isPrimary||touchTrack||traveling||!ready||e.target.closest('.frame-nav button'))return;
+  if(e.pointerType!=='touch'||!e.isPrimary||touchTrack||traveling||!ready||e.target.closest('.frame-nav button, .desk-nav button'))return;
   if(e.cancelable)e.preventDefault();
   stage.dataset.input='touch';
   const p=screenPoint(e),over=overPanel(e);
@@ -228,9 +242,11 @@ function travel(e){
     const aperture=position.content;
     animate(1160,t=>{
       // Target the window wherever the user left it. Only the camera moves.
-      const {sx,sy,x,y,blur}=cameraLens(aperture,t);
-      camera.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
-      lens.style.setProperty('--lens-blur',blur+'px');
+      const {sx,sy,x,y}=cameraLens(aperture,t);
+      // 2D on purpose: a 3D or pre-promoted layer is rasterised once, small,
+      // then stretched, and the desktop goes soft until the zoom ends.
+      camera.style.transform='translate('+x*100+'%,'+y*100+'%) scale('+sx+','+sy+')';
+      fit(1-ease(t));
     });
     return;
   }
@@ -245,6 +261,7 @@ function travel(e){
       rear.style.transform='translateX('+(-3*ease(t))+'%) scale('+(1+.22*ease(t))+')';
       const k=1+.038*(1-ease(t));
       pov.style.transform='scale('+k+')';
+      fit(ease(t));
     });
   }});
   }
@@ -294,7 +311,7 @@ function setWheel(on){
   stage.toggleAttribute('data-wheel',on);
   if(!on){scrub.release();return}
   wheelSwitch.setAttribute('aria-busy','true');
-  playOrbit.scrub.load('./orbita-scrub.mp4?v=wheel-1')
+  playOrbit.scrub.load('./orbita-scrub.mp4?v=viewport-1')
     .then(()=>wheelSwitch.removeAttribute('aria-busy'))
     .catch(()=>{wheelSwitch.removeAttribute('aria-busy');setWheel(false);scene.textContent='Rotazione con la rotella non disponibile'});
 }
@@ -303,9 +320,10 @@ wheelSwitch.addEventListener('click',()=>setWheel(!wheelOn));
 const offerWheel=()=>{wheelSwitch.hidden=reduced.matches;if(reduced.matches&&wheelOn)setWheel(false)};
 reduced.addEventListener('change',offerWheel);offerWheel();
 addEventListener('wheel',e=>{
-  if(!wheelOn||e.ctrlKey)return;
+  if(!wheelOn||e.ctrlKey||finder.open)return;
   e.preventDefault();
   if(wheelSwitch.hasAttribute('aria-busy'))return;
   scrub.wheel(wheelPixels(e,innerHeight),view);
 },{passive:false});
-addEventListener('resize',()=>scrub.redraw());
+addEventListener('resize',()=>{fit();guardFolders();scrub.redraw()});
+for(const b of document.querySelectorAll('[data-folder]'))b.addEventListener('click',()=>openFolder(b.dataset.folder));

@@ -1,4 +1,4 @@
-import {clamp,ease} from './geometry.mjs';
+import {clamp,ease} from './geometry.mjs?v=viewport-1';
 
 export const CLICK_MS=138;
 // Coordinates on the existing hand sprites. Only the index and its own

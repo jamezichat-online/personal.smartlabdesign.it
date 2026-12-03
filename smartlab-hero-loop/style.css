@@ -81,7 +81,7 @@ body{background:#090d11}
 .hero-copy h1,.hero-copy strong{display:block;font:800 3.48cqi/.9 Helvetica,Arial,sans-serif;letter-spacing:-.088em;margin:0;text-shadow:0 .09em .2em #080a0e44}
 .hero-copy h1 span,.hero-copy strong span{color:#d9ff37}
 .eyebrow{display:block;font:700 .62cqi/1.1 ui-monospace,monospace;letter-spacing:.14em;color:#e3e5e3;margin:0 0 .87cqi;white-space:nowrap}
-.frame-nav{position:absolute;z-index:4;inset:0 0 auto;min-height:8.2%;display:flex;align-items:center;justify-content:space-between;padding:1.55% 3.1%;background:linear-gradient(to bottom,#090d11c4,transparent);color:#f6f5ee}
+.frame-nav{position:absolute;z-index:4;inset:0 0 auto;min-height:8.2%;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(to bottom,#090d11c4,transparent);color:#f6f5ee}
 .frame-nav button{appearance:none;display:block;padding:.42em 0;border:0;background:none;color:inherit;cursor:pointer}
 .frame-nav button:disabled{cursor:default}
 .frame-nav button:focus-visible{outline-offset:2px}
@@ -102,13 +102,6 @@ body{background:#090d11}
 .stage[data-view="returning"]>.frame-nav:not(.frame-nav-copy){visibility:hidden}
 .stage[data-view="turning"]>.frame-nav:not(.frame-nav-copy){pointer-events:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (max-width:640px){
-  .frame-nav{padding:1.7% 3.1%}
-  .stage>.frame-nav .brand{font-size:max(8px,1.35cqi)}
-  .stage>.frame-nav .nav-copy{font-size:max(8px,1.02cqi)}
-  .frame-nav-copy .brand{font-size:max(8px,1.35cqi)}
-  .frame-nav-copy .nav-copy{font-size:max(8px,1.02cqi)}
-}
 .orbit-layer{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
 .orbit-video,.orbit-projection{position:absolute;inset:0 auto auto 0;opacity:0;pointer-events:none}
 .orbit-video{width:100%;height:100%;object-fit:fill;z-index:2;transform-origin:0 0}
@@ -118,7 +111,6 @@ body{background:#090d11}
 .stage[data-orbit="landing"] #rear{display:none}
 
 .camera{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}
-.stage[data-view="returning"]>.camera{will-change:transform}
 
 .limb-sleeve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage[data-view="pov"][data-virtual-cursor] .hotspot{cursor:none}
@@ -132,15 +124,6 @@ body{background:#090d11}
 .stage[data-dragging] .browser-window{box-shadow:0 .6cqi 1.65cqi #000b,0 0 .11cqi #cbd6e999}
 /* The selection ring belongs to Safari, not to the monitor shell. */
 .stage[data-view="pov"][data-safari-selected] .screen>.browser-window{outline:1px solid #d9ff37c7;outline-offset:0}
-.lens{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
-.stage[data-view="returning"] .lens{
-  display:block;
-  -webkit-backdrop-filter:blur(var(--lens-blur,0px));
-  backdrop-filter:blur(var(--lens-blur,0px));
-  -webkit-mask-image:radial-gradient(ellipse at center,transparent 37%,#0002 55%,#000 85%);
-  mask-image:radial-gradient(ellipse at center,transparent 37%,#0002 55%,#000 85%);
-}
-
 /* Both monitor contours bloom on hover; travel still hides them. */
 .stage:is([data-view="rear"],[data-view="pov"]) .monitor-outline {
   filter: drop-shadow(0 0 1px #fff375) drop-shadow(0 0 4px #f7ff42ec) drop-shadow(0 0 9px #f8ef3bb5);
@@ -170,3 +153,72 @@ button.wheel-switch:active i::after{width:calc(var(--w)*.6)}
 .stage[data-scrub]>.frame-nav:not(.frame-nav-copy){pointer-events:auto}
 @media (hover:none) and (pointer:coarse){.frame-nav .wheel-switch{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.frame-nav-copy .wheel-switch{visibility:hidden}.wheel-switch i,.wheel-switch i::after{transition:none}}
+
+/* Full viewport: layout.mjs covers the screen and reports the cropped margins. */
+html,body{height:100%}
+body{overflow:hidden;-webkit-font-smoothing:antialiased}
+.shell{position:relative;height:100svh;overflow:hidden}
+.viewport{position:relative;width:100%;height:100svh;overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:max(100vw,100svh * 2048 / 1153);aspect-ratio:2048/1153;--live-l:0;--live-r:0;--live-t:0;--live-b:0;--safe-l:0;--safe-r:0;--safe-t:0;--safe-b:0}
+.frame-nav{top:calc(var(--live-t) * 1cqi);padding:1.2cqi calc((var(--live-r) + 2.6) * 1cqi) 1.2cqi calc((var(--live-l) + 2.6) * 1cqi)}
+.frame-nav-copy{top:calc(var(--safe-t) * 1cqi);padding:1.2cqi calc((var(--safe-r) + 2.6) * 1cqi) 1.2cqi calc((var(--safe-l) + 2.6) * 1cqi)}
+/* Readable minimums; the copy inside Safari shares the very same boxes. */
+.stage .frame-nav .brand{font-size:max(16px,1.18cqi)}
+.stage .frame-nav .wheel-switch{font-size:max(13px,.84cqi)}
+.stage .hero-copy{left:calc((var(--safe-l) + 2.6) * 1cqi);top:32%}
+.stage .hero-copy h1,.stage .hero-copy strong{font-size:max(34px,3.4cqi);line-height:.92;letter-spacing:-.08em}
+.stage .hero-copy .eyebrow{font-size:max(12px,.74cqi);margin-bottom:max(10px,.9cqi)}
+.below{display:none}
+/* Squarer screens crop the left wall: the headline moves down to the floor. */
+@media (max-aspect-ratio:17/10){
+  .stage .hero-copy{top:auto;bottom:calc((var(--safe-b) + 3) * 1cqi)}
+  .stage .hero-copy::before{top:-60%;bottom:-70%;background:radial-gradient(ellipse at 34% center,#080e14e0 0%,#080e1488 48%,transparent 74%)}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .stage .hero-copy h1,.stage .hero-copy strong{font-size:max(24px,3.48cqi)}
+  .stage .hero-copy .eyebrow{font-size:max(11px,.74cqi)}
+}
+/* Folders: invisible buttons registered on the drawn icons. */
+.desk-nav{display:none;position:absolute;z-index:5;left:15.625%;top:12.8472%;width:68.9453%;height:44.8785%;pointer-events:none}
+.stage[data-view="pov"] .desk-nav{display:block}
+.desk-nav .desktop-items button{pointer-events:auto;display:grid;justify-items:center;gap:.22cqi;white-space:nowrap;min-width:44px;margin:0;padding:.3cqi .5cqi;border:0;border-radius:.45cqi;background:transparent;color:transparent;font:inherit;text-shadow:none;cursor:pointer;transition:background-color .15s ease,box-shadow .15s ease,scale .15s ease}
+.desk-nav .desktop-items{gap:.4cqi;top:calc(14% - .3cqi);right:calc(2.5% - .5cqi)}
+.desk-nav .desktop-items i{visibility:hidden}
+.desk-nav button:hover,.desk-nav button:focus-visible{background:#ffffff2b;box-shadow:inset 0 0 0 1px #ffffff55,0 0 18px #d9ff3740}
+.desk-nav button:active{scale:.96}
+.stage[data-view="pov"][data-virtual-cursor] .desk-nav button{cursor:none}
+/* Finder window */
+.finder{padding:0;border:0;background:transparent;color:#f2eee5;width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100svh - 32px));font-family:system-ui,sans-serif;opacity:0;translate:0 10px;transition:opacity .2s ease-out,translate .2s ease-out,overlay .2s allow-discrete,display .2s allow-discrete}
+.finder[open]{opacity:1;translate:0 0}
+@starting-style{.finder[open]{opacity:0;translate:0 10px}}
+.finder::backdrop{background:#05080b99;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.finder-window{border-radius:20px;background:#1b1d22e8;box-shadow:inset 0 0 0 1px #ffffff1f,0 24px 70px #000b;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);overflow:auto;max-height:inherit}
+.finder header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 8px;border-bottom:1px solid #ffffff17}
+.finder h2{margin:0;text-align:center;font-size:15px;font-weight:700;letter-spacing:.01em}
+.finder-close{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.finder-close i{width:13px;height:13px;border-radius:50%;background:#ff6159}
+.finder ul{list-style:none;margin:0;padding:8px}
+.finder a{display:grid;gap:3px;min-height:56px;align-content:center;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none;transition:background-color .15s ease,scale .15s ease}
+.finder a:hover,.finder a:focus-visible{background:#ffffff14}
+.finder a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.finder a:active{scale:.98}
+.finder strong{font-size:15px}
+.finder a span{font-size:13px;color:#b9bec2}
+/* Portrait: the scene becomes a framed shot, the message gets its own space. */
+@media (max-aspect-ratio:21/20){
+  body{overflow:auto}
+  .shell{height:auto;min-height:100svh;overflow:visible;display:flex;flex-direction:column}
+  .viewport{height:auto;aspect-ratio:1.066;flex:none}
+  .stage>.hero-copy,.stage .frame-nav-lens .hero-copy,.stage .desk-nav{display:none}
+  .stage .frame-nav .brand{font-size:max(15px,2cqi)}
+  .below{display:block;padding:28px 22px calc(28px + env(safe-area-inset-bottom))}
+  .below .eyebrow{font-size:12px;margin-bottom:14px;color:#b9bec2}
+  .below h1{margin:0;font:800 clamp(44px,13.5vw,84px)/.9 Helvetica,Arial,sans-serif;letter-spacing:-.07em;color:#f5f2e7;text-wrap:balance}
+  .below h1 span{color:var(--accent)}
+  .below p{margin:18px 0 24px;font-size:17px;line-height:1.45;color:#b9bec2;max-width:32ch;text-wrap:pretty}
+  .below-actions{display:flex;flex-wrap:wrap;gap:10px}
+  .below-actions button{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff0d;color:#f5f2e7;font:700 15px/1 system-ui,sans-serif;cursor:pointer;transition:scale .15s ease}
+  .below-actions button:first-child{background:var(--accent);border-color:var(--accent);color:#10150a}
+  .below-actions button:active{scale:.96}
+}
+@media (prefers-reduced-motion:reduce){.finder,.finder a,.desk-nav button,.below-actions button{transition:none}}

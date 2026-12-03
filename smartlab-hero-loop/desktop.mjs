@@ -1,4 +1,4 @@
-import {SCREEN,clamp,safariGeometry} from './geometry.mjs';
+import {SCREEN,clamp,safariGeometry} from './geometry.mjs?v=viewport-1';
 
 export const screenSpace=r=>({x:(r.x-SCREEN.x)/SCREEN.w,y:(r.y-SCREEN.y)/SCREEN.h,w:r.w/SCREEN.w,h:r.h/SCREEN.h});
 export function windowPosition(dx,dy,geometry=safariGeometry()){

@@ -36,5 +36,5 @@ export function cameraLens(aperture,t){
   const {scale,x,y}=returnCamera(aperture,clock);
   const pulse=Math.sin(Math.PI*clock)**3;
   const ax=1+.044*pulse, ay=1+.024*pulse;
-  return {sx:scale*ax,sy:scale*ay,x:(x-.5)*ax+.5,y:(y-.5)*ay+.5,blur:2.9*pulse};
+  return {sx:scale*ax,sy:scale*ay,x:(x-.5)*ax+.5,y:(y-.5)*ay+.5};
 }
