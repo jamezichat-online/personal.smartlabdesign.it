@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="description" content="Studio di movimento per la hero interattiva SmartLabDesign.">
 <title>Hero Loop · SmartLabDesign</title>
-<link rel="preload" href="./opening-mouse-nero.jpg" as="image"><link rel="preload" href="./pov-cavo-hdmi.webp" as="image"><link rel="stylesheet" href="./style.css?v=touch-double-tap-12">
-<script type="module" src="./hero.mjs?v=orbit-track-13"></script>
+<link rel="preload" href="./opening-mouse-nero.jpg" as="image"><link rel="preload" href="./pov-cavo-hdmi.webp" as="image"><link rel="stylesheet" href="./style.css?v=wheel-1">
+<script type="module" src="./hero.mjs?v=wheel-1"></script>
 </head>
 <body>
 <main class="shell" aria-label="SmartLabDesign">
@@ -41,7 +41,7 @@
         </div>
         <div id="portal" class="portal" aria-hidden="true">
           <img id="portalImage" src="./opening-mouse-nero.jpg" alt="" draggable="false">
-          <div class="frame-nav-lens"><div class="frame-nav frame-nav-copy"><span class="brand">SMARTLAB<span>DESIGN</span></span><span class="nav-copy">Lo studio</span></div></div>
+          <div class="frame-nav-lens"><div class="frame-nav frame-nav-copy"><span class="brand">SMARTLAB<span>DESIGN</span></span><span class="wheel-switch"><span>Scroll orbit</span><i></i></span></div></div>
           <div class="hero-copy"><span class="eyebrow">INDEPENDENT DESIGN STUDIO</span><strong>Creative<br>Development<span>.</span></strong></div>
         </div>
       </div>
@@ -58,7 +58,7 @@
       </svg>
       <nav class="frame-nav" aria-label="Menu della hero">
         <button id="home" class="brand" type="button" aria-label="SmartLabDesign, torna alla vista iniziale">SMARTLAB<span>DESIGN</span></button>
-        <button id="next" class="nav-copy" type="button">Lo studio</button>
+        <button id="wheel" class="wheel-switch" type="button" role="switch" aria-checked="false"><span>Scroll orbit</span><i aria-hidden="true"></i></button>
       </nav>
       <span class="sr-only" id="scene" aria-live="polite">Vista dallo studio</span>
       <span class="sr-only" id="guide"></span>

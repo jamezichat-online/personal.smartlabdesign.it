@@ -105,26 +105,46 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   orbitLayer.className='orbit-layer';orbitLayer.setAttribute('aria-hidden','true');
   stage.insertBefore(orbitLayer,copy);
   orbitLayer.append(video,projection);
-  return function play({done,fail}){
+  function pin(t,duration){
+    if(t<2.208){projection.style.opacity='0';return}
+    const w=stage.clientWidth,h=stage.clientHeight;
+    const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
+    const M=quadMatrix(quad,w*SCREEN.w,h*SCREEN.h);
+    if(M){
+      projection.style.transform='matrix3d('+M.join(',')+')';
+      projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
+    }
+  }
+  function compose(source,t,ft,duration){
+    const {enter,opacity,landing}=orbitMix(t,duration);
+    if(landing){stage.dataset.orbit='landing';portal.style.display='block';}
+    const {sx,sy,x,y}=orbitRegistration(t,duration);
+    orbitLayer.style.opacity=String(opacity);
+    source.style.opacity='1';
+    source.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
+    copy.style.opacity=String(1-enter);
+    pin(ft,duration);
+  }
+  // The window may have been dragged on the live desktop: the clones follow.
+  function mirror(){
+    for(const [from,to] of [[safari,frame],[portal,content]])
+      for(const k of ['left','top','width','height'])if(from.style[k])to.style[k]=from.style[k];
+  }
+  function clear(){
+    orbitLayer.style.opacity='0';projection.style.opacity='0';copy.style.opacity='';portal.style.display='none';
+    for(const v of orbitLayer.querySelectorAll('video')){v.style.opacity='0';v.style.transform=''}
+    delete stage.dataset.orbit;
+  }
+  function play({done,fail}){
     let frameId, timer, videoFrameId, presented=null, finished=false, sawFrame=false;
     const finish=(ok)=>{
       if(finished)return;finished=true;clearTimeout(timer);cancelAnimationFrame(frameId);
       if(videoFrameId!==undefined)video.cancelVideoFrameCallback(videoFrameId);
       video.removeEventListener('ended',end);video.removeEventListener('error',error);
-      video.pause();orbitLayer.style.opacity='0';video.style.opacity='0';video.style.transform='';projection.style.opacity='0';copy.style.opacity='';portal.style.display='none';
-      delete stage.dataset.orbit;ok?done():fail();
+      video.pause();clear();
+      ok?done():fail();
     };
     const end=()=>finish(true),error=()=>finish(false);
-    function pin(t,duration){
-      if(t<2.208)return;
-      const w=stage.clientWidth,h=stage.clientHeight;
-      const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
-      const M=quadMatrix(quad,w*SCREEN.w,h*SCREEN.h);
-      if(M){
-        projection.style.transform='matrix3d('+M.join(',')+')';
-        projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
-      }
-    }
     // Where supported, lock the corner pin to the frame actually presented.
     function onVideoFrame(_,meta){
       if(finished)return;
@@ -138,16 +158,10 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
       const duration=Number.isFinite(video.duration)?video.duration:4.04;
       if(t>.02&&!sawFrame){sawFrame=true;clearTimeout(timer);timer=setTimeout(()=>finish(true),6500)}
       if(video.readyState<2){frameId=requestAnimationFrame(animate);return}
-      const {enter,opacity,landing}=orbitMix(t,duration);
-      if(landing){stage.dataset.orbit='landing';portal.style.display='block';}
-      const {sx,sy,x,y}=orbitRegistration(t,duration);
-      orbitLayer.style.opacity=String(opacity);
-      video.style.opacity='1';
-      video.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
-      copy.style.opacity=String(1-enter);
-      pin(presented??frameTime(t),duration);
+      compose(video,t,presented??frameTime(t),duration);
       frameId=requestAnimationFrame(animate);
     }
+    mirror();
     stage.dataset.orbit='playing';
     video.muted=true;
     video.playbackRate=1.22;
@@ -157,4 +171,33 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     if(video.requestVideoFrameCallback)videoFrameId=video.requestVideoFrameCallback(onVideoFrame);
     video.play().then(()=>{if(!finished)frameId=requestAnimationFrame(animate)}).catch(error);
   }
+  // Wheel scrubbing uses an all-intra copy of the take, fetched only on demand.
+  let source=null, loading=null, wanted=null, seeking=false;
+  function load(url){
+    loading??=fetch(url).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(blob=>new Promise((ok,ko)=>{
+      const v=document.createElement('video');v.className='orbit-video orbit-scrub';v.muted=true;v.playsInline=true;v.preload='auto';
+      v.addEventListener('loadeddata',()=>{source=v;ok()},{once:true});v.addEventListener('error',ko,{once:true});
+      v.src=URL.createObjectURL(blob);orbitLayer.insertBefore(v,projection);v.load();
+    })).catch(err=>{loading=null;orbitLayer.querySelector('.orbit-scrub')?.remove();throw err});
+    return loading;
+  }
+  function seek(){
+    if(seeking||wanted===null)return;
+    const t=wanted;wanted=null;
+    const show=()=>{const d=source.duration;stage.dataset.orbit='playing';portal.style.display='none';compose(source,t,t,d)};
+    // Aim at the middle of the frame so rounding never lands on its neighbour.
+    const at=t+.5/FPS;
+    if(Math.abs(source.currentTime-at)<.001){show();return}
+    seeking=true;
+    source.addEventListener('seeked',()=>{seeking=false;if(stage.dataset.scrub!==undefined){show();seek()}},{once:true});
+    source.currentTime=at;
+  }
+  play.scrub={
+    load,
+    begin(from){mirror();stage.dataset.scrub='';stage.dataset.orbit=from?'landing':'playing';portal.style.display=from?'block':'none'},
+    draw(t){wanted=frameTime(t);seek()},
+    busy:()=>seeking||wanted!==null,
+    end(){wanted=null;delete stage.dataset.scrub;clear()}
+  };
+  return play;
 }

@@ -1,12 +1,13 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
-import {addOrbit} from './orbit.mjs?v=orbit-track-9';
+import {addOrbit} from './orbit.mjs?v=wheel-1';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
+import {wheelScrub,wheelPixels} from './scrub.mjs?v=wheel-1';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
-const hotspot=$('hotspot'), next=$('next'), home=$('home'), scene=$('scene'), guide=$('guide'), portalImage=$('portalImage');
+const hotspot=$('hotspot'), wheelSwitch=$('wheel'), home=$('home'), scene=$('scene'), guide=$('guide'), portalImage=$('portalImage');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(pointer: coarse)');
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
@@ -50,7 +51,6 @@ function select(which){
     ? (first?'Scorri il dito sulla hero per muovere il braccio. Tocca il monitor per cambiare vista.':'Scorri il dito per muovere il puntatore. Tocca Safari per selezionarlo, poi trascinalo. Tocca due volte la finestra per tornare alla hero.')
     : (first?'Muovi il cursore in orizzontale, poi clicca sul monitor.':'Trascina Safari sul desktop, oppure clicca sulla finestra per tornare all’inizio.');
   hotspot.setAttribute('aria-label',first?'Passa alla visuale in prima persona':'Entra nello schermo e torna alla vista iniziale');
-  next.textContent=first?'Lo studio':'Torna alla hero';
   if(mounted)place(windowPosition(0,0));
   else rect(portal,insert);
   portal.style.display=first?'none':'block';
@@ -58,7 +58,7 @@ function select(which){
   camera.style.transform='';lens.style.removeProperty('--lens-blur');
   rear.style.opacity='';rear.style.transform='';pov.style.transform='';
 }
-select('rear');hotspot.disabled=true;next.disabled=true;home.disabled=true;
+select('rear');hotspot.disabled=true;wheelSwitch.disabled=true;home.disabled=true;
 const playOrbit=addOrbit({stage,video:$('orbitVideo'),screen,safari:$('safari'),portal,copy:$('heroCopy'),geometry});
 // The tracked orbit keeps its own pristine clones. In the live POV all
 // desktop contents sit inside the monitor's overflow mask.
@@ -68,7 +68,7 @@ place(position);
 
 const patches={rear:()=>{},pov:()=>{}};
 Promise.all([rearImage.decode(),povImage.decode(),portalImage.decode()]).then(()=>{
-  ready=true;hotspot.disabled=false;next.disabled=false;home.disabled=false;stage.dataset.ready='true';
+  ready=true;hotspot.disabled=false;wheelSwitch.disabled=false;home.disabled=false;stage.dataset.ready='true';
   Promise.allSettled([
     makeHandMotion({which:'rear',master:rearImage,motion:$('rearHand')}),
     makeHandMotion({which:'pov',master:povImage,motion:$('povHand')})
@@ -205,10 +205,10 @@ function travel(e){
   traveling=true;resetPointer();
   const oldPose=hand, movedHand=$((turning?'rear':'pov')+'Hand');
   aim=0;hand=0;
-  hotspot.disabled=true;next.disabled=true;home.disabled=true;
+  hotspot.disabled=true;home.disabled=true;
   function done(){
     delete stage.dataset.orbit;
-    select(destination);patches.pov(0);traveling=false;hotspot.disabled=false;next.disabled=false;home.disabled=false;
+    select(destination);patches.pov(0);traveling=false;hotspot.disabled=false;home.disabled=false;
     if(restore)source.focus({preventScroll:true});
   }
   function animate(ms, draw){
@@ -268,5 +268,44 @@ hotspot.addEventListener('click',e=>{
   if(view==='pov'&&e.detail!==0&&(suppressClick||!inside(screenPoint(e),position.window)))return;
   travel(e);
 });
-next.addEventListener('click',travel);
-home.addEventListener('click',e=>{if(view==='pov')travel(e);});
+home.addEventListener('click',e=>{if(scrub.active)scrub.go(0);else if(view==='pov')travel(e);});
+
+// Wheel orbit: opt-in from the switch, so the wheel is never hijacked by default.
+let wheelOn=false, resume=null;
+const scrub=wheelScrub({
+  video:playOrbit.scrub,
+  begin(){
+    if(traveling||!ready||press||touchTrack)return false;
+    resume=view==='pov'?position:null;
+    patches[view](0);aim=0;hand=0;resetPointer();
+    traveling=true;hotspot.disabled=true;
+    stage.dataset.view='turning';
+    return true;
+  },
+  finish(destination){
+    select(destination);patches[destination](0);
+    if(destination==='pov'&&resume)place(resume);
+    traveling=false;hotspot.disabled=false;
+  }
+});
+function setWheel(on){
+  wheelOn=on;
+  wheelSwitch.setAttribute('aria-checked',String(on));
+  stage.toggleAttribute('data-wheel',on);
+  if(!on){scrub.release();return}
+  wheelSwitch.setAttribute('aria-busy','true');
+  playOrbit.scrub.load('./orbita-scrub.mp4?v=wheel-1')
+    .then(()=>wheelSwitch.removeAttribute('aria-busy'))
+    .catch(()=>{wheelSwitch.removeAttribute('aria-busy');setWheel(false);scene.textContent='Rotazione con la rotella non disponibile'});
+}
+wheelSwitch.addEventListener('click',()=>setWheel(!wheelOn));
+// Scrubbing is motion on demand: not offered when reduced motion is requested.
+const offerWheel=()=>{wheelSwitch.hidden=reduced.matches;if(reduced.matches&&wheelOn)setWheel(false)};
+reduced.addEventListener('change',offerWheel);offerWheel();
+addEventListener('wheel',e=>{
+  if(!wheelOn||e.ctrlKey)return;
+  e.preventDefault();
+  if(wheelSwitch.hasAttribute('aria-busy'))return;
+  scrub.wheel(wheelPixels(e,innerHeight),view);
+},{passive:false});
+addEventListener('resize',()=>scrub.redraw());
