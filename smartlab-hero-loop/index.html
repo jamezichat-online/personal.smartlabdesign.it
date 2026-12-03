@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="description" content="Studio di movimento per la hero interattiva SmartLabDesign.">
+<title>Hero Loop · SmartLabDesign</title>
+<link rel="preload" href="./opening-mouse-nero.jpg" as="image"><link rel="preload" href="./pov-cavo-hdmi.webp" as="image"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./hero.mjs"></script>
+</head>
+<body>
+<main class="shell" aria-label="SmartLabDesign">
+    <div id="stage" class="stage" data-view="rear">
+      <div id="camera" class="camera" aria-hidden="true">
+        <div id="pov" class="shot" aria-hidden="true">
+          <img id="povImage" src="./pov-cavo-hdmi.webp" alt="" draggable="false">
+          <div id="povHand" class="limb-motion" aria-hidden="true"></div>
+          <div class="screen" id="screen">
+            <div class="mac-menu">
+              <svg class="mac-symbol" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M10.7 2.2c.4-.5.7-1 .6-1.6-.6 0-1.3.4-1.7.9-.4.4-.7 1-.6 1.6.7.1 1.3-.3 1.7-.9Zm2.7 8.5c-.9-.4-1.5-1.3-1.5-2.4 0-.9.4-1.6 1.2-2.1-.6-.8-1.4-1.2-2.4-1.2-1 0-1.5.5-2.2.5s-1.3-.5-2.2-.5c-1.7 0-2.9 1.5-2.9 3.4 0 1.5.5 2.8 1.4 4 .5.7 1 1.3 1.8 1.3s1.2-.5 2.1-.5c.8 0 1.2.5 2 .5.7 0 1.3-.7 1.8-1.4.4-.6.7-1.1.9-1.6Z"/></svg>
+              <b>Safari</b><span>File</span><span>Modifica</span><span>Vista</span><span>Cronologia</span><span>Preferiti</span><span>Finestra</span><span>Aiuto</span>
+              <span class="mac-status">⌁　▰　21:14</span>
+            </div>
+            <div class="desktop-items">
+              <span><i class="folder"></i>Progetti</span>
+              <span><i class="folder"></i>SmartLabDesign</span>
+              <span><i class="document"></i>Hero Studio.pdf</span>
+            </div>
+          </div>
+          <div id="safari" class="browser-window">
+            <div id="safariBar" class="safari-bar">
+              <span class="traffic"><i></i><i></i><i></i></span>
+              <span class="safari-nav">‹　›</span>
+              <span class="address">smartlabdesign.it</span>
+              <span class="safari-more">↗　＋</span>
+            </div>
+          </div>
+        </div>
+        <div id="rear" class="shot" aria-hidden="true">
+          <img id="rearImage" src="./opening-mouse-nero.jpg" alt="" draggable="false">
+          <div id="rearHand" class="limb-motion" aria-hidden="true"></div>
+        </div>
+        <div id="portal" class="portal" aria-hidden="true">
+          <img id="portalImage" src="./opening-mouse-nero.jpg" alt="" draggable="false">
+          <div class="frame-nav frame-nav-copy"><span class="brand">SMARTLAB<span>DESIGN</span></span><span class="nav-copy">Lo studio</span></div>
+          <div class="hero-copy"><span class="eyebrow">INDEPENDENT DESIGN STUDIO</span><strong>Creative<br>Development<span>.</span></strong></div>
+        </div>
+      </div>
+      <div id="lens" class="lens" aria-hidden="true"></div>
+      <video id="orbitVideo" class="orbit-video" src="./orbita.mp4" preload="auto" muted playsinline aria-hidden="true"></video>
+      <div id="heroCopy" class="hero-copy">
+        <span class="eyebrow">INDEPENDENT DESIGN STUDIO</span>
+        <h1>Creative<br>Development<span>.</span></h1>
+      </div>
+      <button id="hotspot" type="button" class="hotspot" aria-label="Passa alla visuale in prima persona"></button>
+      <svg class="monitor-outline" viewBox="0 0 2048 1153" preserveAspectRatio="none" aria-hidden="true">
+        <path class="outline-rear" vector-effect="non-scaling-stroke" d="M455 269 Q455 261 468 259 L1454 193 Q1470 191 1472 206 L1481 690 Q1483 708 1469 710 L488 684 Q471 684 470 674 Z"/>
+        <path class="outline-pov" vector-effect="non-scaling-stroke" d="M314 135 H1738 Q1746 135 1746 143 L1743 672 Q1743 679 1734 679 H320 Q311 679 311 671 L306 144 Q306 135 314 135 Z"/>
+      </svg>
+      <nav class="frame-nav" aria-label="Menu della hero">
+        <button id="home" class="brand" type="button" aria-label="SmartLabDesign, torna alla vista iniziale">SMARTLAB<span>DESIGN</span></button>
+        <button id="next" class="nav-copy" type="button">Lo studio</button>
+      </nav>
+      <span class="sr-only" id="scene" aria-live="polite">Vista dallo studio</span>
+      <span class="sr-only" id="guide"></span>
+    </div>
+</main>
+</body></html>
