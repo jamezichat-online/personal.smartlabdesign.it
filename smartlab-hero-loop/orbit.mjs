@@ -1,4 +1,4 @@
-import {clamp,ease,mix,SCREEN} from './geometry.mjs?v=viewport-1';
+import {clamp,ease,mix,SCREEN} from './geometry.mjs?v=desk-2';
 // Display corners of the silent take, one key per video frame (24 fps),
 // clockwise from the top left. Sub-pixel edge tracking on the 1280x720 master,
 // expressed on a 480x270 proxy and then mapped to the current stage.

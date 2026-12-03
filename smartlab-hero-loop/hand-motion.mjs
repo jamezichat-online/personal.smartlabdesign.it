@@ -1,4 +1,4 @@
-import {clamp} from './geometry.mjs?v=viewport-1';
+import {clamp} from './geometry.mjs?v=desk-2';
 import {renderFinger} from './finger.mjs';
 
 export const handScenes={

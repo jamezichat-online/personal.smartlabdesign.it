@@ -1,5 +1,5 @@
-import {clamp} from './geometry.mjs?v=viewport-1';
-import {ORBIT_IN,ORBIT_OUT} from './orbit.mjs?v=viewport-1';
+import {clamp} from './geometry.mjs?v=desk-2';
+import {ORBIT_IN,ORBIT_OUT} from './orbit.mjs?v=desk-2';
 
 export const ORBIT_END=4;            // last frame of the take, in seconds
 export const WHEEL_TRAVEL=1400;      // wheel pixels for the whole orbit
