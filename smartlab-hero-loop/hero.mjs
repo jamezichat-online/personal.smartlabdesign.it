@@ -1,7 +1,7 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs';
-import {makeHandMotion} from './hand-motion.mjs?v=contact-3';
+import {makeHandMotion} from './hand-motion.mjs?v=matte-4';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
 const hotspot=$('hotspot'), next=$('next'), home=$('home'), scene=$('scene'), guide=$('guide'), portalImage=$('portalImage');
