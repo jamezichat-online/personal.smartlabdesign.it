@@ -1,17 +1,57 @@
 import {clamp,ease,mix,SCREEN} from './geometry.mjs';
-// Display corners measured in the silent take, clockwise from the top left.
-// Coordinates are on a 480x270 review proxy, then mapped to the current stage.
+// Display corners of the silent take, one key per video frame (24 fps),
+// clockwise from the top left. Sub-pixel edge tracking on the 1280x720 master,
+// expressed on a 480x270 proxy and then mapped to the current stage.
+export const FPS=24;
 const track=[
- [2.208,[194,61,267,19,267,183,194,147]],
- [2.375,[172,52,309,18,305,183,172,146]],
- [2.625,[144,46,362,21,362,180,144,146]],
- [2.875,[117,46,401,24,396,173,117,148]],
- [3.125,[95,42,417,30,412,167,95,151]],
- [3.375,[84,39,415,34,413,162,84,154]],
- [3.625,[78,37,409,36,409,157,78,156]],
- [3.875,[75,36,406,37,406,156,75,156]],
- [4.041,[75,35,406,35,406,156,75,156]]
+ [2.1667,[201.76,53.61,245.76,18.62,239.07,179.75,199.16,140.15]],
+ [2.2083,[195.40,53.44,258.44,19.01,253.00,180.92,193.40,141.29]],
+ [2.2500,[189.37,53.27,271.01,19.27,266.18,181.81,187.69,142.04]],
+ [2.2917,[183.59,53.10,283.29,19.46,278.67,182.39,182.09,142.54]],
+ [2.3333,[178.02,52.90,295.17,19.61,290.54,182.70,176.64,142.88]],
+ [2.3750,[172.65,52.68,306.60,19.76,301.83,182.77,171.34,143.11]],
+ [2.4167,[167.51,52.42,317.40,19.93,312.70,182.69,166.16,143.23]],
+ [2.4583,[162.57,52.11,327.65,20.15,323.22,182.40,161.16,143.48]],
+ [2.5000,[157.79,51.75,337.35,20.43,333.19,181.99,156.34,143.77]],
+ [2.5417,[153.14,51.34,346.61,20.79,342.66,181.48,151.64,144.07]],
+ [2.5833,[148.60,50.89,355.35,21.22,351.55,180.90,146.99,144.37]],
+ [2.6250,[144.16,50.38,363.58,21.72,359.88,180.23,142.39,144.69]],
+ [2.6667,[139.77,49.84,371.34,22.29,367.66,179.44,137.90,145.05]],
+ [2.7083,[135.35,49.26,378.50,22.93,374.68,178.56,133.50,145.44]],
+ [2.7500,[130.91,48.66,385.04,23.62,380.98,177.62,129.16,145.85]],
+ [2.7917,[126.54,48.03,390.86,24.37,386.65,176.62,124.91,146.26]],
+ [2.8333,[122.27,47.39,396.00,25.15,391.74,175.59,120.77,146.70]],
+ [2.8750,[118.08,46.74,400.53,25.95,396.28,174.50,116.72,147.16]],
+ [2.9167,[113.91,46.09,404.50,26.77,400.35,173.36,112.70,147.65]],
+ [2.9583,[109.79,45.45,407.93,27.59,403.96,172.15,108.69,148.18]],
+ [3.0000,[105.84,44.82,410.81,28.41,407.06,170.91,104.81,148.73]],
+ [3.0417,[102.16,44.20,413.12,29.20,409.58,169.66,101.17,149.29]],
+ [3.0833,[98.76,43.61,414.86,29.98,411.50,168.43,97.84,149.84]],
+ [3.1250,[95.67,43.04,416.04,30.72,412.87,167.24,94.79,150.37]],
+ [3.1667,[92.93,42.49,416.73,31.41,413.75,166.11,92.05,150.87]],
+ [3.2083,[90.60,41.98,416.99,32.07,414.17,165.07,89.76,151.33]],
+ [3.2500,[88.57,41.50,416.89,32.67,414.22,164.12,87.86,151.74]],
+ [3.2917,[86.74,41.04,416.55,33.23,414.01,163.23,86.22,152.13]],
+ [3.3333,[85.06,40.62,416.05,33.73,413.68,162.37,84.68,152.50]],
+ [3.3750,[83.54,40.23,415.42,34.18,413.21,161.56,83.31,152.85]],
+ [3.4167,[82.19,39.86,414.67,34.59,412.63,160.80,82.08,153.17]],
+ [3.4583,[80.98,39.52,413.85,34.94,411.97,160.09,81.00,153.47]],
+ [3.5000,[79.93,39.21,413.00,35.26,411.26,159.44,80.05,153.75]],
+ [3.5417,[79.02,38.91,412.15,35.54,410.55,158.85,79.20,154.02]],
+ [3.5833,[78.23,38.63,411.31,35.78,409.85,158.33,78.46,154.26]],
+ [3.6250,[77.54,38.36,410.49,35.99,409.16,157.87,77.80,154.48]],
+ [3.6667,[76.92,38.12,409.70,36.18,408.49,157.47,77.24,154.69]],
+ [3.7083,[76.39,37.88,408.95,36.35,407.86,157.11,76.75,154.87]],
+ [3.7500,[75.95,37.66,408.26,36.50,407.28,156.80,76.33,155.03]],
+ [3.7917,[75.58,37.46,407.62,36.63,406.75,156.54,75.97,155.17]],
+ [3.8333,[75.29,37.29,407.06,36.73,406.27,156.32,75.68,155.28]],
+ [3.8750,[75.08,37.14,406.59,36.81,405.87,156.13,75.44,155.37]],
+ [3.9167,[74.94,37.03,406.24,36.85,405.54,155.97,75.27,155.45]],
+ [3.9583,[74.86,36.97,406.02,36.85,405.30,155.83,75.15,155.50]],
+ [4.0000,[74.84,36.95,405.93,36.80,405.17,155.71,75.10,155.55]]
 ];
+// Time of the video frame on screen: the overlay must never run ahead of it.
+export const frameTime=t=>Math.floor(t*FPS+.001)/FPS;
 export function cornersAt(time){
   let i=1;
   while(i<track.length-1&&time>track[i][0])i++;
@@ -66,14 +106,32 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   stage.insertBefore(orbitLayer,copy);
   orbitLayer.append(video,projection);
   return function play({done,fail}){
-    let frameId, timer, finished=false, sawFrame=false;
+    let frameId, timer, videoFrameId, presented=null, finished=false, sawFrame=false;
     const finish=(ok)=>{
       if(finished)return;finished=true;clearTimeout(timer);cancelAnimationFrame(frameId);
+      if(videoFrameId!==undefined)video.cancelVideoFrameCallback(videoFrameId);
       video.removeEventListener('ended',end);video.removeEventListener('error',error);
       video.pause();orbitLayer.style.opacity='0';video.style.opacity='0';video.style.transform='';projection.style.opacity='0';copy.style.opacity='';portal.style.display='none';
       delete stage.dataset.orbit;ok?done():fail();
     };
     const end=()=>finish(true),error=()=>finish(false);
+    function pin(t,duration){
+      if(t<2.208)return;
+      const w=stage.clientWidth,h=stage.clientHeight;
+      const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
+      const M=quadMatrix(quad,w*SCREEN.w,h*SCREEN.h);
+      if(M){
+        projection.style.transform='matrix3d('+M.join(',')+')';
+        projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
+      }
+    }
+    // Where supported, lock the corner pin to the frame actually presented.
+    function onVideoFrame(_,meta){
+      if(finished)return;
+      presented=meta.mediaTime;
+      pin(presented,Number.isFinite(video.duration)?video.duration:4.04);
+      videoFrameId=video.requestVideoFrameCallback(onVideoFrame);
+    }
     function animate(){
       if(finished)return;
       const t=video.currentTime;
@@ -87,15 +145,7 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
       video.style.opacity='1';
       video.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
       copy.style.opacity=String(1-enter);
-      if(t>=2.208){
-        const w=stage.clientWidth,h=stage.clientHeight;
-        const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
-        const M=quadMatrix(quad,w*SCREEN.w,h*SCREEN.h);
-        if(M){
-          projection.style.transform='matrix3d('+M.join(',')+')';
-          projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
-        }
-      }
+      pin(presented??frameTime(t),duration);
       frameId=requestAnimationFrame(animate);
     }
     stage.dataset.orbit='playing';
@@ -104,6 +154,7 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     video.currentTime=0;
     video.addEventListener('ended',end);video.addEventListener('error',error);
     timer=setTimeout(()=>finish(sawFrame),1250);
+    if(video.requestVideoFrameCallback)videoFrameId=video.requestVideoFrameCallback(onVideoFrame);
     video.play().then(()=>{if(!finished)frameId=requestAnimationFrame(animate)}).catch(error);
   }
 }
