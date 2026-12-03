@@ -1,4 +1,5 @@
 import {clamp} from './geometry.mjs';
+import {renderFinger} from './finger.mjs';
 
 export const handScenes={
   rear:{size:[2048,1153],roi:[920,675,590,185], max:26, yaw:.28},
@@ -50,23 +51,30 @@ export async function makeHandMotion({which,master,motion}){
   }
   master.hidden=true;
   motion.dataset.ready='true';
-  const draw=value=>{
+  const finger=document.createElement('canvas');
+  finger.width=w;finger.height=h;finger.className='limb-sleeve';
+  const fingerCtx=finger.getContext('2d',{alpha:true});
+  if(which==='pov'&&fingerCtx){finger.hidden=true;motion.append(finger);}
+  const draw=(value,depth=0)=>{
+    const flex=depth>0&&fingerCtx, source=flex?renderFinger(fingerCtx,arm,which,depth):arm;
     const v=limbTransform(which,value);
     if(ctx){
       shadow.style.transform='translateX('+(100*v.x/w)+'%)';
       ctx.clearRect(0,0,w,h);
-      if(!value){ctx.drawImage(arm,0,0);return}
+      if(!value){ctx.drawImage(source,0,0);return}
       // Subdivide only in X. Rounded shared boundaries avoid transparent seams.
       let left=Math.round(rearColumn(0,value));
       for(let x=0;x<w;x+=12){
         const edge=Math.min(w,x+12),right=Math.round(rearColumn(edge,value));
-        ctx.drawImage(arm,x,0,edge-x,h,left,0,right-left,h);
+        ctx.drawImage(source,x,0,edge-x,h,left,0,right-left,h);
         left=right;
       }
     }else{
+      if(fingerCtx){finger.hidden=!flex;arm.hidden=!!flex;}
       motion.style.transform='translate3d('+(100*v.x/w)+'%,'+(100*v.y/h)+'%,0) rotate('+v.turn+'deg)';
     }
   };
+  motion.dataset.clickReady=String(!!fingerCtx);
   draw(0);
   return draw;
 }

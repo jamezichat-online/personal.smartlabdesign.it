@@ -1,7 +1,8 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs?v=orbit-join-8';
-import {makeHandMotion} from './hand-motion.mjs?v=contact-5';
+import {CLICK_MS,fingerPulse} from './finger.mjs';
+import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
 const hotspot=$('hotspot'), next=$('next'), home=$('home'), scene=$('scene'), guide=$('guide'), portalImage=$('portalImage');
@@ -134,8 +135,9 @@ function travel(e){
   const source=e.currentTarget, restore=document.activeElement===source;
   const turning=view==='rear', destination=turning?'pov':'rear';
   if(reduced.matches){select(destination);return}
-  traveling=true;resetPointer();aim=0;hand=0;
-  if(turning)patches[view](0);
+  traveling=true;resetPointer();
+  const oldPose=hand, movedHand=$((turning?'rear':'pov')+'Hand');
+  aim=0;hand=0;
   hotspot.disabled=true;next.disabled=true;home.disabled=true;
   function done(){
     delete stage.dataset.orbit;
@@ -153,6 +155,7 @@ function travel(e){
     }
     requestAnimationFrame(frame);
   }
+  function startMove(){
   if(!turning){
     stage.dataset.view='returning';
     const aperture=position.content;
@@ -177,6 +180,21 @@ function travel(e){
       pov.style.transform='scale('+k+')';
     });
   }});
+  }
+  if(movedHand.dataset.clickReady!=='true'){
+    if(turning)patches[view](0);
+    startMove();return;
+  }
+  stage.dataset.clicking='true';
+  let started;
+  function clickFrame(now){
+    started??=now;
+    const t=clamp((now-started)/CLICK_MS);
+    patches[view](turning?oldPose*(1-ease(t)):oldPose,fingerPulse(t));
+    if(t<1)requestAnimationFrame(clickFrame);
+    else{delete stage.dataset.clicking;startMove();}
+  }
+  requestAnimationFrame(clickFrame);
 }
 hotspot.addEventListener('click',e=>{
   if(view==='pov'&&e.detail!==0&&(suppressClick||!inside(screenPoint(e),position.window)))return;

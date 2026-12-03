@@ -148,3 +148,8 @@ body{background:#090d11}
     transition: opacity 360ms cubic-bezier(.36, 0, .22, 1) 35ms;
   }
 }
+
+/* The finger presses just before the camera moves. Hide the hover contour
+   for that lead-in as well as for the existing camera transitions. */
+.stage[data-clicking] .monitor-outline{display:none}
+.limb-motion img[hidden],.limb-motion canvas[hidden]{display:none}
