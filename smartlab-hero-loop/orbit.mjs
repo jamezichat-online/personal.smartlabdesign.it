@@ -1,4 +1,4 @@
-import {clamp,ease,mix,SCREEN} from './geometry.mjs?v=desk-2';
+import {clamp,ease,mix,SCREEN} from './geometry.mjs';
 // Display corners of the silent take, one key per video frame (24 fps),
 // clockwise from the top left. Sub-pixel edge tracking on the 1280x720 master,
 // expressed on a 480x270 proxy and then mapped to the current stage.
@@ -92,7 +92,7 @@ export function quadMatrix([x0,y0,x1,y1,x2,y2,x3,y3],w,h){
 }
 function relative(r){return {x:(r.x-SCREEN.x)/SCREEN.w,y:(r.y-SCREEN.y)/SCREEN.h,w:r.w/SCREEN.w,h:r.h/SCREEN.h}}
 function rect(el,r){Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'})}
-export function addOrbit({stage,video,screen,safari,portal,copy,geometry,progress=()=>{}}){
+export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   const projection=document.createElement('div');projection.className='orbit-projection';projection.setAttribute('aria-hidden','true');
   Object.assign(projection.style,{width:SCREEN.w*100+'%',height:SCREEN.h*100+'%'});
   const dup=el=>{const n=el.cloneNode(true);n.removeAttribute('id');n.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));projection.append(n);return n};
@@ -116,8 +116,6 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry,progres
     }
   }
   function compose(source,t,ft,duration){
-    // Reframe first: the corner pin is measured on the stage as it is now.
-    progress(ease(clamp(t/duration)),true);
     const {enter,opacity,landing}=orbitMix(t,duration);
     if(landing){stage.dataset.orbit='landing';portal.style.display='block';}
     const {sx,sy,x,y}=orbitRegistration(t,duration);
