@@ -126,7 +126,7 @@ body{background:#090d11}
 
 /* Both monitor contours bloom on hover; travel still hides them. */
 .stage:is([data-view="rear"],[data-view="pov"]) .monitor-outline {
-  filter: drop-shadow(0 0 2px #f4ff65a8) drop-shadow(0 0 7px #f7eb3e48);
+  filter: drop-shadow(0 0 1px #fff375) drop-shadow(0 0 4px #f7ff42ec) drop-shadow(0 0 9px #f8ef3bb5);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .stage:is([data-view="rear"],[data-view="pov"]) .hotspot:not(:disabled):hover + .monitor-outline {
