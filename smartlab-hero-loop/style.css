@@ -130,6 +130,8 @@ body{background:#090d11}
 .screen-pointer svg{width:100%;height:auto;overflow:visible;transform:translate(-10%,-10%)}
 .screen-pointer path{fill:#dcfa00;stroke:#f3ffa2;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
 .stage[data-dragging] .browser-window{box-shadow:0 .6cqi 1.65cqi #000b,0 0 .11cqi #cbd6e999}
+/* The selection ring belongs to Safari, not to the monitor shell. */
+.stage[data-view="pov"][data-safari-selected] .screen>.browser-window{outline:1px solid #d9ff37c7;outline-offset:0}
 .lens{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
 .stage[data-view="returning"] .lens{
   display:block;

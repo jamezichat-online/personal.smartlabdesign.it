@@ -10,6 +10,13 @@ export function touchStep(gesture,point){
 export function touchActivates(gesture,over,cancel=false){
   return !cancel&&gesture.canTap&&over&&!gesture.dragged;
 }
+// Pair nearby taps, not merely two touches anywhere in the simulated window.
+export function safariTap(previous,point,timestamp){
+  const elapsed=previous?timestamp-previous.timestamp:Infinity;
+  const activate=elapsed>=0&&elapsed<=360&&
+    Math.hypot(point.x-previous.point.x,point.y-previous.point.y)<=26;
+  return {activate,pending:activate?null:{point,timestamp}};
+}
 // Translate from stage-relative pointer coordinates into CSS pixels inside
 // the simulated screen. No easing; the native pointer and icon share a tip.
 export function pointerOffset({x,y,width,height},screen){

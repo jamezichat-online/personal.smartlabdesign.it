@@ -1,7 +1,7 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs?v=orbit-join-8';
-import {TOUCH_SLOP,touchStart,touchStep,touchActivates,pointerOffset} from './touch.mjs';
+import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
@@ -12,6 +12,7 @@ const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
 const safari=$('safari'), lens=$('lens');
 let position=windowPosition(0,0), press=null, touchTrack=null, suppressClick=false, mounted=false;
+let pendingSafariTap=null;
 const pointer=document.createElement('div');
 pointer.className='screen-pointer';pointer.hidden=true;
 // Trace the control pointer: short rounded nose, inward notch, no stem.
@@ -21,7 +22,12 @@ function place(next){
   rect(safari,screenSpace(position.window));
   rect(portal,screenSpace(position.content));
 }
+function deselectSafari(){
+  pendingSafariTap=null;
+  delete stage.dataset.safariSelected;
+}
 function resetPointer(){
+  deselectSafari();
   pointer.hidden=true;delete stage.dataset.virtualCursor;
   delete stage.dataset.dragging;
   if(press){
@@ -41,7 +47,7 @@ function select(which){
   resetPointer();
   scene.textContent=first?'Vista dallo studio':'Vista in prima persona';
   guide.textContent=touch.matches
-    ? (first?'Scorri il dito sulla hero per muovere il braccio. Tocca il monitor per cambiare vista.':'Scorri il dito per muovere il puntatore. Trascina Safari dalla barra superiore o tocca la finestra per tornare alla hero.')
+    ? (first?'Scorri il dito sulla hero per muovere il braccio. Tocca il monitor per cambiare vista.':'Scorri il dito per muovere il puntatore. Tocca Safari per selezionarlo, poi trascinalo. Tocca due volte la finestra per tornare alla hero.')
     : (first?'Muovi il cursore in orizzontale, poi clicca sul monitor.':'Trascina Safari sul desktop, oppure clicca sulla finestra per tornare all’inizio.');
   hotspot.setAttribute('aria-label',first?'Passa alla visuale in prima persona':'Entra nello schermo e torna alla vista iniziale');
   next.textContent=first?'Lo studio':'Torna alla hero';
@@ -125,9 +131,10 @@ stage.addEventListener('pointerdown',e=>{
   if(e.cancelable)e.preventDefault();
   stage.dataset.input='touch';
   const p=screenPoint(e),over=overPanel(e);
-  const titleBar={...position.window,h:position.chrome};
-  touchTrack={id:e.pointerId,gesture:touchStart(point(e),canTap(p,over)),
-    windowDrag:view==='pov'&&over&&inside(p,titleBar)?desktopDrag(point(e),position):null};
+  const tap=canTap(p,over);
+  if(view==='pov'&&!tap)deselectSafari();
+  touchTrack={id:e.pointerId,gesture:touchStart(point(e),tap),
+    windowDrag:view==='pov'&&tap&&stage.dataset.safariSelected?desktopDrag(point(e),position):null};
   // Keep the gesture when the finger crosses the hotspot or leaves the hero.
   try{stage.setPointerCapture(e.pointerId);}catch(err){if(err.name!=='NotFoundError')throw err;}
   target(clamp(2*p.x-1,-1,1));
@@ -144,7 +151,10 @@ stage.addEventListener('pointermove',e=>{
     return;
   }
   if(touchTrack)return;
-  if(stage.dataset.input==='touch')delete stage.dataset.input;
+  if(stage.dataset.input==='touch'){
+    delete stage.dataset.input;
+    deselectSafari();
+  }
   const p=screenPoint(e);
   if(press?.id===e.pointerId)press.state=advanceWindow(press.state,e,p,5);
   target(clamp(2*p.x-1,-1,1));
@@ -161,8 +171,16 @@ function endTouch(e,cancel=false){
   touchHover(p,false);
   delete stage.dataset.dragging;
   if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
-  if(touchActivates(gesture,canTap(p,overPanel(e)),cancel))travel({currentTarget:hotspot});
-  else target(0);
+  if(touchActivates(gesture,canTap(p,overPanel(e)),cancel)){
+    if(view==='rear'){travel({currentTarget:hotspot});return;}
+    const {activate,pending}=safariTap(pendingSafariTap,point(e),e.timeStamp);
+    if(activate){travel({currentTarget:hotspot});return;}
+    pendingSafariTap=pending;
+    stage.dataset.safariSelected='true';
+  }else{
+    pendingSafariTap=null;
+  }
+  target(0);
 }
 stage.addEventListener('pointerup',e=>endTouch(e));
 stage.addEventListener('pointercancel',e=>endTouch(e,true));
