@@ -1,9 +1,9 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
-import {addOrbit} from './orbit.mjs?v=wheel-1';
+import {addOrbit} from './orbit.mjs?v=sharp-1';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
-import {wheelScrub,wheelPixels} from './scrub.mjs?v=wheel-1';
+import {wheelScrub,wheelPixels} from './scrub.mjs?v=sharp-1';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
@@ -11,7 +11,7 @@ const hotspot=$('hotspot'), wheelSwitch=$('wheel'), home=$('home'), scene=$('sce
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(pointer: coarse)');
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
-const safari=$('safari'), lens=$('lens');
+const safari=$('safari');
 let position=windowPosition(0,0), press=null, touchTrack=null, suppressClick=false, mounted=false;
 let pendingSafariTap=null;
 const pointer=document.createElement('div');
@@ -55,7 +55,7 @@ function select(which){
   else rect(portal,insert);
   portal.style.display=first?'none':'block';
   portal.style.opacity='1';
-  camera.style.transform='';lens.style.removeProperty('--lens-blur');
+  camera.style.transform='';
   rear.style.opacity='';rear.style.transform='';pov.style.transform='';
 }
 select('rear');hotspot.disabled=true;wheelSwitch.disabled=true;home.disabled=true;
@@ -228,9 +228,10 @@ function travel(e){
     const aperture=position.content;
     animate(1160,t=>{
       // Target the window wherever the user left it. Only the camera moves.
-      const {sx,sy,x,y,blur}=cameraLens(aperture,t);
-      camera.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
-      lens.style.setProperty('--lens-blur',blur+'px');
+      const {sx,sy,x,y}=cameraLens(aperture,t);
+      // 2D on purpose: a 3D or pre-promoted layer is rasterised once, small,
+      // then stretched, and the desktop goes soft until the zoom ends.
+      camera.style.transform='translate('+x*100+'%,'+y*100+'%) scale('+sx+','+sy+')';
     });
     return;
   }
@@ -294,7 +295,7 @@ function setWheel(on){
   stage.toggleAttribute('data-wheel',on);
   if(!on){scrub.release();return}
   wheelSwitch.setAttribute('aria-busy','true');
-  playOrbit.scrub.load('./orbita-scrub.mp4?v=wheel-1')
+  playOrbit.scrub.load('./orbita-scrub.mp4?v=sharp-1')
     .then(()=>wheelSwitch.removeAttribute('aria-busy'))
     .catch(()=>{wheelSwitch.removeAttribute('aria-busy');setWheel(false);scene.textContent='Rotazione con la rotella non disponibile'});
 }
