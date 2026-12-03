@@ -7,7 +7,7 @@ button{font:inherit}
 .masthead{padding:0 0 16px}.masthead strong{font-size:clamp(.95rem,2.4vw,1.22rem);font-weight:900;letter-spacing:-.06em}.masthead strong span{color:var(--accent)}
 .edition,.scene,.footer{font:600 .75rem/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.11em}
 .edition{color:var(--muted);text-align:right}.edition span{color:var(--accent)}
-.stage{width:100%;aspect-ratio:2048/1153;position:relative;isolation:isolate;overflow:hidden;background:#101517;outline:1px solid var(--rule);touch-action:pan-y}
+.stage{width:100%;aspect-ratio:2048/1153;position:relative;isolation:isolate;overflow:hidden;background:#101517;outline:1px solid var(--rule);touch-action:pinch-zoom}
 .shot,.shot>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shot{isolation:isolate}
 .shot>img{object-fit:fill;user-select:none}
@@ -26,7 +26,7 @@ button{font:inherit}
 .screen{position:absolute;left:15.57%;top:12.96%;width:68.98%;height:44.75%;background:#07090b;pointer-events:none}
 .portal{display:none;position:absolute;pointer-events:none;object-fit:fill;user-select:none}
 /* Hit tests and outlines are tied to the panel, not its bounding rectangle. */
-.hotspot{position:absolute;z-index:3;inset:0;width:100%;height:100%;background:transparent;border:0;cursor:pointer;padding:0;touch-action:manipulation;clip-path:polygon(22.22% 22.72%,71.75% 16.60%,72.35% 61.6%,23.0% 59.05%)}
+.hotspot{position:absolute;z-index:3;inset:0;width:100%;height:100%;background:transparent;border:0;cursor:pointer;padding:0;touch-action:pinch-zoom;clip-path:polygon(22.22% 22.72%,71.75% 16.60%,72.35% 61.6%,23.0% 59.05%)}
 .stage[data-view="pov"] .hotspot{clip-path:polygon(15.05% 11.85%,85.20% 11.85%,85.08% 58.86%,15.17% 58.86%)}
 .hotspot:disabled{display:none}
 .hotspot:focus-visible{outline:none}
@@ -36,8 +36,9 @@ button{font:inherit}
 .monitor-outline .outline-rear,.monitor-outline .outline-pov{display:none}
 .stage[data-view="rear"] .outline-rear,.stage[data-view="pov"] .outline-pov{display:block}
 .stage[data-view="turning"] .monitor-outline,.stage[data-view="returning"] .monitor-outline{display:none}
-@media (hover:hover){.hotspot:not(:disabled):hover + .monitor-outline{opacity:1}}
-.hotspot:not(:disabled):focus-visible + .monitor-outline,.hotspot:not(:disabled):active + .monitor-outline{opacity:1}
+@media (hover:hover){.stage:not([data-input="touch"]) .hotspot:not(:disabled):hover + .monitor-outline{opacity:1}}
+.stage[data-touch-over] .monitor-outline{opacity:1}
+.hotspot:not(:disabled):focus-visible + .monitor-outline,.stage:not([data-input="touch"]) .hotspot:not(:disabled):active + .monitor-outline{opacity:1}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .caption{align-items:flex-end;margin-top:clamp(18px,3vw,34px);padding-bottom:clamp(18px,3vw,30px);border-bottom:1px solid var(--rule)}
 .scene{color:var(--accent);margin:0 0 .45rem}
@@ -120,14 +121,13 @@ body{background:#090d11}
 .stage[data-view="returning"]>.camera{will-change:transform}
 
 .limb-sleeve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.stage[data-view="pov"] .hotspot{touch-action:none}
 .stage[data-view="pov"][data-virtual-cursor] .hotspot{cursor:none}
 /* The page nav has its own paint order, but must never darken the OS cursor. */
 .screen>.browser-window{z-index:1}
 .screen>.portal{z-index:1;isolation:isolate}
-.screen-pointer{position:absolute;z-index:8;pointer-events:none;width:clamp(15px,1.91cqi,30px);line-height:0;transform:translate(-10%,-10%);filter:drop-shadow(0 1px 1.5px #090e00cf) drop-shadow(0 0 3px #dfff0877)}
+.screen-pointer{position:absolute;z-index:8;pointer-events:none;width:clamp(15px,1.91cqi,30px);line-height:0;top:0;left:0;will-change:transform;filter:drop-shadow(0 1px 1.5px #090e00cf) drop-shadow(0 0 3px #dfff0877)}
 .screen-pointer[hidden]{display:none}
-.screen-pointer svg{width:100%;height:auto;overflow:visible}
+.screen-pointer svg{width:100%;height:auto;overflow:visible;transform:translate(-10%,-10%)}
 .screen-pointer path{fill:#dcfa00;stroke:#f3ffa2;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
 .stage[data-dragging] .browser-window{box-shadow:0 .6cqi 1.65cqi #000b,0 0 .11cqi #cbd6e999}
 .lens{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -143,8 +143,9 @@ body{background:#090d11}
 .stage:is([data-view="rear"],[data-view="pov"]) .monitor-outline {
   filter: drop-shadow(0 0 1px #fff375) drop-shadow(0 0 4px #f7ff42ec) drop-shadow(0 0 9px #f8ef3bb5);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .stage:is([data-view="rear"],[data-view="pov"]) .hotspot:not(:disabled):hover + .monitor-outline {
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not([data-input="touch"]):is([data-view="rear"],[data-view="pov"]) .hotspot:not(:disabled):hover + .monitor-outline,
+  .stage[data-touch-over] .monitor-outline {
     transition: opacity 360ms cubic-bezier(.36, 0, .22, 1) 35ms;
   }
 }

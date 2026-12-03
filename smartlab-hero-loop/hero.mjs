@@ -1,6 +1,7 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs?v=orbit-join-8';
+import {TOUCH_SLOP,touchStart,touchStep,touchActivates,pointerOffset} from './touch.mjs';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
@@ -10,7 +11,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
 const safari=$('safari'), lens=$('lens');
-let position=windowPosition(0,0), press=null, suppressClick=false, mounted=false;
+let position=windowPosition(0,0), press=null, touchTrack=null, suppressClick=false, mounted=false;
 const pointer=document.createElement('div');
 pointer.className='screen-pointer';pointer.hidden=true;
 // Trace the control pointer: short rounded nose, inward notch, no stem.
@@ -40,7 +41,7 @@ function select(which){
   resetPointer();
   scene.textContent=first?'Vista dallo studio':'Vista in prima persona';
   guide.textContent=touch.matches
-    ? (first?'Tocca il monitor per passare alla scrivania.':'Trascina Safari sul desktop, oppure tocca la finestra per tornare alla scena iniziale.')
+    ? (first?'Scorri il dito sulla hero per muovere il braccio. Tocca il monitor per cambiare vista.':'Scorri il dito per muovere il puntatore. Trascina Safari dalla barra superiore o tocca la finestra per tornare alla hero.')
     : (first?'Muovi il cursore in orizzontale, poi clicca sul monitor.':'Trascina Safari sul desktop, oppure clicca sulla finestra per tornare all’inizio.');
   hotspot.setAttribute('aria-label',first?'Passa alla visuale in prima persona':'Entra nello schermo e torna alla vista iniziale');
   next.textContent=first?'Lo studio':'Torna alla hero';
@@ -78,11 +79,6 @@ function paint(){
   motionFrame=(hand!==aim&&!traveling)?requestAnimationFrame(paint):0;
 }
 function target(x){if(traveling||!ready||reduced.matches)return;aim=x;if(!motionFrame)motionFrame=requestAnimationFrame(paint)}
-stage.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch')return;
-  const r=stage.getBoundingClientRect();target(clamp(2*(e.clientX-r.left)/r.width-1,-1,1));
-});
-stage.addEventListener('pointerleave',()=>target(0));
 function screenPoint(e){
   const r=stage.getBoundingClientRect();
   return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,width:r.width,height:r.height};
@@ -90,34 +86,87 @@ function screenPoint(e){
 function inside(p,r){
   return p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
 }
-function cursor(e){
-  const p=screenPoint(e);
-  const visible=view==='pov'&&!traveling&&e.pointerType!=='touch'&&inside(p,SCREEN);
-  pointer.hidden=!visible;
-  if(visible){
-    stage.dataset.virtualCursor='true';
-    pointer.style.left=(p.x-SCREEN.x)/SCREEN.w*100+'%';
-    pointer.style.top=(p.y-SCREEN.y)/SCREEN.h*100+'%';
-  }else delete stage.dataset.virtualCursor;
+function setCursor(p){
+  const visible=!!p&&view==='pov'&&!traveling&&inside(p,SCREEN);
+  if(pointer.hidden===visible){
+    pointer.hidden=!visible;
+    if(visible)stage.dataset.virtualCursor='true';
+    else delete stage.dataset.virtualCursor;
+  }
+  if(!visible)return;
+  const {x,y}=pointerOffset(p,SCREEN);
+  // Only the compositor transform changes on pointermove.
+  pointer.style.transform='translate3d('+x+'px,'+y+'px,0)';
 }
-hotspot.addEventListener('pointerenter',cursor);
-hotspot.addEventListener('pointerleave',()=>{pointer.hidden=true;delete stage.dataset.virtualCursor;});
+const point=e=>({x:e.clientX,y:e.clientY});
+const overPanel=e=>document.elementFromPoint(e.clientX,e.clientY)===hotspot;
+const canTap=(p,over)=>over&&(view==='rear'||inside(p,position.window));
+function touchHover(p,over){
+  stage.toggleAttribute('data-touch-over',over);
+  setCursor(over?p:null);
+}
+function advanceWindow(state,e,p,threshold){
+  const moved=moveWindow(state,point(e),p.width,p.height,threshold);
+  if(moved.dragged&&moved!==state){
+    stage.dataset.dragging='true';
+    place(moved.position);
+  }
+  return moved;
+}
 hotspot.addEventListener('pointerdown',e=>{
-  if(traveling||view!=='pov'||e.button!==0||press)return;
+  if(e.pointerType==='touch'||traveling||view!=='pov'||e.button!==0||press)return;
   suppressClick=false;
   if(!inside(screenPoint(e),position.window))return;
-  press={id:e.pointerId,state:desktopDrag({x:e.clientX,y:e.clientY},position)};
+  press={id:e.pointerId,state:desktopDrag(point(e),position)};
   hotspot.setPointerCapture(e.pointerId);
 });
-hotspot.addEventListener('pointermove',e=>{
-  cursor(e);
-  if(!press||press.id!==e.pointerId)return;
-  const p=screenPoint(e);
-  press.state=moveWindow(press.state,{x:e.clientX,y:e.clientY},p.width,p.height,e.pointerType==='touch'?8:5);
-  if(!press.state.dragged)return;
-  stage.dataset.dragging='true';
-  place(press.state.position);
+stage.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary||touchTrack||traveling||!ready||e.target.closest('.frame-nav button'))return;
+  if(e.cancelable)e.preventDefault();
+  stage.dataset.input='touch';
+  const p=screenPoint(e),over=overPanel(e);
+  const titleBar={...position.window,h:position.chrome};
+  touchTrack={id:e.pointerId,gesture:touchStart(point(e),canTap(p,over)),
+    windowDrag:view==='pov'&&over&&inside(p,titleBar)?desktopDrag(point(e),position):null};
+  // Keep the gesture when the finger crosses the hotspot or leaves the hero.
+  try{stage.setPointerCapture(e.pointerId);}catch(err){if(err.name!=='NotFoundError')throw err;}
+  target(clamp(2*p.x-1,-1,1));
+  touchHover(p,over);
 });
+stage.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){
+    if(touchTrack?.id!==e.pointerId||traveling)return;
+    const p=screenPoint(e);
+    touchTrack.gesture=touchStep(touchTrack.gesture,point(e));
+    if(touchTrack.windowDrag)touchTrack.windowDrag=advanceWindow(touchTrack.windowDrag,e,p,TOUCH_SLOP);
+    target(clamp(2*p.x-1,-1,1));
+    touchHover(p,overPanel(e));
+    return;
+  }
+  if(touchTrack)return;
+  if(stage.dataset.input==='touch')delete stage.dataset.input;
+  const p=screenPoint(e);
+  if(press?.id===e.pointerId)press.state=advanceWindow(press.state,e,p,5);
+  target(clamp(2*p.x-1,-1,1));
+  setCursor(p);
+});
+stage.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='touch'||touchTrack)return;
+  target(0);setCursor(null);
+});
+function endTouch(e,cancel=false){
+  if(touchTrack?.id!==e.pointerId)return;
+  const track=touchTrack;touchTrack=null;
+  const p=screenPoint(e),gesture=touchStep(track.gesture,point(e));
+  touchHover(p,false);
+  delete stage.dataset.dragging;
+  if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+  if(touchActivates(gesture,canTap(p,overPanel(e)),cancel))travel({currentTarget:hotspot});
+  else target(0);
+}
+stage.addEventListener('pointerup',e=>endTouch(e));
+stage.addEventListener('pointercancel',e=>endTouch(e,true));
+stage.addEventListener('lostpointercapture',e=>endTouch(e,true));
 function endPress(e,cancel=false){
   if(!press||press.id!==e.pointerId)return;
   suppressClick=cancel||press.state.dragged;
@@ -125,7 +174,7 @@ function endPress(e,cancel=false){
   const id=press.id;press=null;
   delete stage.dataset.dragging;
   if(hotspot.hasPointerCapture(id))hotspot.releasePointerCapture(id);
-  cursor(e);
+  setCursor(screenPoint(e));
 }
 hotspot.addEventListener('pointerup',e=>endPress(e));
 hotspot.addEventListener('pointercancel',e=>endPress(e,true));
@@ -197,6 +246,7 @@ function travel(e){
   requestAnimationFrame(clickFrame);
 }
 hotspot.addEventListener('click',e=>{
+  if(e.pointerType==='touch'||(e.detail!==0&&stage.dataset.input==='touch'))return;
   if(view==='pov'&&e.detail!==0&&(suppressClick||!inside(screenPoint(e),position.window)))return;
   travel(e);
 });
