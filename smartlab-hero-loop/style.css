@@ -88,12 +88,26 @@ body{background:#090d11}
 .brand span{color:#d9ff37}
 .frame-nav .nav-copy{font:700 .84cqi/1.1 system-ui,sans-serif;letter-spacing:.05em}
 .frame-nav button.nav-copy:hover{color:#d9ff37}
+/* Lay out the embedded menu at the hero's actual size, then optically
+   shrink it to the aperture. The camera exactly reverses this scale. */
+.frame-nav-lens{position:absolute;inset:0 auto auto 0;
+  width:calc(100% / var(--portal-scale));height:calc(100% / var(--portal-scale));
+  transform:scale(var(--portal-scale));transform-origin:top left;
+  container-type:inline-size;pointer-events:none}
 .frame-nav-copy{pointer-events:none}
+/* Match the live buttons without making the embedded labels interactive. */
+.frame-nav-copy>:is(.brand,.nav-copy){display:block;padding:.42em 0}
 .stage[data-view="pov"]>#heroCopy,.stage[data-view="turning"]>#heroCopy,.stage[data-view="returning"]>#heroCopy{display:none}
 .stage[data-view="returning"]>.frame-nav:not(.frame-nav-copy){visibility:hidden}
 .stage[data-view="turning"]>.frame-nav:not(.frame-nav-copy){pointer-events:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (max-width:640px){.frame-nav{padding:1.7% 3.1%}.stage>.frame-nav .brand{font-size:max(8px,1.35cqi)}.stage>.frame-nav .nav-copy{font-size:max(8px,1.02cqi)}}
+@media (max-width:640px){
+  .frame-nav{padding:1.7% 3.1%}
+  .stage>.frame-nav .brand{font-size:max(8px,1.35cqi)}
+  .stage>.frame-nav .nav-copy{font-size:max(8px,1.02cqi)}
+  .frame-nav-copy .brand{font-size:max(8px,1.35cqi)}
+  .frame-nav-copy .nav-copy{font-size:max(8px,1.02cqi)}
+}
 .orbit-layer{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
 .orbit-video,.orbit-projection{position:absolute;inset:0 auto auto 0;opacity:0;pointer-events:none}
 .orbit-video{width:100%;height:100%;object-fit:fill;z-index:2;transform-origin:0 0}

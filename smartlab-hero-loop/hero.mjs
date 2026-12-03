@@ -7,6 +7,7 @@ const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal
 const hotspot=$('hotspot'), next=$('next'), home=$('home'), scene=$('scene'), guide=$('guide'), portalImage=$('portalImage');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('(pointer: coarse)');
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
+portal.style.setProperty('--portal-scale',insert.w);
 const safari=$('safari'), lens=$('lens');
 let position=windowPosition(0,0), press=null, suppressClick=false, mounted=false;
 const pointer=document.createElement('div');
