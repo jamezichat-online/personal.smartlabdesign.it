@@ -18,6 +18,30 @@ export function cornersAt(time){
   const [a,p]=track[i-1],[b,q]=track[i];
   return p.map((v,j)=>mix(v,q[j],clamp((time-a)/(b-a))));
 }
+export const ORBIT_IN=.34, ORBIT_OUT=.43;
+// Gradient registration on the two endpoint plates (measured on a 640×360 proxy).
+// Retain the framing correction through the blend and ease it out in the orbit.
+export function orbitRegistration(t,duration){
+  const first=1-ease(clamp(t/.94)),last=ease(clamp((t-(duration-.88))/.55));
+  return {
+    sx:1+.00358*first+.00274*last,
+    sy:1+.02258*first+.02266*last,
+    x:(-.81543*first-1.19179*last)/640,
+    y:(-5.08761*first-4.43422*last)/360
+  };
+}
+export function orbitMix(t,duration){
+  const arrival=duration-ORBIT_OUT;
+  const enter=ease(clamp(t/ORBIT_IN)),leave=1-ease(clamp((t-arrival)/ORBIT_OUT));
+  return {enter,opacity:enter*leave,landing:t>=arrival};
+}
+const fixedPanel=[SCREEN.x,SCREEN.y,SCREEN.x+SCREEN.w,SCREEN.y,
+  SCREEN.x+SCREEN.w,SCREEN.y+SCREEN.h,SCREEN.x,SCREEN.y+SCREEN.h];
+export function registeredPanel(t,duration){
+  const {sx,sy,x,y}=orbitRegistration(t,duration);
+  const settle=ease(clamp((t-(duration-.24))/.20));
+  return cornersAt(t).map((v,i)=>mix(i%2?(v/270)*sy+y:(v/480)*sx+x,fixedPanel[i],settle));
+}
 export function quadMatrix([x0,y0,x1,y1,x2,y2,x3,y3],w,h){
   const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3;
   const dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
@@ -35,13 +59,18 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   const desk=dup(screen), frame=dup(safari), content=dup(portal);
   rect(desk,{x:0,y:0,w:1,h:1});rect(frame,relative(geometry.window));rect(content,relative(geometry.content));
   content.style.display='block';content.style.opacity='1';
-  stage.insertBefore(projection,copy);
+  // Blend the orbit as one shot: the tracked desktop stays opaque inside it
+  // instead of crossfading separately to an empty monitor.
+  const orbitLayer=document.createElement('div');
+  orbitLayer.className='orbit-layer';orbitLayer.setAttribute('aria-hidden','true');
+  stage.insertBefore(orbitLayer,copy);
+  orbitLayer.append(video,projection);
   return function play({done,fail}){
     let frameId, timer, finished=false, sawFrame=false;
     const finish=(ok)=>{
       if(finished)return;finished=true;clearTimeout(timer);cancelAnimationFrame(frameId);
       video.removeEventListener('ended',end);video.removeEventListener('error',error);
-      video.pause();video.style.opacity='0';projection.style.opacity='0';copy.style.opacity='';portal.style.display='none';
+      video.pause();orbitLayer.style.opacity='0';video.style.opacity='0';video.style.transform='';projection.style.opacity='0';copy.style.opacity='';portal.style.display='none';
       delete stage.dataset.orbit;ok?done():fail();
     };
     const end=()=>finish(true),error=()=>finish(false);
@@ -50,17 +79,21 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
       const t=video.currentTime;
       const duration=Number.isFinite(video.duration)?video.duration:4.04;
       if(t>.02&&!sawFrame){sawFrame=true;clearTimeout(timer);timer=setTimeout(()=>finish(true),6500)}
-      if(t>=duration-.20){stage.dataset.orbit='landing';portal.style.display='block';}
-      const inMix=ease(clamp(t/.13)),outMix=ease(clamp((duration-t)/.18)),opacity=inMix*outMix;
-      video.style.opacity=String(opacity);
-      copy.style.opacity=String(1-inMix);
+      if(video.readyState<2){frameId=requestAnimationFrame(animate);return}
+      const {enter,opacity,landing}=orbitMix(t,duration);
+      if(landing){stage.dataset.orbit='landing';portal.style.display='block';}
+      const {sx,sy,x,y}=orbitRegistration(t,duration);
+      orbitLayer.style.opacity=String(opacity);
+      video.style.opacity='1';
+      video.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
+      copy.style.opacity=String(1-enter);
       if(t>=2.208){
         const w=stage.clientWidth,h=stage.clientHeight;
-        const quad=cornersAt(t).map((v,j)=>v*(j%2?h/270:w/480));
+        const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
         const M=quadMatrix(quad,w*SCREEN.w,h*SCREEN.h);
         if(M){
           projection.style.transform='matrix3d('+M.join(',')+')';
-          projection.style.opacity=String(opacity*ease(clamp((t-2.208)/.23)));
+          projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
         }
       }
       frameId=requestAnimationFrame(animate);
