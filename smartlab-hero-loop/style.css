@@ -123,3 +123,13 @@ body{background:#090d11}
   -webkit-mask-image:radial-gradient(ellipse at center,transparent 37%,#0002 55%,#000 85%);
   mask-image:radial-gradient(ellipse at center,transparent 37%,#0002 55%,#000 85%);
 }
+
+/* Both monitor contours bloom on hover; travel still hides them. */
+.stage:is([data-view="rear"],[data-view="pov"]) .monitor-outline {
+  filter: drop-shadow(0 0 2px #f4ff65a8) drop-shadow(0 0 7px #f7eb3e48);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stage:is([data-view="rear"],[data-view="pov"]) .hotspot:not(:disabled):hover + .monitor-outline {
+    transition: opacity 360ms cubic-bezier(.36, 0, .22, 1) 35ms;
+  }
+}
