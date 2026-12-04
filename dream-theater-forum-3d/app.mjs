@@ -2,7 +2,8 @@ import {unavailable as offAssago} from './unavailable.mjs?v=assago-ortho-1';
 import {rome} from './rome.mjs?v=rome-2';
 import {attachLights} from './stage-lights.mjs';
 import {sectors as seatsAssago,shell as hullAssago,concourse,stage as stageAssago,position as positionAssago,eyePosition as eyeAssago,target,label,angleFor,clamp,mix,easeTravel,color as colorsAssago} from './map.mjs?v=assago-ortho-1';
-import {draw,loadLed} from './scene.mjs?v=seat-depth-1';
+import {draw,loadLed} from './scene.mjs?v=gpu-1';
+import {gpuScene} from './scene-gpu.mjs?v=gpu-1';
 import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=assago-ortho-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const isRome=new URLSearchParams(location.search).get('tappa')==='roma';
@@ -61,14 +62,38 @@ for(const s of sectors){
 }
 pin=svg(map,'circle',{r:9,fill:'#fff5e0',stroke:'#10172a','stroke-width':4,'pointer-events':'none'});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let drawGPU,gpuAttempted=false,cpuPoster=false;
+const gpuCanvas=document.createElement('canvas');
+gpuCanvas.className='gpu-view';gpuCanvas.setAttribute('aria-hidden','true');
+gpuCanvas.hidden=true;ws.before(gpuCanvas);
+gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();drawGPU=null;render();});
+function paintView(){
+ if(!gpuAttempted){
+  gpuAttempted=true;
+  try{drawGPU=gpuScene(gpuCanvas,render);}catch{drawGPU=null;}
+ }
+ if(drawGPU){
+  if(gpuCanvas.width!==ws.width)gpuCanvas.width=ws.width;
+  if(gpuCanvas.height!==ws.height)gpuCanvas.height=ws.height;
+  try{
+   if(drawGPU(cam,people,venue.id)){
+    if(gpuCanvas.hidden){gpuCanvas.hidden=false;ws.classList.add('gpu-active');}
+    return;
+   }
+  }catch{drawGPU=null;}
+ }
+ if(!gpuCanvas.hidden){gpuCanvas.hidden=true;ws.classList.remove('gpu-active');}
+ if(!cpuPoster){cpuPoster=true;loadLed(render);}
+ draw(ws,cam,people,venue.id);
+}
 const redrawLights=attachLights({canvas:$('stageLights'),viewport:ws,button:$('lights'),reduced,getCamera:()=>cam});
 function aim(p){const v=target.map((x,i)=>x-p[i]);return {yaw:Math.atan2(v[2],v[0]),pitch:Math.atan2(v[1],Math.hypot(v[0],v[2]))};}
-function render(){if(!req)req=requestAnimationFrame(()=>{req=0;if(cam){draw(ws,cam,people,venue.id);redrawLights();}});}
+function render(){if(!req)req=requestAnimationFrame(()=>{req=0;if(cam){paintView();redrawLights();}});}
 function travel(p){const dst=aim(p), end={...dst,p};if(job)cancelAnimationFrame(job);if(!cam||reduced.matches){cam=end;render();return;}
  const from=cam,delta=Math.atan2(Math.sin(dst.yaw-from.yaw),Math.cos(dst.yaw-from.yaw)),start=performance.now();
  function step(now){const u=clamp((now-start)/820,0,1), t=easeTravel(u);
  cam={p:from.p.map((x,i)=>mix(x,p[i],t)),yaw:from.yaw+delta*t,pitch:mix(from.pitch,dst.pitch,t)};
- draw(ws,cam,people,venue.id);job=u<1?requestAnimationFrame(step):0;
+ paintView();redrawLights();job=u<1?requestAnimationFrame(step):0;
  }job=requestAnimationFrame(step);}
 const caption=()=>{
  if(!saved)return '';
@@ -113,5 +138,4 @@ ws.onpointermove=e=>{if(!drag)return;look((e.clientX-drag[0])*.004,(e.clientY-dr
 ws.onlostpointercapture=ws.onpointerup=ws.onpointercancel=()=>{drag=null;};
 ws.onkeydown=e=>{const step={ArrowLeft:[-.075,0],ArrowRight:[.075,0],ArrowUp:[0,.075],ArrowDown:[0,-.075]}[e.key];if(step){e.preventDefault();look(...step);}};
 new ResizeObserver(()=>{const box=ws.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.75);ws.width=Math.max(2,Math.round(box.width*d));ws.height=Math.max(2,Math.round(box.height*d));render();}).observe(ws);
-loadLed(render);
 select(venue.initial,.5,.5);

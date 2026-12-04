@@ -23,3 +23,8 @@ canvas.stage-lights[hidden]{display:none}
 .date-switch a b{font-size:13px;color:var(--paper)}.date-switch a span{font-size:11px}.date-switch a:hover,.date-switch a:focus-visible{border-color:var(--teal)}
 .date-switch a[aria-current=page]{border-color:#60ddd8b0;background:#183237}.date-switch a[aria-current=page] b{color:var(--teal)}
 @media(max-width:510px){.date-switch a{flex-direction:column;gap:3px;flex:1;padding:8px 9px}.date-switch a span{font-size:10px}.top .mono{letter-spacing:.04em}}
+
+canvas.gpu-view{position:absolute;inset:0;pointer-events:none;touch-action:auto}
+canvas.gpu-view[hidden]{display:none}
+#view.gpu-active{opacity:0}
+.canvasarea:has(#view.gpu-active:focus-visible) .gpu-view{outline:2px solid var(--teal);outline-offset:-2px}

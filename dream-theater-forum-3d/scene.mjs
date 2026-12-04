@@ -105,7 +105,7 @@ export function buildScene(venue=null){
  return {faces,crowd,points,base,room,roofRig};
 }
 const ready=venue=>{const assets=buildScene(venue);assets.faces.push(...ledTiles());return assets;};
-const assagoAssets=ready(null);let romeAssets;
+let assagoAssets,romeAssets;
 let led;
 export function loadLed(redraw){
  led=new Image();led.onload=redraw;led.src=new URL('./dream-theater-led-3x1.webp',import.meta.url).href;
@@ -195,7 +195,7 @@ function depthMask(ctx,w,h,project,faces){
  };
 }
 export function draw(canvas,cam,people,city){
- const assets=city==='roma'?(romeAssets??=ready(rome)):assagoAssets;
+ const assets=city==='roma'?(romeAssets??=ready(rome)) :(assagoAssets??=ready(null));
  const ctx=canvas.getContext('2d',{alpha:false}), w=canvas.width, h=canvas.height;
  const f=V(Math.cos(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.sin(cam.yaw)*Math.cos(cam.pitch)),r=unit(cross(f,V(0,1,0))),up=cross(r,f), focal=w/(2*Math.tan(33*Math.PI/180));
  const toCam=p=>{const v=sub(p,cam.p);return [dot(v,r),dot(v,up),dot(v,f)]};
