@@ -2,7 +2,7 @@ import {unavailable as offAssago} from './unavailable.mjs?v=assago-ortho-1';
 import {rome} from './rome.mjs?v=rome-2';
 import {attachLights} from './stage-lights.mjs';
 import {sectors as seatsAssago,shell as hullAssago,concourse,stage as stageAssago,position as positionAssago,eyePosition as eyeAssago,target,label,angleFor,clamp,mix,easeTravel,color as colorsAssago} from './map.mjs?v=assago-ortho-1';
-import {draw,loadLed} from './scene.mjs?v=assago-ortho-1';
+import {draw,loadLed} from './scene.mjs?v=seat-depth-1';
 import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=assago-ortho-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const isRome=new URLSearchParams(location.search).get('tappa')==='roma';

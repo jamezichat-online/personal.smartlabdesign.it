@@ -20,7 +20,7 @@ export const arrays=[-1,1].flatMap(side=>[
  {side,kind:'fill',span:16.55,x:-21.42,top:11.24,units:8,step:.414,width:.77,depth:.66,yaw:side*.59}
 ]);
 const V=(x,y,z)=>[x,y,z], plus=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), unit=a=>mul(a,1/(Math.hypot(...a)||1)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-export function buildRomeStage({poly,box,tube}){
+export function buildRomeStage({poly,box,tube,depthDetail=draw=>draw()}){
  const steel='#48556c',lattice='#354158',trim='#5d6576';
  const beam=(a,b,w=.048,c=steel)=>{
   const t=unit(sub(b,a)), h=unit(cross(t,Math.abs(t[1])>.85?[1,0,0]:[0,1,0])),v=cross(t,h);
@@ -93,8 +93,10 @@ export function buildRomeStage({poly,box,tube}){
  for(const spec of arrays){
   const z=spec.side*spec.span;
   beam(V(spec.x,12.74,z),V(spec.x,spec.top+.19,z),.025,'#707788');
-  box(spec.x-.24,spec.top+.014,z-spec.width*.5,.48,.12,spec.width,'#7a7f8e');
-  for(let i=0;i<spec.units;i++)cabinet(spec,i);
+  depthDetail(()=>{
+   box(spec.x-.24,spec.top+.014,z-spec.width*.5,.48,.12,spec.width,'#7a7f8e');
+   for(let i=0;i<spec.units;i++)cabinet(spec,i);
+  });
  }
  // The LED chassis is separate from the artwork, which is painted on the front plane.
  const seam=.085;
@@ -126,5 +128,7 @@ export function buildRomeStage({poly,box,tube}){
   tube(-20.96,1.38,z,.23,.04,'#aaa7bc');tube(-20.96,1.42,z,.023,1.49,'#b4b1bd');beam(V(-20.95,2.88,z),V(-21.45,3.07,z),.019);box(-21.56,3.025,z-.04,.22,.084,.085,'#969aac');
   box(-20.2,1.385,z+.37,.37,.28,.84,'#33364c');
  }
- for(let i=0;i<8;i++){const z=-10.64+i*3;const x=front+.14;box(x,.015,z,.65,.56,1.03,'#252938');box(x+.651,.12,z+.075,.012,.39,.87,'#45495a');}
+ depthDetail(()=>{
+  for(let i=0;i<8;i++){const z=-10.64+i*3;const x=front+.14;box(x,.015,z,.65,.56,1.03,'#252938');box(x+.651,.12,z+.075,.012,.39,.87,'#45495a');}
+ });
 }

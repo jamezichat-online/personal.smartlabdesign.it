@@ -1,12 +1,14 @@
 import {rome} from './rome.mjs?v=rome-2';
 import {unavailable,seatingRows} from './unavailable.mjs?v=assago-ortho-1';
-import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=rome-2';
+import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=seat-depth-1';
 import {sectors,shell,position,world,deckHeight,color,mix,target} from './map.mjs?v=assago-ortho-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function buildScene(venue=null){
  const circular=venue?.hall, mapWorld=venue?.world??world;
  const faces=[], crowd=[], points=[], base=[], room=[], roofRig=[];
- const poly=(p,c,layer=faces,stroke=null)=>layer.push({p,c,stroke});
+ let detail=false;
+ const poly=(p,c,layer=faces,stroke=null)=>layer.push({p,c,stroke,detail});
+ const depthDetail=draw=>{detail=true;try{draw();}finally{detail=false;}};
  const shade=(c,k)=>'#'+c.slice(1).match(/.{2}/g).map(v=>Math.min(255,Math.round(parseInt(v,16)*k)).toString(16).padStart(2,'0')).join('');
  function prism(points,y,h,c,layer=faces) {
   const b=points.map(([x,z])=>V(x,y,z)),u=b.map(([x,y,z])=>V(x,y+h,z));
@@ -86,7 +88,7 @@ export function buildScene(venue=null){
   box(x,20,zn,.24,.25,zf-zn,'#24324c',roofRig);
   if(i%2===0)for(const z of [zn+3.5,zf-5])box(x+.5,20.15,z,.5,.13,1.5,'#66749a',roofRig);
  }
- buildRomeStage({poly,box,tube});
+ buildRomeStage({poly,box,tube,depthDetail});
  // Optional standing audience is illustrative, not a visibility guarantee.
  let seed=12; const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const inside=(x,z,poly)=>poly.every((p,i)=>{const q=poly[(i+1)%poly.length];return (q[0]-p[0])*(z-p[2])-(q[2]-p[2])*(x-p[0])<=1e-4;});
@@ -130,6 +132,68 @@ function paintTriangle(ctx,screen,uv,img){
  ctx.setTransform(A,B,C,D,p[0]-A*a[0]-C*a[1],p[1]-B*a[0]-D*a[1]);ctx.drawImage(img,0,0);
  ctx.restore();
 }
+// Correct visibility of small details using the depth of the overlapping surface
+// rather than the centroid used by the coarse painter. Keep real occlusions.
+function depthMask(ctx,w,h,project,faces){
+ const cell=Math.max(24,w/24), cols=Math.ceil(w/cell), rows=Math.ceil(h/cell);
+ const bins=Array.from({length:cols*rows},()=>[]);
+ const col=x=>Math.min(cols-1,Math.max(0,Math.floor(x/cell)));
+ const row=y=>Math.min(rows-1,Math.max(0,Math.floor(y/cell)));
+ for(const q of faces){
+  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity,near=Infinity,far=-Infinity;
+  if(q.head){
+   const [x,y,radius]=q.head;
+   l=x-radius;r=x+radius;t=y-radius;b=y+radius;near=far=q.z;
+  }else for(let i=0;i<q.s.length;i++){
+   const [x,y]=q.s[i], z=q.vertices[i][2];
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+   near=Math.min(near,z);far=Math.max(far,z);
+  }
+  q.bounds=[l,t,r,b,near,far];
+  for(let j=row(t);j<=row(b);j++)for(let i=col(l);i<=col(r);i++)bins[j*cols+i].push(q);
+ }
+ for(const q of faces)q.seen=0;
+ let stamp=0;
+ return ([l,t,r,b,,farTarget],distance,paint,self)=>{
+  const key=++stamp;let clipped=false;
+  for(let j=row(t);j<=row(b);j++)for(let i=col(l);i<=col(r);i++)for(const q of bins[j*cols+i]){
+   if(q.seen===key)continue;
+   q.seen=key;
+   const [ql,qt,qr,qb,near,far]=q.bounds;
+   if(q===self||near>=farTarget||ql>=r||qr<=l||qt>=b||qb<=t)continue;
+   if(q.head && distance(q.center)<=0)continue;
+   let polygon=q.s;
+   if(!q.head && (self||far>=farTarget)){
+    const distances=q.vertices.map(distance);
+    if(distances.every(d=>d<=0))continue;
+    if(distances.some(d=>d<=0)){
+     polygon=[];
+     for(let k=0;k<q.vertices.length;k++){
+      const a=q.vertices[k], index=(k+1)%q.vertices.length, p=q.vertices[index];
+      const da=distances[k],dp=distances[index];
+      if(da>0)polygon.push(q.s[k]);
+      if((da>0)!==(dp>0)){
+       const u=da/(da-dp);
+       polygon.push(project([mix(a[0],p[0],u),mix(a[1],p[1],u),mix(a[2],p[2],u)]));
+      }
+     }
+    }
+   }
+   if(!q.head&&polygon.length<3)continue;
+   if(!clipped){ctx.save();clipped=true;}
+   ctx.beginPath();
+   ctx.rect(l,t,r-l,b-t);
+   if(q.head){
+    const [u,v,radius]=q.head;ctx.moveTo(u+radius,v);ctx.arc(u,v,radius,0,Math.PI*2);
+   }else for(let k=0;k<polygon.length;k++){
+    const [u,v]=polygon[k];if(k)ctx.lineTo(u,v);else ctx.moveTo(u,v);
+   }
+   ctx.closePath();ctx.clip('evenodd');
+  }
+  paint();
+  if(clipped)ctx.restore();
+ };
+}
 export function draw(canvas,cam,people,city){
  const assets=city==='roma'?(romeAssets??=ready(rome)):assagoAssets;
  const ctx=canvas.getContext('2d',{alpha:false}), w=canvas.width, h=canvas.height;
@@ -147,7 +211,7 @@ export function draw(canvas,cam,people,city){
    if(vis!==next){const t=(n-a[2])/(b[2]-a[2]);c.push(a.map((x,k)=>mix(x,b[k],t)));if(face.texture)uv.push(face.uv[i].map((x,k)=>mix(x,face.uv[j][k],t)));}
   }
   const p=c.map(project);if(!p.length||p.every(v=>v[0]<0)||p.every(v=>v[0]>w)||p.every(v=>v[1]<0)||p.every(v=>v[1]>h))return;
-  queue.push({s:p,c:face.c,z:c.reduce((v,p)=>v+p[2],0)/c.length,texture:face.texture,uv});
+  queue.push({s:p,vertices:c,detail:face.detail,c:face.c,z:c.reduce((v,p)=>v+p[2],0)/c.length,texture:face.texture,uv});
 
  }
  const backToFront=(a,b)=>b.z-a.z;
@@ -158,7 +222,6 @@ export function draw(canvas,cam,people,city){
    g.addColorStop(0,q.c);g.addColorStop(.52,q.c);g.addColorStop(1,'#362f40');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();return;
   }
-  if(q.seat){const [x,y,s]=q.seat;ctx.fillRect(x-s/2,y-s*.65,s,s*.8);return;}
   if(q.texture&&led?.complete&&led.naturalWidth){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],led);return;}
   ctx.beginPath();for(let i=0;i<q.s.length;i++){const [x,y]=q.s[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();
  }
@@ -173,11 +236,35 @@ export function draw(canvas,cam,people,city){
    const v=toCam(part.center);if(v[2]<.34)continue;
    const [x,y]=project(v),r=part.radius*focal/v[2];
    if(x+r<0||x-r>w||y+r<0||y-r>h||r<.4)continue;
-   queue.push({z:v[2],c:part.c,head:[x,y,r]});
+   queue.push({z:v[2],c:part.c,head:[x,y,r],center:v});
   }else if(part.kind==='cap'?cam.p[1]>part.p[0][1]:dot(sub(cam.p,part.mid),part.norm)>0)add(part);
  }
- for(const [p,c,sz] of assets.points){const a=toCam(p);if(a[2]<.9)continue;const [x,y]=project(a);if(x<0||x>w||y<0||y>h)continue;queue.push({z:a[2],c,seat:[x,y,Math.min(w*.017,sz*focal*.13/a[2])]});}
- queue.sort(backToFront).forEach(paint);
+ queue.sort(backToFront).forEach(q=>{if(!q.detail)paint(q);});
+ const mask=depthMask(ctx,w,h,project,queue);
+ for(const q of queue){
+  if(!q.detail)continue;
+  const [a,b]=q.vertices;
+  let normal;
+  for(let i=2;i<q.vertices.length;i++){
+   const n=cross(sub(b,a),sub(q.vertices[i],a));
+   if(Math.hypot(...n)>1e-8){normal=unit(n);break;}
+  }
+  if(!normal)continue;
+  const plane=dot(a,normal),sign=Math.sign(plane);
+  if(!sign)continue;
+  mask(q.bounds,p=>sign*(plane-dot(p,normal))-1e-6,()=>paint(q),q);
+ }
+ const seats=[];
+ for(const [p,c,sz] of assets.points){
+  const a=toCam(p);if(a[2]<.15)continue;
+  const [x,y]=project(a),size=Math.min(w*.017,sz*focal*.13/a[2]);
+  if(x+size/2<0||x-size/2>w||y+size*.15<0||y-size*.65>h)continue;
+  seats.push({z:a[2],c,seat:[x,y,size]});
+ }
+ seats.sort(backToFront).forEach(({seat:[x,y,size],z,c})=>{
+  const l=x-size/2,t=y-size*.65,r=l+size,b=t+size*.8;
+  mask([l,t,r,b,z,z],p=>z-p[2],()=>{ctx.fillStyle=c;ctx.fillRect(l,t,size,size*.8);});
+ });
  const src=toCam(target);if(src[2]>0){const [x,y]=project(src), rad=Math.min(w*.32,focal*9/src[2]), g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'#aa8de92c');g.addColorStop(1,'#a28de900');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
  const vig=ctx.createRadialGradient(w*.52,h*.5,h*.24,w*.52,h*.5,Math.max(w,h)*.61);vig.addColorStop(0,'#03061200');vig.addColorStop(1,'#03061274');ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 }
