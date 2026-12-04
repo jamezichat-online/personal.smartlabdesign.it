@@ -160,3 +160,78 @@ button.wheel-switch:active i::after{width:calc(var(--w)*.6)}
 .stage[data-scrub]>.frame-nav:not(.frame-nav-copy){pointer-events:auto}
 @media (hover:none) and (pointer:coarse){.frame-nav .wheel-switch{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.frame-nav-copy .wheel-switch{visibility:hidden}.wheel-switch i,.wheel-switch i::after{transition:none}}
+
+/* Folders: invisible buttons registered on the drawn icons. */
+.desk-nav{display:none;position:absolute;z-index:5;left:15.625%;top:12.8472%;width:68.9453%;height:44.8785%;pointer-events:none}
+.stage[data-view="pov"] .desk-nav{display:block}
+.desk-nav .desktop-items button{pointer-events:auto;display:grid;justify-items:center;gap:.22cqi;white-space:nowrap;min-width:44px;margin:0;padding:.3cqi .5cqi;border:0;border-radius:.45cqi;background:transparent;color:transparent;font:inherit;text-shadow:none;cursor:pointer;transition:background-color .15s ease,box-shadow .15s ease,scale .15s ease}
+.desk-nav .desktop-items{gap:.4cqi;top:calc(14% - .3cqi);right:calc(2.5% - .5cqi)}
+.desk-nav .desktop-items i{visibility:hidden}
+.desk-nav button:hover,.desk-nav button:focus-visible{background:#ffffff2b;box-shadow:inset 0 0 0 1px #ffffff55,0 0 18px #d9ff3740}
+.desk-nav button:active{scale:.96}
+.stage[data-view="pov"][data-virtual-cursor] .desk-nav button{cursor:none}
+/* Finder window */
+.finder{padding:0;border:0;background:transparent;color:#f2eee5;width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100svh - 32px));font-family:system-ui,sans-serif;opacity:0;translate:0 10px;transition:opacity .2s ease-out,translate .2s ease-out,overlay .2s allow-discrete,display .2s allow-discrete}
+.finder[open]{opacity:1;translate:0 0}
+@starting-style{.finder[open]{opacity:0;translate:0 10px}}
+.finder::backdrop{background:#05080b99;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.finder-window{border-radius:20px;background:#1b1d22e8;box-shadow:inset 0 0 0 1px #ffffff1f,0 24px 70px #000b;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);overflow:auto;max-height:inherit}
+.finder header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 8px;border-bottom:1px solid #ffffff17}
+.finder h2{margin:0;text-align:center;font-size:15px;font-weight:700;letter-spacing:.01em}
+.finder-close{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.finder-close i{width:13px;height:13px;border-radius:50%;background:#ff6159}
+.finder ul{list-style:none;margin:0;padding:8px}
+.finder a{display:grid;gap:3px;min-height:56px;align-content:center;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none;transition:background-color .15s ease,scale .15s ease}
+.finder a:hover,.finder a:focus-visible{background:#ffffff14}
+.finder a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.finder a:active{scale:.98}
+.finder strong{font-size:15px}
+.finder a span{font-size:13px;color:#b9bec2}
+/* The hero inside Safari: locked to the plate, proportional to it, identical at
+   every window size. [data-measure] briefly restores the live page layout so
+   replica.mjs can travel towards it during the return zoom. */
+.stage:not([data-measure]) .frame-nav-lens .frame-nav-copy{top:0;left:0;right:0;padding:1.2cqi 2.6cqi;background:none}
+.stage .frame-nav-lens .frame-nav-copy::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,#090d11c4,transparent);translate:0 calc(var(--safe-t) * var(--match,0) * 1cqi)}
+.stage[data-measure] .frame-nav-lens .frame-nav-copy::before{content:none}
+.stage .frame-nav-lens .frame-nav-copy{background:none}
+.stage .frame-nav-lens :is(.frame-nav-copy>*,.hero-copy>*){transform-origin:0 0}
+.stage .frame-nav-lens .hero-copy>*{display:block;width:max-content}
+.stage:not([data-measure]) .frame-nav-lens .frame-nav-copy .brand{font-size:1.18cqi}
+.stage:not([data-measure]) .frame-nav-lens .frame-nav-copy .wheel-switch{font-size:.84cqi;min-height:3.45cqi}
+.stage:not([data-measure]) .frame-nav-lens .wheel-switch i{--w:3.2cqi}
+.stage:not([data-measure]) .frame-nav-lens .hero-copy{display:block;left:2.6cqi;top:32%;bottom:auto}
+.stage:not([data-measure]) .frame-nav-lens .hero-copy strong{font-size:3.4cqi}
+.stage:not([data-measure]) .frame-nav-lens .hero-copy .eyebrow{font-size:.74cqi;margin-bottom:.9cqi}
+.stage:not([data-measure]) .frame-nav-lens .hero-copy::before{top:-45%;bottom:-45%;background:radial-gradient(ellipse at 35% center,#080e14b8 0%,#080e1466 45%,transparent 72%)}
+/* Ultrawide pull-back: feathered picture over a blurred copy of the room. */
+.viewport{background:#080c0f}
+.viewport::before{content:"";position:absolute;inset:-6%;background:url("./pov-cavo-hdmi.webp") center/cover;filter:blur(42px) brightness(.62)}
+.viewport:not(:has(.stage[data-bands]))::before{display:none}
+.stage[data-bands]{overflow:visible;background:transparent;outline:0}
+.stage[data-bands] :is(.camera,.orbit-layer){-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--feather),#000 calc(100% - var(--feather)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--feather),#000 calc(100% - var(--feather)),transparent)}
+
+/* On a large enough screen the Finder lives on the virtual desktop: only that
+   surface dims and blurs, the menu bar and the room stay untouched. */
+.finder.on-desk{position:absolute;z-index:6;inset:auto;left:15.625%;top:15.45%;width:68.9453%;height:42.276%;max-width:none;max-height:none;margin:0;overflow:hidden;background:#070b1473;-webkit-backdrop-filter:blur(max(6px,.6cqi));backdrop-filter:blur(max(6px,.6cqi));translate:none;container-type:size;
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26' viewBox='0 0 24 26'%3E%3Cpath d='M3 2v19l5-4.4 3.2 7 3.8-1.7-3.2-6.8H19z' fill='%23dcfa00' stroke='%23f3ffa2' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2,default}
+.finder.on-desk[open]{display:grid;place-items:center;translate:none}
+.on-desk .finder-window{width:min(74cqw,100vw - 32px);max-height:94cqh;border-radius:max(9px,1cqw);background:#202023f2;box-shadow:0 0 0 1px #bcc5d43d,0 2cqw 4cqw #000a;cursor:inherit;transition:scale .22s cubic-bezier(.2,0,0,1)}
+@starting-style{.finder.on-desk[open] .finder-window{scale:.96}}
+.on-desk header{grid-template-columns:76px 1fr 76px;padding:0 4px;min-height:max(36px,4cqw);background:linear-gradient(#34353c,#27282f)}
+.on-desk .finder-close{position:relative;justify-self:start;width:40px;height:36px;cursor:inherit}
+.on-desk .finder-close i{width:12px;height:12px}
+/* The two idle traffic lights complete the same chrome as Safari. */
+.on-desk header::after{content:"";grid-area:1/1;justify-self:start;margin-left:34px;width:12px;height:12px;border-radius:50%;background:#ffbf40;box-shadow:18px 0 #2acb52;pointer-events:none}
+.on-desk .finder-close{grid-area:1/1}
+.on-desk h2{grid-area:1/2;font-size:max(13px,1.4cqw)}
+.on-desk ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4cqw;padding:max(8px,1.2cqw)}
+.on-desk ul:has(li:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.on-desk a{justify-items:center;align-content:start;height:100%;text-align:center;gap:max(3px,.35cqw);padding:max(9px,1cqw) 6px;border-radius:max(8px,.8cqw);cursor:inherit}
+.on-desk a .folder,.on-desk a .document{position:relative;display:block;width:max(38px,4.6cqw);height:max(26px,3.1cqw);border-radius:max(3px,.35cqw);margin-top:max(5px,.5cqw)}
+.on-desk a .document{width:max(27px,3.2cqw);height:max(33px,4cqw);margin-top:0}
+.on-desk strong{font-size:max(12px,1.35cqw);line-height:1.25;text-wrap:balance}
+.on-desk a span{font-size:max(11px,1.05cqw);line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}
+.finder a>i{display:none}
+.finder.on-desk a>i{display:block}
+
+@media (prefers-reduced-motion:reduce){.finder,.finder .finder-window,.finder a,.desk-nav button{transition:none}}

@@ -3,6 +3,7 @@ import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs?v=sharp-1';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
+import {makeFinder,covers} from './finder.mjs?v=desk-3';
 import {wheelScrub,wheelPixels} from './scrub.mjs?v=sharp-1';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
@@ -12,16 +13,27 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)'), touch=matchMedia('
 const geometry=safariGeometry(OPENING_RATIO), insert=geometry.content;
 portal.style.setProperty('--portal-scale',insert.w);
 const safari=$('safari');
+const menuApp=stage.querySelector('#screen .mac-menu b');
+const finder=makeFinder($('finder'),{desk:stage,screen:$('screen'),onToggle(onDesk){
+  menuApp.textContent=onDesk?'Finder':'Safari';
+  if(onDesk)setCursor(null);
+}});
+const deskFolders=[...stage.querySelectorAll('.desk-nav button')];
 let position=windowPosition(0,0), press=null, touchTrack=null, suppressClick=false, mounted=false;
 let pendingSafariTap=null;
 const pointer=document.createElement('div');
 pointer.className='screen-pointer';pointer.hidden=true;
 // Trace the control pointer: short rounded nose, inward notch, no stem.
 pointer.innerHTML='<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2.55 2.45C3.05 1.94 4.12 2.12 5.2 2.43L17.45 6.73C18.97 7.3 19.2 8.44 17.63 9.02L12.59 10.96Q11.41 11.4 10.93 12.63L8.96 17.56C8.42 18.9 6.99 18.85 6.48 17.46L2.19 4.46Q1.71 3.13 2.55 2.45Z"/></svg>';
+function guardFolders(){
+  const live=safari.getBoundingClientRect();
+  for(const b of deskFolders)b.style.visibility=covers(live,b.getBoundingClientRect())?'hidden':'';
+}
 function place(next){
   position=next;
   rect(safari,screenSpace(position.window));
   rect(portal,screenSpace(position.content));
+  guardFolders();
 }
 function deselectSafari(){
   pendingSafariTap=null;
@@ -42,6 +54,7 @@ rect($('safari'),geometry.window);
 $('safariBar').style.height=100*geometry.chrome/geometry.window.h+'%';
 let view='rear', traveling=false, ready=false, aim=0, hand=0, motionFrame=0;
 function select(which){
+  finder.shut();
   view=which;
   stage.dataset.view=which;
   const first=which==='rear';
@@ -57,6 +70,7 @@ function select(which){
   portal.style.opacity='1';
   camera.style.transform='';
   rear.style.opacity='';rear.style.transform='';pov.style.transform='';
+  guardFolders();
 }
 select('rear');hotspot.disabled=true;wheelSwitch.disabled=true;home.disabled=true;
 const playOrbit=addOrbit({stage,video:$('orbitVideo'),screen,safari:$('safari'),portal,copy:$('heroCopy'),geometry});
@@ -93,7 +107,7 @@ function inside(p,r){
   return p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
 }
 function setCursor(p){
-  const visible=!!p&&view==='pov'&&!traveling&&inside(p,SCREEN);
+  const visible=!!p&&view==='pov'&&!traveling&&!finder.isOpen&&inside(p,SCREEN);
   if(pointer.hidden===visible){
     pointer.hidden=!visible;
     if(visible)stage.dataset.virtualCursor='true';
@@ -127,7 +141,7 @@ hotspot.addEventListener('pointerdown',e=>{
   hotspot.setPointerCapture(e.pointerId);
 });
 stage.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||!e.isPrimary||touchTrack||traveling||!ready||e.target.closest('.frame-nav button'))return;
+  if(e.pointerType!=='touch'||!e.isPrimary||touchTrack||traveling||!ready||e.target.closest('.frame-nav button, .desk-nav button, .finder'))return;
   if(e.cancelable)e.preventDefault();
   stage.dataset.input='touch';
   const p=screenPoint(e),over=overPanel(e);
@@ -304,9 +318,10 @@ wheelSwitch.addEventListener('click',()=>setWheel(!wheelOn));
 const offerWheel=()=>{wheelSwitch.hidden=reduced.matches;if(reduced.matches&&wheelOn)setWheel(false)};
 reduced.addEventListener('change',offerWheel);offerWheel();
 addEventListener('wheel',e=>{
-  if(!wheelOn||e.ctrlKey)return;
+  if(!wheelOn||e.ctrlKey||finder.isOpen)return;
   e.preventDefault();
   if(wheelSwitch.hasAttribute('aria-busy'))return;
   scrub.wheel(wheelPixels(e,innerHeight),view);
 },{passive:false});
-addEventListener('resize',()=>scrub.redraw());
+addEventListener('resize',()=>{finder.refit();guardFolders();scrub.redraw()});
+for(const b of deskFolders)b.addEventListener('click',()=>finder.open(b.dataset.folder,b));
