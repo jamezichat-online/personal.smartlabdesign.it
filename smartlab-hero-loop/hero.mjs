@@ -3,7 +3,7 @@ import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
 import {addOrbit} from './orbit.mjs?v=sharp-1';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
-import {makeFinder,covers} from './finder.mjs?v=desk-3';
+import {makeFinder,covers} from './finder.mjs?v=desk-4';
 import {wheelScrub,wheelPixels} from './scrub.mjs?v=sharp-1';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
@@ -68,7 +68,7 @@ function select(which){
   else rect(portal,insert);
   portal.style.display=first?'none':'block';
   portal.style.opacity='1';
-  camera.style.transform='';
+  for(const k of ['left','top','width','height','--k'])camera.style.removeProperty(k);
   rear.style.opacity='';rear.style.transform='';pov.style.transform='';
   guardFolders();
 }
@@ -243,9 +243,11 @@ function travel(e){
     animate(1160,t=>{
       // Target the window wherever the user left it. Only the camera moves.
       const {sx,sy,x,y}=cameraLens(aperture,t);
-      // 2D on purpose: a 3D or pre-promoted layer is rasterised once, small,
-      // then stretched, and the desktop goes soft until the zoom ends.
-      camera.style.transform='translate('+x*100+'%,'+y*100+'%) scale('+sx+','+sy+')';
+      // Zoom by layout, not by transform: Safari rasterises a scaled layer once,
+      // small, and only repaints it sharp when the motion ends. Resizing the
+      // camera box repaints the desktop at its real size on every frame.
+      Object.assign(camera.style,{left:x*100+'%',top:y*100+'%',width:sx*100+'%',height:sy*100+'%'});
+      camera.style.setProperty('--k',sx);
     });
     return;
   }

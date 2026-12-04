@@ -22,7 +22,7 @@ export const FOLDERS={
 export const deskFits=({width,height})=>width>=640&&height*.94>=260;
 
 export function makeFinder(dialog,{desk,screen,onToggle=()=>{}}){
-  const title=dialog.querySelector('h2'), list=dialog.querySelector('ul'), close=dialog.querySelector('.finder-close');
+  const title=dialog.querySelector('h2'), list=dialog.querySelector('ul'), close=dialog.querySelector('.finder-close'), win=dialog.querySelector('.finder-window');
   const home=dialog.parentElement;
   let opener=null;
   const embedded=()=>dialog.classList.contains('on-desk');
@@ -51,7 +51,7 @@ export function makeFinder(dialog,{desk,screen,onToggle=()=>{}}){
     dialog.classList.toggle('on-desk',onDesk);
     (onDesk?desk:home).append(dialog);
     opener=from;
-    if(onDesk){dialog.show();close.focus({preventScroll:true})}else dialog.showModal();
+    if(onDesk){dialog.show();win.focus({preventScroll:true})}else dialog.showModal();
     onToggle(onDesk);
   }
   // A resize may leave no room on the virtual screen.
