@@ -9,7 +9,7 @@ canvas.stage-lights[hidden]{display:none}
 .seat-info,.frame-label .fare{display:grid;gap:4px;min-width:0}
 .frame-label .fare{padding-left:13px;border-left:1px solid #68799666}
 .frame-label .fare small{color:#d4deee;letter-spacing:.07em}
-.frame-label .fare strong{color:var(--peach);font-size:clamp(20px,3vw,30px);font-weight:820;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.04em}
+.frame-label .fare strong{color:var(--seat-tone,var(--peach));font-size:clamp(20px,3vw,30px);font-weight:820;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.04em}
 .legend{display:grid;gap:6px;padding-block:10px}
 .fare-legend{display:flex;flex-wrap:wrap;gap:5px 12px;list-style:none;padding:0;margin:0;color:var(--paper);font-size:11px;font-weight:650}
 .fare-legend i,.fare-list dt i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;vertical-align:1px}

@@ -3,7 +3,7 @@ import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=stage-led-2';
 import {sectors,position,world,deckHeight,color,mix,target} from './map.mjs?v=seating-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function buildScene(){
- const faces=[], crowd=[], points=[], base=[];
+ const faces=[], crowd=[], points=[], base=[], room=[], roofRig=[];
  const poly=(p,c,layer=faces,stroke=null)=>layer.push({p,c,stroke});
  const shade=(c,k)=>'#'+c.slice(1).match(/.{2}/g).map(v=>Math.round(parseInt(v,16)*k).toString(16).padStart(2,'0')).join('');
  function prism(points,y,h,c,layer=faces) {
@@ -14,14 +14,19 @@ export function buildScene(){
  const box=(x,y,z,w,h,d,c,layer=faces)=>prism([[x,z],[x+w,z],[x+w,z+d],[x,z+d]],y,h,c,layer);
  const sphere=(x,y,z,r,c,layer=faces)=>{ const k=r*.74;poly([V(x-r,y,z),V(x,y-r,z),V(x+r,y,z),V(x,y+r,z)],c,layer);poly([V(x,y-r,z),V(x,y,z-k),V(x,y+r,z),V(x,y,z+k)],c,layer);};
  const tube=(x,y,z,r,h,c)=>prism(Array.from({length:10},(_,i)=>[x+r*Math.cos(i*.6283),z+r*Math.sin(i*.6283)]),y,h,c);
- const floor=V(-52,-.22,-38);
- box(...floor,102,.20,76,'#25263b',base);
+ // Inward room surfaces. These are the enclosure, never foreground occluders.
+ const xl=-52,xr=52,zn=-38,zf=38,bottom=-.02,top=20.25;
+ const wall=(a,b,c)=>poly([V(a[0],bottom,a[1]),V(b[0],bottom,b[1]),V(b[0],top,b[1]),V(a[0],top,a[1])],c,room);
+ wall([xl,zn],[xl,zf],'#171e31');wall([xr,zn],[xr,zf],'#171e31');
+ wall([xl,zn],[xr,zn],'#171f32');wall([xl,zf],[xr,zf],'#171f32');
+ poly([V(xl,top,zn),V(xr,top,zn),V(xr,top,zf),V(xl,top,zf)],'#131a2d',room);
+ poly([V(xl,bottom,zn),V(xr,bottom,zn),V(xr,bottom,zf),V(xl,bottom,zf)],'#25263b',base);
  // Raked tribunes, structural walls and aisles from a single plan.
  for(const s of sectors.filter(s=>s.group!=='P')){
   const n=s.group==='A'?5:10, k=s.group==='A'?9:12;
   for(let i=0;i<n;i++){
-   const f=i/n,t=(i+1)/n,y=deckHeight(s,f);
-   prism([position(s,f,0),position(s,f,1),position(s,t,1),position(s,t,0)].map(p=>{const [x,,z]=world(p);return [x,z];}),y-.32,.32,i%2?'#36435b':'#303d54');
+   const f=i/n,t=(i+1)/n,y=deckHeight(s,f),riser=Math.max(.32,deckHeight(s,t)-y+.012);
+   prism([position(s,f,0),position(s,f,1),position(s,t,1),position(s,t,0)].map(p=>{const [x,,z]=world(p);return [x,z];}),y-riser,riser,i%2?'#36435b':'#303d54');
    for(let j=0;j<k;j++){const v=world(position(s,(i+.62)/n,(j+.5)/k),y+.32);points.push([v,i%3===0?color[s.tone]:'#64718e',2.4]);}
   }
  }
@@ -37,8 +42,11 @@ export function buildScene(){
    for(const p of seats)points.push([world(p,y+.29),'#68758e',2.05]);
   }
  }
- box(-51,0,-38,2,24,76,'#12182a');box(-50,0,-39,99,23,1.3,'#151c31');box(-50,0,37,99,23,1.4,'#161d32');box(50,0,-38,1.3,25,76,'#131c2c');
- for(let i=0;i<11;i++){const x=-46+9.2*i;box(x,20,-37,.24,.25,74,'#24324c');if(i%2===0){box(x+.5,20.15,-29,.5,.13,1.5,'#66749a');box(x+.5,20.15,27,.5,.13,1.5,'#66749a');}}
+ for(let i=0;i<11;i++){
+  const x=-46+9.2*i;
+  box(x,20,zn,.24,.25,zf-zn,'#24324c',roofRig);
+  if(i%2===0){box(x+.5,20.15,-29,.5,.13,1.5,'#66749a',roofRig);box(x+.5,20.15,27,.5,.13,1.5,'#66749a',roofRig);}
+ }
  buildRomeStage({poly,box,tube});
  // Optional standing audience is illustrative, not a visibility guarantee.
  let seed=12; const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
@@ -49,7 +57,7 @@ export function buildScene(){
   box(x-.17,0,z-.2,.34,h-.28,.4,['#222638','#45374f','#31364c','#322c45'][Math.floor(rnd()*4)],crowd);
   sphere(x,h-.16,z,.13,['#bd8b83','#997478','#c8a4a8'][Math.floor(rnd()*3)],crowd);
  }
- return {faces,crowd,points,base};
+ return {faces,crowd,points,base,room,roofRig};
 }
 const assets=buildScene();
 assets.faces.push(...ledTiles());
@@ -86,7 +94,7 @@ export function draw(canvas,cam,people){
  const project=([x,y,z])=>[w/2+x*focal/z,h/2-y*focal/z];
  const horizon=ctx.createLinearGradient(0,0,0,h);horizon.addColorStop(0,'#0c1024');horizon.addColorStop(1,'#252b40');ctx.fillStyle=horizon;ctx.fillRect(0,0,w,h);
  const queue=[], n=.15;
- function add(face,ground=false){
+ function add(face){
   const vertices=face.p.map(toCam);if(vertices.every(v=>v[2]<n))return;
   const c=[],uv=[];
   for(let i=0;i<vertices.length;i++){
@@ -95,15 +103,23 @@ export function draw(canvas,cam,people){
    if(vis!==next){const t=(n-a[2])/(b[2]-a[2]);c.push(a.map((x,k)=>mix(x,b[k],t)));if(face.texture)uv.push(face.uv[i].map((x,k)=>mix(x,face.uv[j][k],t)));}
   }
   const p=c.map(project);if(!p.length||p.every(v=>v[0]<0)||p.every(v=>v[0]>w)||p.every(v=>v[1]<0)||p.every(v=>v[1]>h))return;
-  queue.push({s:p,c:face.c,z:ground?Infinity:c.reduce((v,p)=>v+p[2],0)/c.length,texture:face.texture,uv});
+  queue.push({s:p,c:face.c,z:c.reduce((v,p)=>v+p[2],0)/c.length,texture:face.texture,uv});
 
  }
- assets.base.forEach(f=>add(f,true));assets.faces.forEach(f=>add(f));if(people)assets.crowd.forEach(f=>add(f));
+ const backToFront=(a,b)=>b.z-a.z;
+ function paint(q){
+  ctx.fillStyle=q.c;
+  if(q.seat){const [x,y,s]=q.seat;ctx.fillRect(x-s/2,y-s*.65,s,s*.8);return;}
+  if(q.texture&&led?.complete&&led.naturalWidth){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],led);return;}
+  ctx.beginPath();for(let i=0;i<q.s.length;i++){const [x,y]=q.s[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();
+ }
+ // A camera inside the enclosure always sees its surfaces behind the stage and seats.
+ // Never sort a hall-length wall against a small seat using their average depth.
+ assets.room.forEach(add);assets.base.forEach(add);queue.splice(0).forEach(paint);
+ assets.roofRig.forEach(add);queue.splice(0).sort(backToFront).forEach(paint);
+ assets.faces.forEach(add);if(people)assets.crowd.forEach(add);
  for(const [p,c,sz] of assets.points){const a=toCam(p);if(a[2]<.9)continue;const [x,y]=project(a);if(x<0||x>w||y<0||y>h)continue;queue.push({z:a[2],c,seat:[x,y,Math.min(w*.017,sz*focal*.13/a[2])]});}
- queue.sort((a,b)=>b.z-a.z);
- for(const q of queue){ctx.fillStyle=q.c;if(q.seat){const [x,y,s]=q.seat;ctx.fillRect(x-s/2,y-s*.65,s,s*.8);continue;}
- if(q.texture&&led?.complete&&led.naturalWidth){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],led);continue;}
- ctx.beginPath();for(let i=0;i<q.s.length;i++){const [x,y]=q.s[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();}
+ queue.sort(backToFront).forEach(paint);
  const src=toCam(target);if(src[2]>0){const [x,y]=project(src), rad=Math.min(w*.32,focal*9/src[2]), g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'#aa8de92c');g.addColorStop(1,'#a28de900');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
  const vig=ctx.createRadialGradient(w*.52,h*.5,h*.24,w*.52,h*.5,Math.max(w,h)*.61);vig.addColorStop(0,'#03061200');vig.addColorStop(1,'#03061274');ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 }

@@ -1,7 +1,7 @@
 import {unavailable} from './unavailable.mjs?v=seating-1';
 import {attachLights} from './stage-lights.mjs';
 import {sectors,shell,stage,position,eyePosition,target,label,angleFor,clamp,mix,easeTravel,color} from './map.mjs?v=seating-1';
-import {draw,loadLed} from './scene.mjs?v=seating-1';
+import {draw,loadLed} from './scene.mjs?v=arena-depth-1';
 import {sectorFare,priceBands} from './prices.mjs?v=color-fares-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const sectorSelect=$('sector'),depth=$('depth'),across=$('across');
@@ -62,9 +62,9 @@ function swatch(tone){
 }
 for(const {tone,name,fare,sectors:list} of priceBands()){
  const item=document.createElement('li'),dt=document.createElement('dt'),dd=document.createElement('dd');
- item.append(swatch(tone),'Da '+fare);item.setAttribute('aria-label',name+': da '+fare);
+ item.style.color=color[tone];item.append(swatch(tone),'Da '+fare);item.setAttribute('aria-label',name+': da '+fare);
  $('fareLegend').append(item);
- dt.append(swatch(tone),name+' · Da '+fare);
+ dt.style.color=color[tone];dt.append(swatch(tone),name+' · Da '+fare);
  dd.textContent=list.map(s=>s.id==='P'?label(s):s.id).join(', ');
  $('faretiers').append(dt,dd);
 }
