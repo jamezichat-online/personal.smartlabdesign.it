@@ -1,9 +1,9 @@
-import {unavailable as offAssago} from './unavailable.mjs?v=rome-1';
+import {unavailable as offAssago} from './unavailable.mjs?v=assago-ortho-1';
 import {rome} from './rome.mjs?v=rome-2';
 import {attachLights} from './stage-lights.mjs';
-import {sectors as seatsAssago,shell as hullAssago,stage as stageAssago,position as positionAssago,eyePosition as eyeAssago,target,label,angleFor,clamp,mix,easeTravel,color as colorsAssago} from './map.mjs?v=seating-1';
-import {draw,loadLed} from './scene.mjs?v=rome-2';
-import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=color-fares-1';
+import {sectors as seatsAssago,shell as hullAssago,concourse,stage as stageAssago,position as positionAssago,eyePosition as eyeAssago,target,label,angleFor,clamp,mix,easeTravel,color as colorsAssago} from './map.mjs?v=assago-ortho-1';
+import {draw,loadLed} from './scene.mjs?v=assago-ortho-1';
+import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=assago-ortho-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const isRome=new URLSearchParams(location.search).get('tappa')==='roma';
 const venue=isRome?rome:{id:'assago',name:'Unipol Forum',city:'Assago',date:'13.11.2027',initial:'B29',
@@ -21,6 +21,7 @@ const regions=new Map();let pin,current,saved=null,cam,job=0,people=false,drag,r
 function svg(parent,n,attrs={},str){const e=document.createElementNS(ns,n);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(str)e.textContent=str;parent.append(e);return e;}
 const pts=p=>p.map(x=>x.join(',')).join(' ');
 svg(map,'polygon',{points:pts(hull),fill:'#132038',stroke:'#65738d','stroke-width':3});
+if(!isRome)svg(map,'polygon',{points:pts(concourse),fill:'none',stroke:'#394866','stroke-width':1.6});
 const defs=svg(map,'defs');
 const seatPattern=svg(defs,'pattern',{id:'idleSeats',width:5,height:5,patternUnits:'userSpaceOnUse'});
 svg(seatPattern,'rect',{width:5,height:5,fill:color.off});
@@ -42,6 +43,8 @@ const topText={'text-anchor':'middle',fill:'#a9b5cd','font-family':'monospace','
 if(!isRome){
  svg(map,'text',{x:515,y:198,...topText},'LATO OVEST · ASSAGO');
  svg(map,'text',{x:515,y:932,...topText},'LATO EST · AUTOSTRADA');
+ svg(map,'text',{...topText,x:12,y:561,transform:'rotate(-90 12 561)','font-size':14},'LATO SUD · GENOVA');
+ svg(map,'text',{...topText,x:1024,y:561,transform:'rotate(90 1024 561)','font-size':14},'LATO NORD · MILANO');
 }
 for(const s of sectors){
  const g=svg(map,'g',{class:'region '+(s.id==='P'?'floor':''),tabindex:0,role:'button','aria-label':label(s),'aria-pressed':false});

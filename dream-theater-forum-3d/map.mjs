@@ -1,31 +1,59 @@
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 export const color={floor:'#a881e8',magenta:'#db64ec',aqua:'#54d7da',yellow:'#f1d076',green:'#b4da76',orange:'#f2a565',off:'#344055'};
-const list=[];
-function row(group,side,entries){
- for (const [id,x,y,w,h,tone] of entries) list.push({id,group,side,tone,points:rect(x,y,w,h)});
-}
-row('A','ovest',[['A20',428,390,58,18,'magenta'],['A21',502,390,29,18,'aqua'],['A22',548,390,58,18,'aqua'],['A23',622,390,77,18,'aqua']]);
-row('A','est',[['A6',430,712,58,18,'aqua'],['A5',503,713,29,18,'aqua'],['A4',547,713,59,18,'aqua'],['A3',622,714,76,18,'aqua']]);
-row('B','ovest',[['B19',334,299,75,51,'yellow'],['B20',431,299,57,51,'yellow'],['B21',501,323,29,27,'yellow'],['B22',546,299,58,51,'yellow'],['B23',626,299,74,51,'green'],['B24',720,299,58,51,'green'],['B25',794,320,29,15,'green']]);
-row('B','est',[['B7',338,772,74,49,'yellow'],['B6',433,772,57,49,'yellow'],['B5',503,771,28,30,'yellow'],['B4',546,772,58,49,'yellow'],['B3',623,773,75,49,'green'],['B2',717,774,57,49,'green'],['B1',787,789,30,15,'green']]);
-row('B','nord',[['B27',883,402,17,30,'orange'],['B28',874,456,54,57,'orange'],['B29',873,525,54,75,'orange'],['B30',871,618,54,56,'orange'],['B31',878,691,18,30,'orange']]);
-list.push({id:'B26',group:'B',side:'nord-ovest',tone:'green',points:[[832,299],[923,390],[881,386],[838,349]]},{id:'B32',group:'B',side:'nord-est',tone:'green',points:[[828,822],[832,775],[861,744],[919,735]]});
-export const floor={id:'P',group:'P',side:'parterre',tone:'floor',points:rect(349,452,378,222)};
+// Traced from the overhead ticketing plan. Stage anchor and world scale stay fixed.
+const blocks=[
+ ["A21","ovest","aqua",[[505.15,391.7],[528.25,391.7],[528.25,408.75],[505.15,408.75]]],
+ ["A22","ovest","aqua",[[550.25,391.7],[601.95,391.7],[601.95,408.75],[550.25,408.75]]],
+ ["A23","ovest","aqua",[[624.5,391.7],[694.35,391.7],[694.35,408.75],[624.5,408.75]]],
+ ["A6","est","aqua",[[433.1,714.0],[484.8,714.0],[484.8,731.05],[433.1,731.05]]],
+ ["A5","est","aqua",[[505.15,714.0],[528.25,714.0],[528.25,731.05],[505.15,731.05]]],
+ ["A4","est","aqua",[[548.6,714.0],[600.3,714.0],[600.3,731.05],[548.6,731.05]]],
+ ["A3","est","aqua",[[625.6,714.0],[695.45,714.0],[695.45,731.05],[625.6,731.05]]],
+ ["B19","ovest","yellow",[[337.95,302.05],[407.8,302.05],[407.8,351.55],[337.95,351.55]]],
+ ["B20","ovest","yellow",[[432.55,302.05],[484.25,302.05],[484.25,351.55],[432.55,351.55]]],
+ ["B21","ovest","yellow",[[504.6,324.05],[527.7,324.05],[527.7,351.0],[504.6,351.0]]],
+ ["B22","ovest","yellow",[[548.05,302.05],[599.75,302.05],[599.75,351.55],[548.05,351.55]]],
+ ["B23","ovest","green",[[625.05,302.05],[694.9,302.05],[694.9,351.55],[625.05,351.55]]],
+ ["B24","ovest","green",[[718.55,302.05],[770.8,302.05],[770.8,351.55],[718.55,351.55]]],
+ ["B25","ovest","green",[[791.15,324.05],[814.25,324.05],[814.25,336.15],[791.15,336.15]]],
+ ["B7","est","yellow",[[337.95,772.85],[407.8,772.85],[407.8,822.35],[337.95,822.35]]],
+ ["B6","est","yellow",[[433.1,772.85],[484.8,772.85],[484.8,822.35],[433.1,822.35]]],
+ ["B5","est","yellow",[[504.6,773.4],[527.7,773.4],[527.7,800.35],[504.6,800.35]]],
+ ["B4","est","yellow",[[548.05,772.85],[599.75,772.85],[599.75,822.35],[548.05,822.35]]],
+ ["B3","est","green",[[625.6,772.85],[694.9,772.85],[694.9,822.35],[625.6,822.35]]],
+ ["B2","est","green",[[719.65,772.85],[771.35,772.85],[771.35,822.35],[719.65,822.35]]],
+ ["B1","est","green",[[791.7,788.25],[814.8,788.25],[814.8,799.8],[791.7,799.8]]],
+ ["B27","nord","orange",[[878.05,407.1],[890.15,407.1],[890.15,423.6],[886.85,429.65],[878.05,429.65]]],
+ ["B28","nord","orange",[[870.35,458.8],[919.3,458.8],[919.3,510.5],[870.35,510.5]]],
+ ["B29","nord","orange",[[870.35,526.45],[919.3,526.45],[919.3,596.3],[870.35,596.3]]],
+ ["B30","nord","orange",[[870.35,618.85],[919.3,618.85],[919.3,670.55],[870.35,670.55]]],
+ ["B31","nord","orange",[[878.05,714.55],[878.05,692.0],[886.85,692.0],[890.15,698.05],[890.15,714.55]]],
+ ["B26","nord-ovest","green",[[915.45,391.7],[901.7,392.25],[861.55,384.55],[833.5,356.5],[825.25,307.0],[826.9,303.7]]],
+ ["B32","nord-est","green",[[828.55,809.15],[836.25,769.0],[864.85,740.4],[905.55,732.7],[917.65,733.8],[829.1,821.25]]],
+];
+export const floor={id:'P',group:'P',side:'parterre',tone:'floor',points:[[349.5,451.1],[725.7,451.1],[725.7,673.3],[349.5,673.3]]};
 export const stage=rect(289,450,54,223);
-export const shell=[[165,209],[873,208],[1022,358],[1014,762],[870,907],[176,901],[29,753],[24,358]];
-export const sectors=[floor,...list];
+export const shell=[[171.3,215.7],[862.65,215.7],[1006.2,359.25],[1006.2,762.95],[862.65,906.5],[171.3,906.5],[27.75,762.95],[27.75,359.25]];
+export const concourse=[[211.45,285.0],[821.95,285.0],[927.0,390.05],[927.0,733.8],[824.7,836.1],[208.7,836.1],[106.4,733.8],[106.4,390.05]];
+export const sectors=[floor,...blocks.map(([id,side,tone,points])=>({id,group:id[0],side,tone,points}))];
 export const label=s=>s.id==='P'?'Parterre in piedi':'Settore '+s.id;
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const mix=(a,b,t)=>a+(b-a)*t;
 const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 export function position(s, depth=.5, across=.5){
+ if(s.side==='nord-ovest'||s.side==='nord-est'||(s.side==='nord'&&s.points.length!==4)){
+  const n=s.side==='nord-ovest'?[-1,1]:s.side==='nord-est'?[-1,-1]:[-1,0],axis=([x,z])=>x*n[0]+z*n[1];
+  const p=s.points, v=p.map(axis),hi=Math.max(...v),lo=Math.min(...v);
+  const cut=mix(hi,lo,clamp(depth,.00001,.99999));
+  const hits=p.flatMap((q,i)=>{const j=(i+1)%p.length;return (v[i]<cut)!==(v[j]<cut)?[blend(q,p[j],(cut-v[i])/(v[j]-v[i]))]:[];}).sort((u,v)=>u[1]-v[1]);
+  return hits.length>1?blend(hits[0],hits.at(-1),across):p[0];
+ }
  const [a,b,c,d]=s.points;
  if(s.group==='P')return blend(blend(a,b,depth),blend(d,c,depth),across);
  if(s.side==='ovest')return blend(blend(d,c,across),blend(a,b,across),depth);
  if(s.side==='est')return blend(blend(a,b,across),blend(d,c,across),depth);
  if(s.side==='nord')return blend(blend(a,d,across),blend(b,c,across),depth);
- if(s.side==='nord-ovest')return blend(blend(d,c,across),blend(a,b,across),depth);
- return blend(blend(b,c,across),blend(a,d,across),depth);
+ return s.points[0];
 }
 export const world=([x,z],h=0)=>[(x-535)*.104,h,(z-562)*.104];
 export const deckHeight=(s,t)=>s.group==='P'?0:s.group==='A'?2+1.25*t:4.7+4.0*t;

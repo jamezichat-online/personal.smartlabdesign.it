@@ -1,7 +1,7 @@
 import {rome} from './rome.mjs?v=rome-2';
-import {unavailable,seatingRows} from './unavailable.mjs?v=rome-1';
+import {unavailable,seatingRows} from './unavailable.mjs?v=assago-ortho-1';
 import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=rome-2';
-import {sectors,position,world,deckHeight,color,mix,target} from './map.mjs?v=seating-1';
+import {sectors,shell,position,world,deckHeight,color,mix,target} from './map.mjs?v=assago-ortho-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function buildScene(venue=null){
  const circular=venue?.hall, mapWorld=venue?.world??world;
@@ -28,7 +28,14 @@ export function buildScene(venue=null){
  };
  const tube=(x,y,z,r,h,c)=>prism(Array.from({length:10},(_,i)=>[x+r*Math.cos(i*.6283),z+r*Math.sin(i*.6283)]),y,h,c);
  // Inward room surfaces. These are the enclosure, never foreground occluders.
- const xl=-52,xr=52,zn=-38,zf=38,bottom=-.02,top=20.25;
+ const bottom=-.02,top=20.25;
+ const perimeter=shell.map(p=>{const [x,,z]=world(p);return [x,z];});
+ const section=x=>{
+  const hits=perimeter.flatMap(([ax,az],i)=>{const [bx,bz]=perimeter[(i+1)%perimeter.length];
+   return ((ax<x)!==(bx<x))?[mix(az,bz,(x-ax)/(bx-ax))]:[];
+  });
+  return [Math.min(...hits),Math.max(...hits)];
+ };
  const wall=(a,b,c)=>poly([V(a[0],bottom,a[1]),V(b[0],bottom,b[1]),V(b[0],top,b[1]),V(a[0],top,a[1])],c,room);
  if(circular){
   const {cx,cz,rx,rz,roof}=circular,N=56;
@@ -46,10 +53,12 @@ export function buildScene(venue=null){
    }
   }
  }else{
-  wall([xl,zn],[xl,zf],'#171e31');wall([xr,zn],[xr,zf],'#171e31');
-  wall([xl,zn],[xr,zn],'#171f32');wall([xl,zf],[xr,zf],'#171f32');
-  poly([V(xl,top,zn),V(xr,top,zn),V(xr,top,zf),V(xl,top,zf)],'#131a2d',room);
-  poly([V(xl,bottom,zn),V(xr,bottom,zn),V(xr,bottom,zf),V(xl,bottom,zf)],'#25263b',base);
+  perimeter.forEach((p,i)=>{
+   const q=perimeter[(i+1)%perimeter.length];
+   wall(p,q,p[0]===q[0]?'#171e31':'#171f32');
+  });
+  poly(perimeter.map(([x,z])=>V(x,top,z)),'#131a2d',room);
+  poly(perimeter.map(([x,z])=>V(x,bottom,z)),'#25263b',base);
  }
  // Raked tribunes, structural walls and aisles from a single plan.
  for(const s of (venue?[]:sectors.filter(s=>s.group!=='P'))){
@@ -73,9 +82,9 @@ export function buildScene(venue=null){
   }
  }
  if(!circular)for(let i=0;i<11;i++){
-  const x=-46+9.2*i;
+  const x=-48+9.4*i,[zn,zf]=section(x+.12);
   box(x,20,zn,.24,.25,zf-zn,'#24324c',roofRig);
-  if(i%2===0){box(x+.5,20.15,-29,.5,.13,1.5,'#66749a',roofRig);box(x+.5,20.15,27,.5,.13,1.5,'#66749a',roofRig);}
+  if(i%2===0)for(const z of [zn+3.5,zf-5])box(x+.5,20.15,z,.5,.13,1.5,'#66749a',roofRig);
  }
  buildRomeStage({poly,box,tube});
  // Optional standing audience is illustrative, not a visibility guarantee.

@@ -1,4 +1,4 @@
-import {sectors} from './map.mjs';
+import {sectors} from './map.mjs?v=assago-ortho-1';
 // Minimum listed price visible in the user's Vivaticket recording, not live data.
 // The two split sectors use the precise sub-block shown in the hover label.
 export const prices=Object.freeze({
@@ -17,5 +17,5 @@ export const sectorFare=s=>s&&Object.hasOwn(centsByTone,s.tone)?centsLabel(cents
 export function priceBands(){
  return Object.entries(centsByTone).map(([tone,cents])=>({
   tone,name:toneName[tone],fare:centsLabel(cents),sectors:sectors.filter(s=>s.tone===tone)
- }));
+ })).filter(b=>b.sectors.length);
 }
