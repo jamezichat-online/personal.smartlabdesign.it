@@ -1,28 +1,58 @@
-import {unavailable,seatingRows} from './unavailable.mjs?v=seating-1';
-import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=stage-led-2';
+import {rome} from './rome.mjs?v=rome-2';
+import {unavailable,seatingRows} from './unavailable.mjs?v=rome-1';
+import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=rome-2';
 import {sectors,position,world,deckHeight,color,mix,target} from './map.mjs?v=seating-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-export function buildScene(){
+export function buildScene(venue=null){
+ const circular=venue?.hall, mapWorld=venue?.world??world;
  const faces=[], crowd=[], points=[], base=[], room=[], roofRig=[];
  const poly=(p,c,layer=faces,stroke=null)=>layer.push({p,c,stroke});
- const shade=(c,k)=>'#'+c.slice(1).match(/.{2}/g).map(v=>Math.round(parseInt(v,16)*k).toString(16).padStart(2,'0')).join('');
+ const shade=(c,k)=>'#'+c.slice(1).match(/.{2}/g).map(v=>Math.min(255,Math.round(parseInt(v,16)*k)).toString(16).padStart(2,'0')).join('');
  function prism(points,y,h,c,layer=faces) {
   const b=points.map(([x,z])=>V(x,y,z)),u=b.map(([x,y,z])=>V(x,y+h,z));
   poly(u,c,layer);
   for(let i=0;i<b.length;i++){const j=(i+1)%b.length;poly([b[i],b[j],u[j],u[i]],shade(c,[.58,.78,.67,.91][i%4]),layer);}
  }
  const box=(x,y,z,w,h,d,c,layer=faces)=>prism([[x,z],[x+w,z],[x+w,z+d],[x,z+d]],y,h,c,layer);
- const sphere=(x,y,z,r,c,layer=faces)=>{ const k=r*.74;poly([V(x-r,y,z),V(x,y-r,z),V(x+r,y,z),V(x,y+r,z)],c,layer);poly([V(x,y-r,z),V(x,y,z-k),V(x,y+r,z),V(x,y,z+k)],c,layer);};
+ const actor=(x,z,h,topColor,headColor)=>{
+  const radius=.145+(h-1.48)*.055, origin=[x,z],bodyHeight=h-.265;
+  const ring=Array.from({length:8},(_,i)=>[x+radius*Math.cos(i*Math.PI/4),z+radius*Math.sin(i*Math.PI/4)]);
+  const lower=ring.map(([x,z])=>V(x,0,z)),upper=ring.map(([x,z])=>V(x,bodyHeight,z));
+  crowd.push({p:upper,c:shade(topColor,1.26),origin,kind:'cap'});
+  for(let i=0;i<8;i++){
+   const j=(i+1)%8,n=(i+.5)*Math.PI/4;
+   const mid=V(x+radius*Math.cos(n),bodyHeight*.5,z+radius*Math.sin(n));
+   crowd.push({p:[lower[i],lower[j],upper[j],upper[i]],c:shade(topColor,.76+.34*(1+Math.cos(n-2))*.5),origin,kind:'torso',mid,norm:[Math.cos(n),0,Math.sin(n)]});
+  }
+  crowd.push({origin,kind:'head',center:V(x,h-.115,z),radius:.123+(h-1.48)*.035,c:headColor});
+ };
  const tube=(x,y,z,r,h,c)=>prism(Array.from({length:10},(_,i)=>[x+r*Math.cos(i*.6283),z+r*Math.sin(i*.6283)]),y,h,c);
  // Inward room surfaces. These are the enclosure, never foreground occluders.
  const xl=-52,xr=52,zn=-38,zf=38,bottom=-.02,top=20.25;
  const wall=(a,b,c)=>poly([V(a[0],bottom,a[1]),V(b[0],bottom,b[1]),V(b[0],top,b[1]),V(a[0],top,a[1])],c,room);
- wall([xl,zn],[xl,zf],'#171e31');wall([xr,zn],[xr,zf],'#171e31');
- wall([xl,zn],[xr,zn],'#171f32');wall([xl,zf],[xr,zf],'#171f32');
- poly([V(xl,top,zn),V(xr,top,zn),V(xr,top,zf),V(xl,top,zf)],'#131a2d',room);
- poly([V(xl,bottom,zn),V(xr,bottom,zn),V(xr,bottom,zf),V(xl,bottom,zf)],'#25263b',base);
+ if(circular){
+  const {cx,cz,rx,rz,roof}=circular,N=56;
+  const ring=(r,y)=>Array.from({length:N},(_,i)=>{const a=i*2*Math.PI/N;return V(cx+rx*r*Math.cos(a),y,cz+rz*r*Math.sin(a));});
+  const ground=ring(1,bottom), rim=ring(1,17.1), crown=ring(.69,roof-.9);
+  poly(ground,'#25263b',base);
+  poly(crown,'#121a2d',room);
+  for(let i=0;i<N;i++){
+   const j=(i+1)%N;
+   poly([ground[i],ground[j],rim[j],rim[i]],'#171f32',room);
+   poly([rim[i],rim[j],crown[j],crown[i]],'#151d30',room);
+   if(i%4===0){
+    const j=(i+1)%N;
+    poly([rim[i],rim[j],V(rim[j][0]*.999+.001*cx,16.91,rim[j][2]*.999+.001*cz),V(rim[i][0]*.999+.001*cx,16.91,rim[i][2]*.999+.001*cz)],'#313f5c',roofRig);
+   }
+  }
+ }else{
+  wall([xl,zn],[xl,zf],'#171e31');wall([xr,zn],[xr,zf],'#171e31');
+  wall([xl,zn],[xr,zn],'#171f32');wall([xl,zf],[xr,zf],'#171f32');
+  poly([V(xl,top,zn),V(xr,top,zn),V(xr,top,zf),V(xl,top,zf)],'#131a2d',room);
+  poly([V(xl,bottom,zn),V(xr,bottom,zn),V(xr,bottom,zf),V(xl,bottom,zf)],'#25263b',base);
+ }
  // Raked tribunes, structural walls and aisles from a single plan.
- for(const s of sectors.filter(s=>s.group!=='P')){
+ for(const s of (venue?[]:sectors.filter(s=>s.group!=='P'))){
   const n=s.group==='A'?5:10, k=s.group==='A'?9:12;
   for(let i=0;i<n;i++){
    const f=i/n,t=(i+1)/n,y=deckHeight(s,f),riser=Math.max(.32,deckHeight(s,t)-y+.012);
@@ -30,19 +60,19 @@ export function buildScene(){
    for(let j=0;j<k;j++){const v=world(position(s,(i+.62)/n,(j+.5)/k),y+.32);points.push([v,i%3===0?color[s.tone]:'#64718e',2.4]);}
   }
  }
- for(const s of unavailable){
+ for(const s of venue?[...venue.sectors.filter(s=>s.group!=='P'),...venue.unavailable]:unavailable){
   for(const [i,row] of seatingRows(s).entries()){
    const {y,polygon,lip,seats,step}=row;
    if(polygon.length<3)continue;
-   poly(polygon.map(p=>world(p,y)),i%2?'#37435a':'#303c52');
+   poly(polygon.map(p=>mapWorld(p,y)),i%2?'#37435a':'#303c52');
    if(lip){
     const lower=y-(i?step:.35);
-    poly([world(lip[0],lower),world(lip[1],lower),world(lip[1],y),world(lip[0],y)],'#222e43');
+    poly([mapWorld(lip[0],lower),mapWorld(lip[1],lower),mapWorld(lip[1],y),mapWorld(lip[0],y)],'#222e43');
    }
-   for(const p of seats)points.push([world(p,y+.29),'#68758e',2.05]);
+   for(const p of seats)points.push([mapWorld(p,y+.29),(i%3===0&&venue&&s.tone!=='off')?venue.palette[s.tone]:'#68758e',2.05]);
   }
  }
- for(let i=0;i<11;i++){
+ if(!circular)for(let i=0;i<11;i++){
   const x=-46+9.2*i;
   box(x,20,zn,.24,.25,zf-zn,'#24324c',roofRig);
   if(i%2===0){box(x+.5,20.15,-29,.5,.13,1.5,'#66749a',roofRig);box(x+.5,20.15,27,.5,.13,1.5,'#66749a',roofRig);}
@@ -50,17 +80,21 @@ export function buildScene(){
  buildRomeStage({poly,box,tube});
  // Optional standing audience is illustrative, not a visibility guarantee.
  let seed=12; const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
- for(let i=0;i<25;i++)for(let j=0;j<18;j++){
-  const x=-18.7+i*1.55+(rnd()-.5)*.64,z=-10.15+j*1.18+(rnd()-.5)*.75;
+ const inside=(x,z,poly)=>poly.every((p,i)=>{const q=poly[(i+1)%poly.length];return (q[0]-p[0])*(z-p[2])-(q[2]-p[2])*(x-p[0])<=1e-4;});
+ const area=venue?.sectors[0].points.map(p=>mapWorld(p));
+ const rows=venue?15:25,cols=venue?26:18;
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+  const x=(venue?-16.9:-18.7)+i*(venue?1.27:1.55)+(rnd()-.5)*.64;
+  const z=(venue?-13.9:-10.15)+j*(venue?1.11:1.18)+(rnd()-.5)*.75;
+  if(area&&!inside(x,z,area))continue;
   if(rnd()<.16)continue;
   const h=1.48+rnd()*.42;
-  box(x-.17,0,z-.2,.34,h-.28,.4,['#222638','#45374f','#31364c','#322c45'][Math.floor(rnd()*4)],crowd);
-  sphere(x,h-.16,z,.13,['#bd8b83','#997478','#c8a4a8'][Math.floor(rnd()*3)],crowd);
+  actor(x,z,h,['#272b3f','#533e50','#343c56','#39314d'][Math.floor(rnd()*4)],['#b5887b','#8b6564','#c4a49c'][Math.floor(rnd()*3)]);
  }
  return {faces,crowd,points,base,room,roofRig};
 }
-const assets=buildScene();
-assets.faces.push(...ledTiles());
+const ready=venue=>{const assets=buildScene(venue);assets.faces.push(...ledTiles());return assets;};
+const assagoAssets=ready(null);let romeAssets;
 let led;
 export function loadLed(redraw){
  led=new Image();led.onload=redraw;led.src=new URL('./dream-theater-led-3x1.webp',import.meta.url).href;
@@ -87,7 +121,8 @@ function paintTriangle(ctx,screen,uv,img){
  ctx.setTransform(A,B,C,D,p[0]-A*a[0]-C*a[1],p[1]-B*a[0]-D*a[1]);ctx.drawImage(img,0,0);
  ctx.restore();
 }
-export function draw(canvas,cam,people){
+export function draw(canvas,cam,people,city){
+ const assets=city==='roma'?(romeAssets??=ready(rome)):assagoAssets;
  const ctx=canvas.getContext('2d',{alpha:false}), w=canvas.width, h=canvas.height;
  const f=V(Math.cos(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.sin(cam.yaw)*Math.cos(cam.pitch)),r=unit(cross(f,V(0,1,0))),up=cross(r,f), focal=w/(2*Math.tan(33*Math.PI/180));
  const toCam=p=>{const v=sub(p,cam.p);return [dot(v,r),dot(v,up),dot(v,f)]};
@@ -109,6 +144,11 @@ export function draw(canvas,cam,people){
  const backToFront=(a,b)=>b.z-a.z;
  function paint(q){
   ctx.fillStyle=q.c;
+  if(q.head){
+   const [x,y,r]=q.head, g=ctx.createRadialGradient(x-.32*r,y-.38*r,r*.06,x,y,r*1.03);
+   g.addColorStop(0,q.c);g.addColorStop(.52,q.c);g.addColorStop(1,'#362f40');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();return;
+  }
   if(q.seat){const [x,y,s]=q.seat;ctx.fillRect(x-s/2,y-s*.65,s,s*.8);return;}
   if(q.texture&&led?.complete&&led.naturalWidth){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],led);return;}
   ctx.beginPath();for(let i=0;i<q.s.length;i++){const [x,y]=q.s[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();
@@ -117,7 +157,16 @@ export function draw(canvas,cam,people){
  // Never sort a hall-length wall against a small seat using their average depth.
  assets.room.forEach(add);assets.base.forEach(add);queue.splice(0).forEach(paint);
  assets.roofRig.forEach(add);queue.splice(0).sort(backToFront).forEach(paint);
- assets.faces.forEach(add);if(people)assets.crowd.forEach(add);
+ assets.faces.forEach(add);
+ if(people)for(const part of assets.crowd){
+  if(Math.abs(cam.p[0]-part.origin[0])<.52&&Math.abs(cam.p[2]-part.origin[1])<.52)continue;
+  if(part.kind==='head'){
+   const v=toCam(part.center);if(v[2]<.34)continue;
+   const [x,y]=project(v),r=part.radius*focal/v[2];
+   if(x+r<0||x-r>w||y+r<0||y-r>h||r<.4)continue;
+   queue.push({z:v[2],c:part.c,head:[x,y,r]});
+  }else if(part.kind==='cap'?cam.p[1]>part.p[0][1]:dot(sub(cam.p,part.mid),part.norm)>0)add(part);
+ }
  for(const [p,c,sz] of assets.points){const a=toCam(p);if(a[2]<.9)continue;const [x,y]=project(a);if(x<0||x>w||y<0||y>h)continue;queue.push({z:a[2],c,seat:[x,y,Math.min(w*.017,sz*focal*.13/a[2])]});}
  queue.sort(backToFront).forEach(paint);
  const src=toCam(target);if(src[2]>0){const [x,y]=project(src), rad=Math.min(w*.32,focal*9/src[2]), g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'#aa8de92c');g.addColorStop(1,'#a28de900');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}

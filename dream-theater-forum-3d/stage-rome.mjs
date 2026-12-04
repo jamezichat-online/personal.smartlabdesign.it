@@ -52,8 +52,18 @@ export function buildRomeStage({poly,box,tube}){
    p=k;
   }
  };
- box(STAGE.x,0,STAGE.z,STAGE.depth,STAGE.y,STAGE.width,'#3b3d4d');
- box(-20.24,.17,-11.55,.069,1.09,23.1,'#222635');
+ // Tessellate this long front so the Canvas fallback doesn't depth-sort its full width as one shape.
+ const front=STAGE.x+STAGE.depth, y=STAGE.y, back=STAGE.x, strips=28, step=STAGE.width/strips;
+ for(let i=0;i<strips;i++){
+  const l=STAGE.z+i*step,r=l+step;
+  for(let j=0;j<4;j++){
+   const x=back+STAGE.depth*j/4,n=back+STAGE.depth*(j+1)/4;
+   poly([V(x,y,l),V(n,y,l),V(n,y,r),V(x,y,r)],'#3b3d4d');
+  }
+  poly([V(front,0,l),V(front,0,r),V(front,y,r),V(front,y,l)],'#2b2d3d');
+  poly([V(back,0,l),V(back,y,l),V(back,y,r),V(back,0,r)],'#202332');
+ }
+ for(const z of [STAGE.z,STAGE.z+STAGE.width])poly([V(back,0,z),V(front,0,z),V(front,y,z),V(back,y,z)],'#303243');
  for(const z of [-14.14,14.14])for(const x of [-25.1,-19.75])tower(x,z,13.21);
  for(const x of [-25.1,-22.68,-19.75])girder(V(x,12.99,-17.2),V(x,12.99,17.2),.73,.54);
  for(const z of [-14.14,-7.15,0,7.15,14.14])girder(V(-25.26,12.97,z),V(-19.48,12.97,z),.51,.49);
@@ -116,5 +126,5 @@ export function buildRomeStage({poly,box,tube}){
   tube(-20.96,1.38,z,.23,.04,'#aaa7bc');tube(-20.96,1.42,z,.023,1.49,'#b4b1bd');beam(V(-20.95,2.88,z),V(-21.45,3.07,z),.019);box(-21.56,3.025,z-.04,.22,.084,.085,'#969aac');
   box(-20.2,1.385,z+.37,.37,.28,.84,'#33364c');
  }
- for(let i=0;i<8;i++){const z=-10.64+i*3;box(-20.11,.03,z,.65,.56,1.03,'#252938');box(-19.45,.12,z+.075,.012,.39,.87,'#45495a');}
+ for(let i=0;i<8;i++){const z=-10.64+i*3;const x=front+.14;box(x,.015,z,.65,.56,1.03,'#252938');box(x+.651,.12,z+.075,.012,.39,.87,'#45495a');}
 }

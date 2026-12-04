@@ -1,14 +1,26 @@
-import {unavailable} from './unavailable.mjs?v=seating-1';
+import {unavailable as offAssago} from './unavailable.mjs?v=rome-1';
+import {rome} from './rome.mjs?v=rome-2';
 import {attachLights} from './stage-lights.mjs';
-import {sectors,shell,stage,position,eyePosition,target,label,angleFor,clamp,mix,easeTravel,color} from './map.mjs?v=seating-1';
-import {draw,loadLed} from './scene.mjs?v=arena-depth-1';
-import {sectorFare,priceBands} from './prices.mjs?v=color-fares-1';
+import {sectors as seatsAssago,shell as hullAssago,stage as stageAssago,position as positionAssago,eyePosition as eyeAssago,target,label,angleFor,clamp,mix,easeTravel,color as colorsAssago} from './map.mjs?v=seating-1';
+import {draw,loadLed} from './scene.mjs?v=rome-2';
+import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=color-fares-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
+const isRome=new URLSearchParams(location.search).get('tappa')==='roma';
+const venue=isRome?rome:{id:'assago',name:'Unipol Forum',city:'Assago',date:'13.11.2027',initial:'B29',
+ viewBox:'0 173 1050 776',sectors:seatsAssago,hull:hullAssago,stage:stageAssago,unavailable:offAssago,
+ position:positionAssago,eyePosition:eyeAssago,palette:colorsAssago,sectorFare:fareAssago,priceBands:bandsAssago,
+ stageLabel:[316,562],floorLabel:[538,536]};
+const {sectors,unavailable,hull,stage,position,eyePosition,palette:color,sectorFare,priceBands}=venue;
+$('eventdate').textContent=venue.city.toUpperCase()+' · '+venue.date+' · ORE 20:00';
+$('venuename').textContent=venue.name.toUpperCase();
+$(isRome?'nav-roma':'nav-assago').setAttribute('aria-current','page');
+document.title='Dream Theater · '+venue.city+' · Vista dal posto';
+map.setAttribute('viewBox',venue.viewBox);
 const sectorSelect=$('sector'),depth=$('depth'),across=$('across');
 const regions=new Map();let pin,current,saved=null,cam,job=0,people=false,drag,req=0;
 function svg(parent,n,attrs={},str){const e=document.createElementNS(ns,n);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(str)e.textContent=str;parent.append(e);return e;}
 const pts=p=>p.map(x=>x.join(',')).join(' ');
-svg(map,'polygon',{points:pts(shell),fill:'#132038',stroke:'#65738d','stroke-width':3});
+svg(map,'polygon',{points:pts(hull),fill:'#132038',stroke:'#65738d','stroke-width':3});
 const defs=svg(map,'defs');
 const seatPattern=svg(defs,'pattern',{id:'idleSeats',width:5,height:5,patternUnits:'userSpaceOnUse'});
 svg(seatPattern,'rect',{width:5,height:5,fill:color.off});
@@ -24,10 +36,13 @@ for(const {id,points,secondary} of unavailable){
  svg(g,'text',{x:centroid(0),y:centroid(1),'text-anchor':'middle','dominant-baseline':'central','font-size':dx<25?11:13},id);
 }
 svg(map,'polygon',{points:pts(stage),fill:'#151a2e',stroke:'#eaa892','stroke-width':3});
-svg(map,'text',{x:316,y:562,fill:'#ffe0cc','text-anchor':'middle','dominant-baseline':'central','font-size':24,'font-weight':800,transform:'rotate(-90 316 562)'},'PALCO');
+const [stageX,stageY]=venue.stageLabel;
+svg(map,'text',{x:stageX,y:stageY,fill:'#ffe0cc','text-anchor':'middle','dominant-baseline':'central','font-size':isRome?32:24,'font-weight':800,...(isRome?{}:{transform:'rotate(-90 316 562)'})},'PALCO');
 const topText={'text-anchor':'middle',fill:'#a9b5cd','font-family':'monospace','font-size':16,'letter-spacing':3};
-svg(map,'text',{x:515,y:198,...topText},'LATO OVEST · ASSAGO');
-svg(map,'text',{x:515,y:932,...topText},'LATO EST · AUTOSTRADA');
+if(!isRome){
+ svg(map,'text',{x:515,y:198,...topText},'LATO OVEST · ASSAGO');
+ svg(map,'text',{x:515,y:932,...topText},'LATO EST · AUTOSTRADA');
+}
 for(const s of sectors){
  const g=svg(map,'g',{class:'region '+(s.id==='P'?'floor':''),tabindex:0,role:'button','aria-label':label(s),'aria-pressed':false});
  const fare=sectorFare(s);
@@ -35,7 +50,7 @@ for(const s of sectors){
  svg(g,'polygon',{points:pts(s.points),fill:color[s.tone]});
  const [x,y]=position(s,.5,.5);
  if(s.id!=='P')svg(g,'text',{x,y,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:color[s.tone],'stroke-width':3},s.id);
- else svg(g,'text',{x,y:y-26,'text-anchor':'middle','dominant-baseline':'central'},'PARTERRE IN PIEDI');
+ else svg(g,'text',{x:venue.floorLabel[0],y:venue.floorLabel[1],'text-anchor':'middle','dominant-baseline':'central'},'PARTERRE IN PIEDI');
  regions.set(s.id,g);
  g.addEventListener('click',()=>select(s.id,.5,.5));
  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(s.id,.5,.5);}});
@@ -45,12 +60,12 @@ pin=svg(map,'circle',{r:9,fill:'#fff5e0',stroke:'#10172a','stroke-width':4,'poin
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const redrawLights=attachLights({canvas:$('stageLights'),viewport:ws,button:$('lights'),reduced,getCamera:()=>cam});
 function aim(p){const v=target.map((x,i)=>x-p[i]);return {yaw:Math.atan2(v[2],v[0]),pitch:Math.atan2(v[1],Math.hypot(v[0],v[2]))};}
-function render(){if(!req)req=requestAnimationFrame(()=>{req=0;if(cam){draw(ws,cam,people);redrawLights();}});}
+function render(){if(!req)req=requestAnimationFrame(()=>{req=0;if(cam){draw(ws,cam,people,venue.id);redrawLights();}});}
 function travel(p){const dst=aim(p), end={...dst,p};if(job)cancelAnimationFrame(job);if(!cam||reduced.matches){cam=end;render();return;}
  const from=cam,delta=Math.atan2(Math.sin(dst.yaw-from.yaw),Math.cos(dst.yaw-from.yaw)),start=performance.now();
  function step(now){const u=clamp((now-start)/820,0,1), t=easeTravel(u);
  cam={p:from.p.map((x,i)=>mix(x,p[i],t)),yaw:from.yaw+delta*t,pitch:mix(from.pitch,dst.pitch,t)};
- draw(ws,cam,people);job=u<1?requestAnimationFrame(step):0;
+ draw(ws,cam,people,venue.id);job=u<1?requestAnimationFrame(step):0;
  }job=requestAnimationFrame(step);}
 const caption=()=>{
  if(!saved)return '';
@@ -96,4 +111,4 @@ ws.onlostpointercapture=ws.onpointerup=ws.onpointercancel=()=>{drag=null;};
 ws.onkeydown=e=>{const step={ArrowLeft:[-.075,0],ArrowRight:[.075,0],ArrowUp:[0,.075],ArrowDown:[0,-.075]}[e.key];if(step){e.preventDefault();look(...step);}};
 new ResizeObserver(()=>{const box=ws.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.75);ws.width=Math.max(2,Math.round(box.width*d));ws.height=Math.max(2,Math.round(box.height*d));render();}).observe(ws);
 loadLed(render);
-select('B29',.5,.5);
+select(venue.initial,.5,.5);

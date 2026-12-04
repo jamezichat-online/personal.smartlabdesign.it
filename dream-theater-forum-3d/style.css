@@ -17,3 +17,9 @@ canvas.stage-lights[hidden]{display:none}
 @media(max-width:590px){.frame-label{left:10px;bottom:10px;max-width:calc(100% - 20px);padding:8px 9px;gap:9px}.frame-label .fare{padding-left:9px}.frame-label .seat-info strong{font-size:16px}.draghelp{display:none}}
 
 .closed-sector text{fill:#e2ebfb;font-family:ui-monospace,Menlo,monospace;font-weight:750;paint-order:stroke;stroke:#202b3d;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+
+.date-switch{display:flex;gap:8px;margin:0 0 15px}
+.date-switch a{display:flex;align-items:baseline;gap:8px;padding:8px 12px;color:var(--muted);background:#121c30;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.date-switch a b{font-size:13px;color:var(--paper)}.date-switch a span{font-size:11px}.date-switch a:hover,.date-switch a:focus-visible{border-color:var(--teal)}
+.date-switch a[aria-current=page]{border-color:#60ddd8b0;background:#183237}.date-switch a[aria-current=page] b{color:var(--teal)}
+@media(max-width:510px){.date-switch a{flex-direction:column;gap:3px;flex:1;padding:8px 9px}.date-switch a span{font-size:10px}.top .mono{letter-spacing:.04em}}

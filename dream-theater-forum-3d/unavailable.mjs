@@ -67,7 +67,7 @@ export const unavailable=blocks.map(([id,side,points,secondary=false])=>({id,gro
 const inward={ovest:[0,1],est:[0,-1],sud:[1,0],nord:[-1,0],
  'sud-ouest':[1,1],'sud-est':[1,-1],'nord-ouest':[-1,1],'nord-est':[-1,-1]};
 export function seatingRows(s){
- const dir=inward[s.side],axis=p=>p[0]*dir[0]+p[1]*dir[1],across=p=>p[0]*dir[1]-p[1]*dir[0];
+ const dir=s.inward??inward[s.side],axis=p=>p[0]*dir[0]+p[1]*dir[1],across=p=>p[0]*dir[1]-p[1]*dir[0];
  const coords=s.points.map(axis), edge=Math.max(...coords), span=edge-Math.min(...coords);
  const config={A:[2,1.25,5],B:[4.7,4,9],C:[9.3,4.6,11]}[s.group];
  const [base,rise,nominal]=config;
