@@ -1,7 +1,7 @@
 import {attachLights} from './stage-lights.mjs';
 import {sectors,shell,stage,muted,position,eyePosition,target,label,angleFor,clamp,mix,easeTravel,color} from './map.mjs';
 import {draw,loadLed} from './scene.mjs?v=stage-led-2';
-import {prices,displayPrice,priceGroups} from './prices.mjs';
+import {sectorFare,priceBands} from './prices.mjs?v=color-fares-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const sectorSelect=$('sector'),depth=$('depth'),across=$('across');
 const regions=new Map();let pin,current,saved=null,cam,job=0,people=false,drag,req=0;
@@ -16,8 +16,8 @@ svg(map,'text',{x:515,y:198,...topText},'LATO OVEST · ASSAGO');
 svg(map,'text',{x:515,y:932,...topText},'LATO EST · AUTOSTRADA');
 for(const s of sectors){
  const g=svg(map,'g',{class:'region '+(s.id==='P'?'floor':''),tabindex:0,role:'button','aria-label':label(s),'aria-pressed':false});
- const fare=displayPrice(s.id), sub=prices[s.id]?.videoLabel;
- svg(g,'title',{},label(s)+(fare?' · da '+fare+' nel video'+(sub?' ('+sub+')':''):' · prezzo non visibile nel video'));
+ const fare=sectorFare(s);
+ svg(g,'title',{},label(s)+(fare?' · da '+fare:' · prezzo non disponibile'));
  svg(g,'polygon',{points:pts(s.points),fill:color[s.tone]});
  const [x,y]=position(s,.5,.5);
  if(s.id!=='P')svg(g,'text',{x,y,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:color[s.tone],'stroke-width':3},s.id);
@@ -38,21 +38,31 @@ function travel(p){const dst=aim(p), end={...dst,p};if(job)cancelAnimationFrame(
  cam={p:from.p.map((x,i)=>mix(x,p[i],t)),yaw:from.yaw+delta*t,pitch:mix(from.pitch,dst.pitch,t)};
  draw(ws,cam,people);job=u<1?requestAnimationFrame(step):0;
  }job=requestAnimationFrame(step);}
-const caption=()=>saved?('Vista A · '+(saved.id==='P'?'parterre':'settore '+saved.id)+(displayPrice(saved.id)?' · da '+displayPrice(saved.id)+' nel video':'')):'';
-for(const [fare,ids] of priceGroups()){
- const dt=document.createElement('dt'),dd=document.createElement('dd');
- dt.textContent='Da '+fare;
- dd.textContent=ids.map(id=>id==='P'?'Parterre in piedi':prices[id].videoLabel??id).join(', ');
+const caption=()=>{
+ if(!saved)return '';
+ const s=sectors.find(x=>x.id===saved.id),fare=sectorFare(s);
+ return 'Vista A · '+label(s)+(fare?' · da '+fare:'');
+};
+function swatch(tone){
+ const i=document.createElement('i');i.style.backgroundColor=color[tone];i.setAttribute('aria-hidden','true');return i;
+}
+for(const {tone,name,fare,sectors:list} of priceBands()){
+ const item=document.createElement('li'),dt=document.createElement('dt'),dd=document.createElement('dd');
+ item.append(swatch(tone),'Da '+fare);item.setAttribute('aria-label',name+': da '+fare);
+ $('fareLegend').append(item);
+ dt.append(swatch(tone),name+' · Da '+fare);
+ dd.textContent=list.map(s=>s.id==='P'?label(s):s.id).join(', ');
  $('faretiers').append(dt,dd);
 }
+const neutral=document.createElement('li');neutral.append(swatch('off'),'Non selezionabili');$('fareLegend').append(neutral);
 function select(id,d,a){
  const s=sectors.find(x=>x.id===id);if(!s)return;current={id,d,a};sectorSelect.value=id;
  const floor=id==='P';[...depth.options].forEach((o,i)=>o.textContent=(floor?['Verso il palco','Metà parterre','Fondo parterre']:['Prime file','Metà settore','Ultime file'])[i]);depth.value=String(d);across.value=String(a);
  const [x,y]=position(s,d,a);pin.setAttribute('cx',x);pin.setAttribute('cy',y);
  for(const [k,el] of regions){el.classList.toggle('active',k===id);el.setAttribute('aria-pressed',String(k===id));}
- const fare=displayPrice(id);
- $('ticket').textContent=fare?'Da '+fare:'Non visibile';
- $('ticketsub').textContent=prices[id]?.videoLabel?'Sottosettore '+prices[id].videoLabel:fare?'Non aggiornato in tempo reale':'Nessun prezzo nella registrazione';
+ const fare=sectorFare(s);
+ $('ticket').textContent=fare??'Non disponibile';
+ $('positionCard').style.setProperty('--seat-tone',color[s.tone]??color.off);
  $('where').textContent=label(s);$('where2').textContent=depth.selectedOptions[0].textContent+' · '+across.selectedOptions[0].textContent;
  const p=eyePosition(s,d,a), angle=angleFor(p);
  $('angle').textContent=Math.round(angle)+'°';$('vtype').textContent=(angle<20?'Frontale':angle<45?'Di tre quarti':'Laterale')+(floor?' · In piedi':' · Seduto');

@@ -1,3 +1,4 @@
+import {sectors} from './map.mjs';
 // Minimum listed price visible in the user's Vivaticket recording, not live data.
 // The two split sectors use the precise sub-block shown in the hover label.
 export const prices=Object.freeze({
@@ -8,8 +9,13 @@ export const prices=Object.freeze({
 });
 const centsLabel=n=>'€ '+(n/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
 export const displayPrice=id=>Object.hasOwn(prices,id)?centsLabel(prices[id].cents):null;
-export function priceGroups(){
- const groups=new Map();
- for(const [id,p] of Object.entries(prices)){const ids=groups.get(p.cents)??[];ids.push(id);groups.set(p.cents,ids);}
- return [...groups].sort(([a],[b])=>a-b).map(([v,ids])=>[centsLabel(v),ids]);
+// Colours follow the seat plan. Cyan and orange remain distinct visual groups
+// even though they have the same starting price.
+const centsByTone=Object.freeze({floor:8250,green:9400,yellow:9975,aqua:11125,orange:11125,magenta:12850});
+const toneName={floor:'Viola',green:'Verde',yellow:'Giallo',aqua:'Turchese',orange:'Arancione',magenta:'Fucsia'};
+export const sectorFare=s=>s&&Object.hasOwn(centsByTone,s.tone)?centsLabel(centsByTone[s.tone]):null;
+export function priceBands(){
+ return Object.entries(centsByTone).map(([tone,cents])=>({
+  tone,name:toneName[tone],fare:centsLabel(cents),sectors:sectors.filter(s=>s.tone===tone)
+ }));
 }
