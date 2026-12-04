@@ -1,6 +1,7 @@
+import {unavailable} from './unavailable.mjs?v=seating-1';
 import {attachLights} from './stage-lights.mjs';
-import {sectors,shell,stage,muted,position,eyePosition,target,label,angleFor,clamp,mix,easeTravel,color} from './map.mjs';
-import {draw,loadLed} from './scene.mjs?v=stage-led-2';
+import {sectors,shell,stage,position,eyePosition,target,label,angleFor,clamp,mix,easeTravel,color} from './map.mjs?v=seating-1';
+import {draw,loadLed} from './scene.mjs?v=seating-1';
 import {sectorFare,priceBands} from './prices.mjs?v=color-fares-1';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const sectorSelect=$('sector'),depth=$('depth'),across=$('across');
@@ -8,7 +9,20 @@ const regions=new Map();let pin,current,saved=null,cam,job=0,people=false,drag,r
 function svg(parent,n,attrs={},str){const e=document.createElementNS(ns,n);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(str)e.textContent=str;parent.append(e);return e;}
 const pts=p=>p.map(x=>x.join(',')).join(' ');
 svg(map,'polygon',{points:pts(shell),fill:'#132038',stroke:'#65738d','stroke-width':3});
-for(const p of muted)svg(map,'polygon',{points:pts(p),fill:color.off,stroke:'#101a2d','stroke-width':3});
+const defs=svg(map,'defs');
+const seatPattern=svg(defs,'pattern',{id:'idleSeats',width:5,height:5,patternUnits:'userSpaceOnUse'});
+svg(seatPattern,'rect',{width:5,height:5,fill:color.off});
+svg(seatPattern,'rect',{x:1,y:1,width:2,height:2,rx:.5,fill:'#677692',opacity:.67});
+for(const {id,points,secondary} of unavailable){
+ const title='Settore '+id+(secondary?', porzione non selezionabile':' non selezionabile');
+ const g=svg(map,'g',{class:'closed-sector',role:'img','aria-label':title});
+ svg(g,'title',{},title);
+ svg(g,'polygon',{points:pts(points),fill:'url(#idleSeats)',stroke:'#0b1425','stroke-width':3});
+ if(secondary)continue;
+ const centroid=i=>points.reduce((sum,p)=>sum+p[i],0)/points.length;
+ const dx=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0]));
+ svg(g,'text',{x:centroid(0),y:centroid(1),'text-anchor':'middle','dominant-baseline':'central','font-size':dx<25?11:13},id);
+}
 svg(map,'polygon',{points:pts(stage),fill:'#151a2e',stroke:'#eaa892','stroke-width':3});
 svg(map,'text',{x:316,y:562,fill:'#ffe0cc','text-anchor':'middle','dominant-baseline':'central','font-size':24,'font-weight':800,transform:'rotate(-90 316 562)'},'PALCO');
 const topText={'text-anchor':'middle',fill:'#a9b5cd','font-family':'monospace','font-size':16,'letter-spacing':3};
@@ -54,7 +68,7 @@ for(const {tone,name,fare,sectors:list} of priceBands()){
  dd.textContent=list.map(s=>s.id==='P'?label(s):s.id).join(', ');
  $('faretiers').append(dt,dd);
 }
-const neutral=document.createElement('li');neutral.append(swatch('off'),'Non selezionabili');$('fareLegend').append(neutral);
+const neutral=document.createElement('li');neutral.append(swatch('off'),'Settori non selezionabili');$('fareLegend').append(neutral);
 function select(id,d,a){
  const s=sectors.find(x=>x.id===id);if(!s)return;current={id,d,a};sectorSelect.value=id;
  const floor=id==='P';[...depth.options].forEach((o,i)=>o.textContent=(floor?['Verso il palco','Metà parterre','Fondo parterre']:['Prime file','Metà settore','Ultime file'])[i]);depth.value=String(d);across.value=String(a);

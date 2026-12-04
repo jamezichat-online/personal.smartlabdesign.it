@@ -1,5 +1,6 @@
+import {unavailable,seatingRows} from './unavailable.mjs?v=seating-1';
 import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=stage-led-2';
-import {sectors,muted,position,world,deckHeight,color,mix,target} from './map.mjs';
+import {sectors,position,world,deckHeight,color,mix,target} from './map.mjs?v=seating-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function buildScene(){
  const faces=[], crowd=[], points=[], base=[];
@@ -24,7 +25,18 @@ export function buildScene(){
    for(let j=0;j<k;j++){const v=world(position(s,(i+.62)/n,(j+.5)/k),y+.32);points.push([v,i%3===0?color[s.tone]:'#64718e',2.4]);}
   }
  }
- for(const p of muted)prism(p.map(q=>{const [x,,z]=world(q);return [x,z];}),8.1,2.1,'#222d43');
+ for(const s of unavailable){
+  for(const [i,row] of seatingRows(s).entries()){
+   const {y,polygon,lip,seats,step}=row;
+   if(polygon.length<3)continue;
+   poly(polygon.map(p=>world(p,y)),i%2?'#37435a':'#303c52');
+   if(lip){
+    const lower=y-(i?step:.35);
+    poly([world(lip[0],lower),world(lip[1],lower),world(lip[1],y),world(lip[0],y)],'#222e43');
+   }
+   for(const p of seats)points.push([world(p,y+.29),'#68758e',2.05]);
+  }
+ }
  box(-51,0,-38,2,24,76,'#12182a');box(-50,0,-39,99,23,1.3,'#151c31');box(-50,0,37,99,23,1.4,'#161d32');box(50,0,-38,1.3,25,76,'#131c2c');
  for(let i=0;i<11;i++){const x=-46+9.2*i;box(x,20,-37,.24,.25,74,'#24324c');if(i%2===0){box(x+.5,20.15,-29,.5,.13,1.5,'#66749a');box(x+.5,20.15,27,.5,.13,1.5,'#66749a');}}
  buildRomeStage({poly,box,tube});

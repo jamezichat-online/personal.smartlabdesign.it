@@ -15,3 +15,5 @@ canvas.stage-lights[hidden]{display:none}
 .fare-legend i,.fare-list dt i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;vertical-align:1px}
 .legend>small{font:10px/1.25 system-ui,sans-serif}
 @media(max-width:590px){.frame-label{left:10px;bottom:10px;max-width:calc(100% - 20px);padding:8px 9px;gap:9px}.frame-label .fare{padding-left:9px}.frame-label .seat-info strong{font-size:16px}.draghelp{display:none}}
+
+.closed-sector text{fill:#e2ebfb;font-family:ui-monospace,Menlo,monospace;font-weight:750;paint-order:stroke;stroke:#202b3d;stroke-width:3px;stroke-linejoin:round;pointer-events:none}

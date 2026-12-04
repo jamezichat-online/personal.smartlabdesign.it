@@ -14,8 +14,6 @@ export const floor={id:'P',group:'P',side:'parterre',tone:'floor',points:rect(34
 export const stage=rect(289,450,54,223);
 export const shell=[[165,209],[873,208],[1022,358],[1014,762],[870,907],[176,901],[29,753],[24,358]];
 export const sectors=[floor,...list];
-export const muted=[...Array.from({length:9},(_,i)=>rect(183+i*77,222,55+(i%3)*7,i===4?19:34)),...Array.from({length:9},(_,i)=>rect(190+i*75,858,53+(i%3)*7,i===4?19:34)),...Array.from({length:4},(_,i)=>rect(44,385+i*93,33,i===3?55:76)),...Array.from({length:4},(_,i)=>rect(964,380+i*96,37,i===3?55:76)),
-[[43,355],[167,225],[155,305],[112,344]],[[870,224],[1000,356],[915,341],[882,299]],[[49,755],[115,767],[159,814],[179,883]],[[855,893],[876,818],[931,775],[992,757]],rect(255,298,58,52),rect(263,772,55,49),rect(808,456,22,57),rect(808,525,22,73),rect(806,617,23,56),rect(120,459,44,55),rect(121,533,43,69),rect(122,614,41,57),rect(199,524,29,69),rect(200,616,28,57)];
 export const label=s=>s.id==='P'?'Parterre in piedi':'Settore '+s.id;
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const mix=(a,b,t)=>a+(b-a)*t;
