@@ -111,8 +111,8 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const param=new URLSearchParams(location.search).get('lead');
   const lead=(param!==null&&param!==''&&Number.isFinite(Number(param))?Number(param):ios?2.5:0)/FPS;
-  function pin(t,duration){
-    t=Math.min(t+lead,duration);
+  function pin(t,duration,ahead=lead){
+    t=Math.min(t+ahead,duration);
     if(t<2.208){projection.style.opacity='0';return}
     const w=stage.clientWidth,h=stage.clientHeight;
     const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
@@ -122,7 +122,7 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
       projection.style.opacity=String(ease(clamp((t-2.208)/.23)));
     }
   }
-  function compose(source,t,ft,duration){
+  function compose(source,t,ft,duration,ahead){
     const {enter,opacity,landing}=orbitMix(t,duration);
     if(landing){stage.dataset.orbit='landing';portal.style.display='block';}
     const {sx,sy,x,y}=orbitRegistration(t,duration);
@@ -130,7 +130,7 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     source.style.opacity='1';
     source.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) scale('+sx+','+sy+')';
     copy.style.opacity=String(1-enter);
-    pin(ft,duration);
+    pin(ft,duration,ahead);
   }
   // The window may have been dragged on the live desktop: the clones follow.
   function mirror(){
@@ -191,18 +191,21 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   // The overlay follows the frame the browser really presented, not the one asked for:
   // WebKit can land a couple of frames away from currentTime after a seek.
   let shown={t:null,ft:null}, frameToken=0;
+  // The scrub pins to the presented frame already, so it takes no iOS lead; ?slead=N tunes it.
+  const sparam=new URLSearchParams(location.search).get('slead');
+  const slead=(sparam!==null&&sparam!==''&&Number.isFinite(Number(sparam))?Number(sparam):0)/FPS;
   function seek(){
     if(seeking||wanted===null)return;
     const t=wanted;wanted=null;
     const show=()=>{
       const d=source.duration;stage.dataset.orbit='playing';portal.style.display='none';
-      compose(source,t,shown.t===t?shown.ft:t,d);
+      compose(source,t,shown.t===t?shown.ft:t,d,slead);
       if(source.requestVideoFrameCallback){
         const token=++frameToken;
         source.requestVideoFrameCallback((_,meta)=>{
           if(token!==frameToken||stage.dataset.scrub===undefined)return;
           shown={t,ft:meta.mediaTime};
-          compose(source,t,meta.mediaTime,source.duration);
+          compose(source,t,meta.mediaTime,source.duration,slead);
         });
       }
     };
