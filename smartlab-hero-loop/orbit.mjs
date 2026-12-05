@@ -185,8 +185,9 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     if(seeking||wanted===null)return;
     const t=wanted;wanted=null;
     const show=()=>{const d=source.duration;stage.dataset.orbit='playing';portal.style.display='none';compose(source,t,t,d)};
-    // Aim at the middle of the frame so rounding never lands on its neighbour.
-    const at=t+.5/FPS;
+    // Aim just inside the frame: Chrome shows the frame that covers the time,
+    // WebKit the nearest one. At .15 of a frame both agree, at .5 WebKit lands one frame late.
+    const at=t+.15/FPS;
     if(Math.abs(source.currentTime-at)<.001){show();return}
     seeking=true;
     source.addEventListener('seeked',()=>{seeking=false;if(stage.dataset.scrub!==undefined){show();seek()}},{once:true});
