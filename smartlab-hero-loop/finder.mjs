@@ -27,16 +27,37 @@ export function makeFinder(dialog,{desk,screen,onToggle=()=>{}}){
   let opener=null;
   const embedded=()=>dialog.classList.contains('on-desk');
   const fits=()=>desk.dataset.view==='pov'&&deskFits(screen.getBoundingClientRect());
-  function shut(){if(dialog.open)dialog.close()}
-  close.addEventListener('click',shut);
-  dialog.addEventListener('click',e=>{if(e.target===dialog)shut()});
+  let exit=null;
+  function shut(smooth=false){
+    if(!dialog.open)return;
+    if(exit){
+      if(smooth)return;
+      const previous=exit;exit=null;previous.cancel();
+    }
+    if(!smooth||!embedded()||matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate){
+      dialog.close();return;
+    }
+    // Keep the dialog open (and laid out as a grid) for the entire fade.
+    // In Safari, starting a discrete display transition after close() can
+    // paint the window without its grid layout for a frame.
+    const animation=dialog.animate([{opacity:getComputedStyle(dialog).opacity},{opacity:0}],{
+      duration:160,easing:'ease-out',fill:'forwards'
+    });
+    exit=animation;
+    animation.finished.then(()=>{
+      if(exit!==animation)return;
+      exit=null;dialog.close();animation.cancel();
+    },()=>{});
+  }
+  close.addEventListener('click',()=>shut(true));
+  dialog.addEventListener('click',e=>{if(e.target===dialog)shut(true)});
   dialog.addEventListener('close',()=>{
     onToggle(false);
     const free=document.activeElement===document.body||dialog.contains(document.activeElement);
     if(embedded()&&free)opener?.focus({preventScroll:true});
   });
   // The window on the desktop is not modal: it handles Escape and outside presses.
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open&&embedded()){e.preventDefault();shut()}});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open&&embedded()){e.preventDefault();shut(true)}});
   addEventListener('pointerdown',e=>{if(dialog.open&&embedded()&&!dialog.contains(e.target))shut()},true);
   function open(key,from){
     const folder=FOLDERS[key];if(!folder||dialog.open)return;
