@@ -105,7 +105,10 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   orbitLayer.className='orbit-layer';orbitLayer.setAttribute('aria-hidden','true');
   stage.insertBefore(orbitLayer,copy);
   orbitLayer.append(video,projection);
+  // ?lead=N pins the desktop N frames ahead of the frame the browser reports (device calibration).
+  const lead=(Number(new URLSearchParams(location.search).get('lead'))||0)/FPS;
   function pin(t,duration){
+    t=Math.min(t+lead,duration);
     if(t<2.208){projection.style.opacity='0';return}
     const w=stage.clientWidth,h=stage.clientHeight;
     const quad=registeredPanel(t,duration).map((v,j)=>v*(j%2?h:w));
@@ -181,10 +184,24 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     })).catch(err=>{loading=null;orbitLayer.querySelector('.orbit-scrub')?.remove();throw err});
     return loading;
   }
+  // The overlay follows the frame the browser really presented, not the one asked for:
+  // WebKit can land a couple of frames away from currentTime after a seek.
+  let shown={t:null,ft:null}, frameToken=0;
   function seek(){
     if(seeking||wanted===null)return;
     const t=wanted;wanted=null;
-    const show=()=>{const d=source.duration;stage.dataset.orbit='playing';portal.style.display='none';compose(source,t,t,d)};
+    const show=()=>{
+      const d=source.duration;stage.dataset.orbit='playing';portal.style.display='none';
+      compose(source,t,shown.t===t?shown.ft:t,d);
+      if(source.requestVideoFrameCallback){
+        const token=++frameToken;
+        source.requestVideoFrameCallback((_,meta)=>{
+          if(token!==frameToken||stage.dataset.scrub===undefined)return;
+          shown={t,ft:meta.mediaTime};
+          compose(source,t,meta.mediaTime,source.duration);
+        });
+      }
+    };
     // Aim just inside the frame: Chrome shows the frame that covers the time,
     // WebKit the nearest one. At .15 of a frame both agree, at .5 WebKit lands one frame late.
     const at=t+.15/FPS;
@@ -198,7 +215,7 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
     begin(from){mirror();stage.dataset.scrub='';stage.dataset.orbit=from?'landing':'playing';portal.style.display=from?'block':'none'},
     draw(t){wanted=frameTime(t);seek()},
     busy:()=>seeking||wanted!==null,
-    end(){wanted=null;delete stage.dataset.scrub;clear()}
+    end(){wanted=null;frameToken++;shown={t:null,ft:null};delete stage.dataset.scrub;clear()}
   };
   return play;
 }

@@ -1,5 +1,5 @@
 import {clamp} from './geometry.mjs';
-import {ORBIT_IN,ORBIT_OUT} from './orbit.mjs?v=snap-1';
+import {ORBIT_IN,ORBIT_OUT} from './orbit.mjs?v=snap-3';
 
 export const ORBIT_END=4;            // last frame of the take, in seconds
 export const WHEEL_TRAVEL=1400;      // wheel pixels for the whole orbit

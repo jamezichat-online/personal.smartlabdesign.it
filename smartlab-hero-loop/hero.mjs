@@ -1,10 +1,10 @@
 import {OPENING_RATIO, SCREEN, clamp, ease, safariGeometry, cameraLens} from './geometry.mjs';
 import {desktopDrag,moveWindow,screenSpace,windowPosition} from './desktop.mjs';
-import {addOrbit} from './orbit.mjs?v=snap-1';
+import {addOrbit} from './orbit.mjs?v=snap-3';
 import {TOUCH_SLOP,touchStart,touchStep,touchActivates,safariTap,pointerOffset} from './touch.mjs?v=touch-double-tap-12';
 import {CLICK_MS,fingerPulse} from './finger.mjs';
 import {makeFinder,covers} from './finder.mjs?v=desk-6';
-import {wheelScrub,wheelPixels} from './scrub.mjs?v=snap-1';
+import {wheelScrub,wheelPixels} from './scrub.mjs?v=snap-3';
 import {makeHandMotion} from './hand-motion.mjs?v=finger-click-10';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), camera=$('camera'), rear=$('rear'), pov=$('pov'), portal=$('portal'), screen=$('screen'), rearImage=$('rearImage'), povImage=$('povImage');
