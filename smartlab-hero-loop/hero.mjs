@@ -325,5 +325,31 @@ addEventListener('wheel',e=>{
   if(wheelSwitch.hasAttribute('aria-busy'))return;
   scrub.wheel(wheelPixels(e,innerHeight),view);
 },{passive:false});
+// Touch has no wheel: with the switch on, a vertical swipe drives the same scrub
+// (swipe up = forward, like scrolling down). Taps and sideways drags stay as they were.
+const SWIPE_GAIN=2.2;
+let swipe=null, swipeStart=null;
+stage.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary)return;
+  swipe=null;
+  swipeStart=wheelOn&&!finder.isOpen&&!e.target.closest('.frame-nav button, .desk-nav button, .finder')?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+},true);
+stage.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='touch')return;
+  if(!swipe){
+    if(!swipeStart||swipeStart.id!==e.pointerId||!wheelOn||wheelSwitch.hasAttribute('aria-busy'))return;
+    const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;
+    if(Math.abs(dy)<TOUCH_SLOP*1.5||Math.abs(dy)<Math.abs(dx)*1.2)return;
+    // Claim the gesture: drop the tap/drag tracking so the orbit may begin.
+    swipe={id:e.pointerId,y:swipeStart.y};swipeStart=null;
+    if(touchTrack){touchTrack=null;delete stage.dataset.dragging;target(0)}
+  }
+  if(swipe.id!==e.pointerId)return;
+  const dy=e.clientY-swipe.y;swipe.y=e.clientY;
+  scrub.wheel(clamp(-dy*SWIPE_GAIN,-240,240),view);
+},true);
+const endSwipe=e=>{if(swipe?.id===e.pointerId)swipe=null;if(swipeStart?.id===e.pointerId)swipeStart=null};
+stage.addEventListener('pointerup',endSwipe,true);
+stage.addEventListener('pointercancel',endSwipe,true);
 addEventListener('resize',()=>{finder.refit();guardFolders();scrub.redraw()});
 for(const b of deskFolders)b.addEventListener('click',()=>finder.open(b.dataset.folder,b));

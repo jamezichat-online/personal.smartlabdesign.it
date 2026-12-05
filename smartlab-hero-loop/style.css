@@ -158,7 +158,6 @@ body{background:#090d11}
 button.wheel-switch:active i::after{width:calc(var(--w)*.6)}
 .stage[data-wheel] button.wheel-switch:active i::after{transform:translateX(calc(var(--w)*.32))}
 .stage[data-scrub]>.frame-nav:not(.frame-nav-copy){pointer-events:auto}
-@media (hover:none) and (pointer:coarse){.frame-nav .wheel-switch{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.frame-nav-copy .wheel-switch{visibility:hidden}.wheel-switch i,.wheel-switch i::after{transition:none}}
 
 /* Folders: invisible buttons registered on the drawn icons. */
