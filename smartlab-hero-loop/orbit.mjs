@@ -105,8 +105,12 @@ export function addOrbit({stage,video,screen,safari,portal,copy,geometry}){
   orbitLayer.className='orbit-layer';orbitLayer.setAttribute('aria-hidden','true');
   stage.insertBefore(orbitLayer,copy);
   orbitLayer.append(video,projection);
-  // ?lead=N pins the desktop N frames ahead of the frame the browser reports (device calibration).
-  const lead=(Number(new URLSearchParams(location.search).get('lead'))||0)/FPS;
+  // iOS/iPadOS composite <video> on a native layer that runs about two frames ahead of
+  // CSS, so the corner pin trails the picture. Measured on an iPad at 2.5 frames; the
+  // Mac needs none. ?lead=N overrides it (0 turns it off) for calibration.
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const param=new URLSearchParams(location.search).get('lead');
+  const lead=(param!==null&&param!==''&&Number.isFinite(Number(param))?Number(param):ios?2.5:0)/FPS;
   function pin(t,duration){
     t=Math.min(t+lead,duration);
     if(t<2.208){projection.style.opacity='0';return}
