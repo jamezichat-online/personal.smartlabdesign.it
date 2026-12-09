@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const {worlds,dateISO,dayNumber,landingFor}=window.OrbitSolar;
 const {activityIcon,planetEffects,planetLines}=window.OrbitToys;
-const toyURL=type=>'toys/'+type+'.svg'+(type==='blocks'?'?v=24':'');
+const toyURL=type=>'toys/'+type+'.svg'+(type==='blocks'?'?v=24':type==='backpack'?'?v=28':'');
 const {planetSource,shouldPuff}=window.OrbitFlight;
 const {routineFor}=window.OrbitRoutine;
 const {storyFor,createStoryLoader,createNarrator,isChristmas}=window.OrbitNarration;
