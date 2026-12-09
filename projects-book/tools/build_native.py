@@ -110,6 +110,8 @@ s = s.replace('Ideas Into Worlds — SmartLabDesign', 'Made This Way (Project Ed
 s = s.replace('Ideas Into Worlds, an interactive 3D book by SmartLabDesign', 'Made This Way, an interactive 3D book of SmartLabDesign projects')
 s = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="Made This Way: SmartLabDesign projects and how they were made, as an interactive 3D book.">', s)
 s = s.replace("fs=Math.min(fs*860/mw,330);", "fs=Math.min(fs*860/mw,210);").replace("x.strokeText('WAY.',92,690)", "x.strokeText('WAY.',92,700)")
+if ED != 'native':   # WAY. is set at the same size as WORLDS. on the other cover
+    s = s.replace("x.measureText('WAY.').width;fs=Math.min(fs*860/mw,210)", "x.measureText('WORLDS.').width;fs=Math.min(fs*860/mw,330)").replace("x.strokeText('WAY.',92,700)", "x.strokeText('WAY.',92,690)")
 s = s.replace("const copy=document.getElementById('copy');\ncopy.onclick", "const copy=document.getElementById('copy');\nif(copy)copy.onclick")
 s = s.replace('  <script src="/assets/consent.js" defer></script>\n', '')
 if ED != 'native':

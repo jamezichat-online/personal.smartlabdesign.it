@@ -1105,8 +1105,8 @@ function drawCover(){
   x.fillStyle=PK;x.fillText('MADE',104,416);x.fillStyle=C;x.fillText('MADE',90,400);
   x.font='400 96px "Archivo Black"';LS(x,'-5px');x.fillStyle=SU;x.fillText('THIS',94,500);
   // WORLDS. in the studio site's italic (Barlow Condensed Italic), sized to the cover width
-  {let fs=330;x.font=`italic 700 ${fs}px "Barlow Condensed"`;LS(x,'-2px');const mw=x.measureText('WAY.').width;fs=Math.min(fs*860/mw,210);
-   x.font=`italic 700 ${fs}px "Barlow Condensed"`;LS(x,'-2px');x.strokeStyle=C;x.lineWidth=5;x.lineJoin='round';x.strokeText('WAY.',92,700)}
+  {let fs=330;x.font=`italic 700 ${fs}px "Barlow Condensed"`;LS(x,'-2px');const mw=x.measureText('WORLDS.').width;fs=Math.min(fs*860/mw,330);
+   x.font=`italic 700 ${fs}px "Barlow Condensed"`;LS(x,'-2px');x.strokeStyle=C;x.lineWidth=5;x.lineJoin='round';x.strokeText('WAY.',92,690)}
   if(logoImg){const lh=160,lw=lh*logoImg.width/logoImg.height;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=24;x.shadowOffsetY=8;x.drawImage(logoImg,PW-lw-46,74,lw,lh);x.restore()}
   x.fillStyle=C;x.globalAlpha=.6;x.font='500 18px "DM Mono"';LS(x,'3px');x.fillText('PROJECT EDITION ✦ 2026',94,PH-70);x.globalAlpha=1;
   const g=x.createLinearGradient(0,0,90,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,PW,PH);
