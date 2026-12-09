@@ -1,0 +1,33 @@
+/* Reference: badge overlaps the edge of the large portrait, with a clear text column. */
+.mission-day .routine-card,.mission-day .routine-card.has-crew{
+ grid-template-columns:minmax(0,37fr) minmax(0,63fr);
+ gap:5px;padding:2px 9px 2px 5px;
+}
+.mission-day .routine-card[data-crew="2"]{grid-template-columns:minmax(0,43fr) minmax(0,57fr)}
+.routine-art{position:relative;align-self:stretch;min-height:0;min-width:0;container-type:size;isolation:isolate}
+.routine-art .activity-toy{
+ position:absolute;display:block;width:min(78%,89cqh);height:auto;max-height:100%;object-fit:contain;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;
+}
+.has-crew .routine-art .activity-toy{
+ left:auto;right:4%;top:6%;transform:rotate(8deg);width:min(54%,61cqh);max-height:68%;z-index:3;filter:drop-shadow(0 1px 3px #2017326b);
+}
+.routine-art .routine-people{
+ position:absolute;inset:0;z-index:2;display:flex;flex-direction:row;align-items:center;justify-content:center;transform:translateX(-11%);gap:0;pointer-events:none;
+}
+.mission-day .routine-art .routine-people .portrait{width:min(72cqw,87cqh);height:auto;aspect-ratio:1;flex:0 0 auto}
+.mission-day .routine-art .routine-people[data-count="2"] .portrait{width:min(46cqw,82cqh)}
+.mission-day .routine-art .routine-people[data-count="2"] .portrait+.portrait{margin-left:-7%}
+.mission-day .routine-art .routine-people[data-count="2"]{transform:translateX(-6%)}
+.routine-card[data-crew="2"] .routine-art .activity-toy{right:-2%;top:3%;width:min(52%,57cqh)}
+.mission-day .routine-copy{display:grid;align-content:space-evenly;justify-items:center;align-self:stretch;gap:4px;padding-block:4px;text-align:center}
+.mission-day .routine-copy h3{font-size:clamp(.8rem,3.8vw,1.08rem);line-height:1.04}
+.mission-day .routine-copy p{font-size:clamp(.9rem,4.35vw,1.24rem);line-height:1.09}
+.mission-day .routine-card[data-density=long] p{font-size:clamp(.74rem,3.4vw,1rem);line-height:1.06}
+@media(max-height:550px){.mission-day .routine-copy{gap:2px;padding-block:2px}.mission-day .routine-copy h3{font-size:.77rem}.mission-day .routine-copy p{font-size:.88rem}.mission-day .routine-card[data-density=long] p{font-size:.71rem}}
+/* The Sun pixels end at the photosphere. The glow is a separate, feathered light. */
+.calendar-tile:nth-child(7)::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ width:clamp(124px,15vw,167px);aspect-ratio:1;right:-12px;top:50%;transform:translateY(-46%);
+ background:radial-gradient(circle,#ffb5594a 0%,#ffb35543 29%,#ff9b2e2c 39%,#ff9f3c15 51%,#ffad5005 62%,transparent 72%);
+}
+@media(max-width:670px){.calendar-tile:nth-child(7)::after{width:clamp(108px,32vw,145px)}}

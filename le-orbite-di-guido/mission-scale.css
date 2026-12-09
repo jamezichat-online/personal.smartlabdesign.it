@@ -1,0 +1,13 @@
+/* First the big globe, then the day and its activities. Both renderers share the same box. */
+.mission-day{--orb-size:clamp(225px,72vw,330px);--scene-size:clamp(244px,78vw,351px);overscroll-behavior:contain}
+.mission-day .land-scene{height:var(--scene-size);mask-image:linear-gradient(to bottom,#000 90%,transparent)}
+.mission-day #landPlanet,.mission-day #landGpu{width:var(--orb-size);height:var(--orb-size);top:45%;left:50%}
+.mission-day.landed #landPlanet,.mission-day.landed #landGpu{transform:translate(-50%,7%) scale(1.71)}
+.mission-day.landing #landPlanet,.mission-day.landing #landGpu{animation:wide-approach 1.28s cubic-bezier(.36,.02,.22,1) both,little-float 5.3s ease-in-out infinite both}
+@keyframes wide-approach{0%{transform:translate(-50%,-55%) scale(.66)}24%{transform:translate(-50%,-48%) scale(.94)}100%{transform:translate(-50%,7%) scale(1.71)}}
+.mission-day .dialog-close{position:sticky;top:7px;right:auto;height:0;width:44px;margin:0 10px 0 auto;z-index:7}
+.mission-day .land-info{position:relative;padding:0 16px 21px}
+.mission-day .land-rocket{top:48%}
+.mission-day .land-dust{top:calc(48% + 24px)}
+.mission-day .land-controls{position:static;background:none}
+@media(max-height:520px){.mission-day{--scene-size:clamp(201px,56dvh,267px);--orb-size:clamp(192px,51dvh,240px)}}

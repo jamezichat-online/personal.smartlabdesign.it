@@ -1,0 +1,66 @@
+body{background:radial-gradient(ellipse at 70% 22%,#392749 0,transparent 58%),radial-gradient(ellipse at 9% 80%,#18334a 0,transparent 48%),#111524;min-height:100dvh}
+.shell{max-width:980px}
+.brand{border-color:#f8e6bf23}
+.calendar-head{padding:22px 0 15px}
+.calendar-head h1{font-size:clamp(2rem,8vw,4.4rem);line-height:.98;font-weight:930;letter-spacing:-.06em;margin:4px 0 0;color:#ffefcc;text-shadow:0 3px #442c45}
+.calendar-head .position{letter-spacing:.025em;text-transform:capitalize;color:#e3c9f9}
+.calendar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.calendar-tile{overflow:hidden;isolation:isolate;position:relative;text-align:left;min-width:0;min-height:138px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:space-between;padding:9px 11px 8px;border:1px solid color-mix(in srgb,var(--world) 33%,#463957);border-radius:20px;background:radial-gradient(ellipse at 76% 57%,color-mix(in srgb,var(--world) 24%,transparent),transparent 63%),linear-gradient(152deg,#302740,#192033 82%);box-shadow:0 3px 0 #111320}
+.calendar-tile[aria-current=date]{border:2px solid #ffdb8d;padding:8px 10px 7px;background:radial-gradient(ellipse at 75% 62%,#8d6b5599,transparent 74%),linear-gradient(150deg,#594047,#262239);box-shadow:0 3px 0 #a4653c,0 0 18px #ffbd6943}
+.calendar-tile:focus-visible{outline-offset:1px}
+.tile-top{display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative;z-index:2}
+.tile-day{font-size:.875rem;letter-spacing:-.015em;font-weight:780;color:#fff4ea}
+.calendar-tile time{display:grid;place-items:center;min-width:29px;height:29px;border-radius:10px;background:#06061549;font-size:1.04rem;line-height:1;font-weight:900;color:#fff1cf}
+.calendar-tile[aria-current=date] time{background:#ffdf91;color:#372432}
+.calendar-tile img{position:absolute;width:clamp(98px,12vw,135px);height:auto;right:4px;top:50%;transform:translateY(-46%);filter:drop-shadow(0 5px 10px #10101b7d);pointer-events:none}
+.tile-world{font-size:clamp(1.05rem,3.8vw,1.5rem);line-height:1;letter-spacing:-.03em;font-weight:900;color:var(--world);text-shadow:0 2px 6px #141021;z-index:2;grid-row:3}
+.tile-today{display:none}
+.calendar-tile[aria-current=date] .tile-today{display:block;position:absolute;top:49px;left:11px;padding:2px 5px;border-radius:5px;font-weight:870;font-size:.73rem;color:#ffe4a8;background:#2d203abf}
+.calendar .weekend-strip{margin:14px 0 4px}
+.mission-day{position:relative;isolation:isolate;overflow-x:hidden;padding:0;width:min(440px,calc(100% - 22px));border-color:#e0c3f56a;background:#1a2032}
+.mission-day::backdrop{background:#070910df}
+.mission-day .dialog-close{z-index:5}
+.mission-day .dialog-close button{border-radius:100%;background:#090c1bd6;border:1px solid #e8cccc52}
+.land-scene{position:relative;isolation:isolate;height:172px;overflow:hidden;background:radial-gradient(ellipse at 47% 68%,color-mix(in srgb,var(--world) 32%,#232747),#1a2032 71%);mask-image:linear-gradient(to bottom,#000 89%,transparent)}
+.land-back{position:absolute;inset:0;background:radial-gradient(circle at 9% 20%,#fff5cd 0 1px,transparent 1.8px),radial-gradient(circle at 68% 21%,#fff4d9 0 1.5px,transparent 2.4px),radial-gradient(circle at 25% 63%,#f0d7ff 0 1px,transparent 2px),radial-gradient(circle at 92% 70%,#ffe4b9 0 1px,transparent 2px),radial-gradient(circle at 12% 83%,#fff 0 1px,transparent 2px),radial-gradient(circle at 48% 9%,#fff6dc 0 1px,transparent 1.6px),radial-gradient(circle at 82% 55%,#fff 0 1px,transparent 2px);opacity:.69}
+.land-scene img{position:absolute;width:161px;height:auto;left:50%;top:49%;transform:translate(-50%,-50%);transform-origin:center;pointer-events:none}
+.landed .land-scene img{transform:translate(-50%,9%) scale(2.42)}
+.land-rocket{position:absolute;top:48%;left:50%;width:32px;transform:translate(-50%,-50%);display:none;filter:drop-shadow(0 4px 7px #0509209e)}
+.land-rocket svg{display:block;width:100%}
+.landed .land-rocket{display:block}
+.landed:not(.landing) .flame{opacity:0}
+.landing .land-scene img{animation:approach 1.28s cubic-bezier(.36,.02,.22,1) both}
+.landing .land-rocket{animation:drop-in 1.41s cubic-bezier(.43,.11,.14,1) both}
+.landing .land-rocket .flame{animation:flame-down 1.4s linear both}
+.landing .land-back{animation:stars-away 1.15s ease-in both}
+@keyframes approach{0%{transform:translate(-50%,-55%) scale(.66)}24%{transform:translate(-50%,-48%) scale(.94)}100%{transform:translate(-50%,9%) scale(2.42)}}
+@keyframes drop-in{0%{transform:translate(-152px,-92px) rotate(44deg) scale(.7)}52%{transform:translate(-34px,-87px) rotate(4deg) scale(1.09)}87%{transform:translate(-50%,-43%) scale(1)}100%{transform:translate(-50%,-50%)}}
+@keyframes stars-away{to{transform:scale(1.34);opacity:.36}}
+@keyframes flame-down{0%,72%{opacity:1}to{opacity:0}}
+.land-info{padding:0 18px 22px;text-align:center}
+.land-info .position{font-size:.85rem;color:var(--world);letter-spacing:.075em}
+.land-info h2{padding:0;font-size:clamp(2.45rem,9vw,3.65rem);text-shadow:0 3px #503a52;color:#fff5da;margin:5px 0 13px}
+.land-activities{display:grid;gap:7px;animation:mission-reveal .38s cubic-bezier(.21,.6,.35,1) both}
+@keyframes mission-reveal{from{transform:translateY(7px);opacity:0}to{transform:none;opacity:1}}
+.land-activity{display:flex;min-height:52px;align-items:center;gap:9px;text-align:left;background:#e5c4ff15;border:1px solid #ddbdff41;border-radius:17px;padding:7px 8px}
+.land-activity:has(.land-person){display:grid;justify-items:center;text-align:center;padding:11px 7px;background:#9bd8f615;border-color:#a6f1f152}
+.land-activity p{font-size:1.15rem;line-height:1.16;font-weight:850;margin:0;color:#f8eaff;overflow-wrap:anywhere;min-width:0}
+.land-symbol{display:grid;place-items:center;min-width:36px;height:36px;border-radius:50%;background:#cbbaff29;color:#f3e5ff;font-size:1.25rem}
+.land-people{display:flex;justify-content:center;gap:11px;flex-wrap:wrap}
+.land-people.land-symbol{display:grid}
+.land-person{display:grid;justify-items:center;gap:4px;font-weight:820;color:#d9f9ed}
+.land-person .portrait{width:clamp(58px,19vw,78px);height:auto;aspect-ratio:1}
+.land-person small{font-size:.86rem}
+.land-controls{margin-top:11px}
+@media(max-width:670px){
+ .calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .calendar-tile{min-height:clamp(92px,27.8vw,133px)}
+ .calendar-tile img{width:clamp(83px,26vw,115px)}
+ .calendar-head{padding:13px 0 12px}
+ .tile-day{font-size:.83rem}
+ .calendar-tile .tile-world{font-size:1.14rem}
+ .calendar .weekend-strip{margin-top:10px}
+ .tile-today{z-index:2}
+}
+@media(max-width:350px){.calendar-tile{border-radius:16px;padding-inline:8px}.calendar-tile[aria-current=date]{padding-inline:7px}.calendar-tile[aria-current=date] .tile-today{left:7px;top:40px}.calendar-tile img{right:1px}}
+@media(max-height:640px){.land-scene{height:137px}}

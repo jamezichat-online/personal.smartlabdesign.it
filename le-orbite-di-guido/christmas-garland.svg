@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="202" viewBox="0 0 420 202">
+ <defs>
+  <radialGradient id="light"><stop stop-color="#fff5a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffc262" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ruby" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f89786"/><stop offset="1" stop-color="#b83d5d"/></linearGradient>
+  <linearGradient id="mint" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a1e2b9"/><stop offset="1" stop-color="#3c8877"/></linearGradient>
+  <g id="spark" fill="#ffe5a0"><path d="M0-10 2-2 9 0 2 2 0 10-2 2-9 0-2-2Z"/></g>
+  <g id="glow"><circle r="13" fill="url(#light)"/><circle r="3" fill="#ffefab"/><circle cx="-1" cy="-1" r="1" fill="#fffdf3"/></g>
+  <g id="sprig" fill="none" stroke="#8bd5ac" stroke-width="2.1" stroke-linecap="round"><path d="M0 0Q15 6 36 2M8 3 3-6m8 10-4 8m10-7-5-11m9 10-5 9m11-10-4-10m8 8-3 9"/></g>
+ </defs>
+ <path d="M-15 10Q66 49 137 20Q207-3 273 18Q344 49 430 9" stroke="#5b966e" fill="none" stroke-width="3"/>
+ <path d="M-15 9Q66 42 137 17Q207-7 273 15Q344 42 430 8" stroke="#c7e4a0" opacity=".8" fill="none" stroke-width="1.1"/>
+ <use href="#sprig" transform="translate(9 17)rotate(18)"/><use href="#sprig" transform="translate(70 30)rotate(-5)"/><use href="#sprig" transform="translate(323 30)rotate(7)"/><use href="#sprig" transform="translate(375 27)rotate(-17)"/>
+ <use href="#glow" x="31" y="24"/><use href="#glow" x="78" y="34"/><use href="#glow" x="124" y="25"/><use href="#glow" x="171" y="13"/><use href="#glow" x="215" y="10"/><use href="#glow" x="259" y="17"/><use href="#glow" x="302" y="28"/><use href="#glow" x="347" y="34"/><use href="#glow" x="392" y="27"/>
+ <path d="M56 32v15m309-14v19" stroke="#ffe0a2" stroke-width="1"/>
+ <circle cx="56" cy="51" r="7" fill="url(#ruby)"/><circle cx="365" cy="57" r="7" fill="url(#mint)"/>
+ <path d="M52 50q1-3 4-3m305 9q1-3 4-3" stroke="#fff4dd" fill="none" stroke-width="1.3" stroke-linecap="round"/>
+ <use href="#spark" transform="translate(37 83)scale(.74)"/><use href="#spark" transform="translate(387 84)scale(.52)"/><use href="#spark" transform="translate(73 91)scale(.32)"/><use href="#spark" transform="translate(346 116)scale(.52)"/>
+</svg>

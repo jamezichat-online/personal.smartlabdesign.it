@@ -1,0 +1,25 @@
+.calendar-tile .tile-planet{animation:little-float 4.8s ease-in-out infinite both}
+.calendar-tile:nth-child(2n) .tile-planet{animation-duration:5.7s;animation-delay:-1.6s}
+.calendar-tile:nth-child(3n) .tile-planet{animation-duration:6.4s;animation-delay:-3.2s}
+.calendar-tile:nth-child(5) .tile-planet{animation-delay:-2.7s}
+.land-scene #landPlanet{animation:little-float 5.3s ease-in-out infinite both}
+.landing .land-scene #landPlanet{animation:approach 1.28s cubic-bezier(.36,.02,.22,1) both,little-float 5.3s ease-in-out infinite both}
+@keyframes little-float{0%,100%{translate:0 2px}50%{translate:0 -4px}}
+.land-rocket{width:53px;top:43%;z-index:4;filter:drop-shadow(0 3px 4px #0e102574)}
+.land-rocket img{display:block;width:100%;height:auto;position:relative;left:0;top:auto;transform:none;pointer-events:none}
+.landed .land-scene .land-rocket img{transform:none}
+.land-rocket .flame{position:absolute;left:43%;top:86%;width:14%;height:34%;border-radius:40% 40% 70% 70%;background:radial-gradient(ellipse at 50% 20%,#fff5b4 0 20%,#f9b37c 36%,#f7776f 61%,transparent 73%);filter:drop-shadow(0 1px 5px #ff967a);opacity:0}
+.landing .land-rocket{animation:drop-in 1.41s cubic-bezier(.43,.11,.14,1) both}
+.landing .land-rocket .flame{animation:flight-flame 1.4s linear both}
+@keyframes flight-flame{0%,70%{opacity:1;transform:scaleY(1.05)}22%,48%{opacity:.9;transform:scaleY(.9)}85%,100%{opacity:0;transform:scaleY(.25)}}
+.land-dust{position:absolute;left:50%;top:calc(43% + 24px);z-index:3;pointer-events:none;color:var(--world)}
+.land-dust i{position:absolute;display:block;width:21px;height:15px;opacity:0;background:radial-gradient(ellipse at 36% 30%,#fff0ce 0%,color-mix(in srgb,var(--world) 72%,#ccb5c1) 62%,#8d6a8390 100%);box-shadow:4px 3px 0 -2px color-mix(in srgb,var(--world) 75%,#cda3a0),-5px 1px 0 -3px #fff0cb;border-radius:49% 53% 44% 56%;will-change:transform,opacity}
+.land-dust i:nth-child(1){--x:-48px;--y:-6px;--wh:-18deg}
+.land-dust i:nth-child(2){--x:30px;--y:-13px;--wh:19deg;--delay:.02s}
+.land-dust i:nth-child(3){--x:-30px;--y:-20px;--wh:-11deg;--delay:.06s;width:15px;height:12px}
+.land-dust i:nth-child(4){--x:47px;--y:-4px;--wh:13deg;--delay:.09s;width:19px;height:12px}
+.land-dust i:nth-child(5){--x:-12px;--y:-26px;--wh:-6deg;--delay:.04s;width:16px;height:12px}
+.land-dust i:nth-child(6){--x:16px;--y:-27px;--wh:9deg;--delay:.085s;width:14px;height:10px}
+.touchdown .land-dust i{animation:dust-poof .61s cubic-bezier(.18,.65,.31,1) calc(1.19s + var(--delay,0s)) both}
+@keyframes dust-poof{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}24%{opacity:.95}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.5) rotate(var(--wh))}}
+@media(prefers-reduced-motion:reduce){.land-dust{display:none}.calendar-tile .tile-planet,.land-scene #landPlanet{animation:none}}

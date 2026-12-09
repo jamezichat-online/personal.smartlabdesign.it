@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+ <radialGradient id="planet" cx="30%" cy="25%" r="85%"><stop stop-color="#f8c5ff"/><stop offset="1" stop-color="#9772cf"/></radialGradient>
+ <radialGradient id="ball" cx="32%" cy="26%" r="80%"><stop stop-color="#fffcef"/><stop offset="1" stop-color="#b9ddf6"/></radialGradient>
+ <linearGradient id="car" x2=".85" y2="1"><stop stop-color="#a8f3d9"/><stop offset="1" stop-color="#54bfba"/></linearGradient>
+</defs>
+<ellipse cx="46" cy="85" rx="39" ry="5" fill="#14102b" opacity=".27"/>
+<g aria-hidden="true" transform="rotate(-16 32 28)">
+ <ellipse cx="32" cy="30" rx="27" ry="10" fill="none" stroke="#ad7460" stroke-width="5.5"/>
+ <circle cx="32" cy="27" r="18" fill="url(#planet)"/>
+ <path d="M23 18q3-4 9-4" fill="none" stroke="#ffe8ff" stroke-width="2.8" stroke-linecap="round"/>
+ <path d="M6 30c2 10 51 10 52 0" fill="none" stroke="#d68c61" stroke-width="6" stroke-linecap="round"/>
+ <path d="M6 28c2 10 51 10 52 0" fill="none" stroke="#ffdf94" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g aria-hidden="true" transform="rotate(12 72 42)">
+ <circle cx="74" cy="44" r="17" fill="#6693bc"/>
+ <circle cx="72" cy="41" r="17" fill="url(#ball)"/>
+ <path d="M73 40Q72 31 64 27M73 40q9 2 15-3M73 40q-3 9-12 13m-5-13q7 2 15-4m10-8q-5 5-5 13m-6 7q6 1 11 7" fill="none" stroke="#688db8" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<g aria-hidden="true" transform="rotate(-6 44 69)">
+ <path d="M16 66l8-5 7-11q2-4 7-4h13q5 0 8 4l8 10 10 3q5 2 5 7v7q0 5-6 5H17q-7 0-7-6v-4q0-4 6-6z" fill="#369691"/>
+ <path d="M16 64l9-4 6-12q2-4 7-4h13q6 0 9 5l8 10 10 3q5 2 5 7v5q0 4-5 4H16q-6 0-6-5v-3q0-4 6-6z" fill="url(#car)"/>
+ <path d="m31 59 5-9q1-2 4-2h10q4 0 6 3l6 8z" fill="#315778"/>
+ <path d="M45 49v10" stroke="#a8edda" stroke-width="3"/><path d="M75 66h5" stroke="#fff1bc" stroke-width="3.5" stroke-linecap="round"/>
+ <g fill="#29294b"><circle cx="26" cy="77" r="8"/><circle cx="66" cy="77" r="8"/></g>
+ <g fill="#9bdcd5"><circle cx="26" cy="77" r="3.5"/><circle cx="66" cy="77" r="3.5"/></g>
+</g>
+</svg>

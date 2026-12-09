@@ -1,0 +1,25 @@
+.routine-card{--phase:#ffe1a3;display:grid;grid-template-columns:1fr;align-items:center;gap:8px;min-width:0;color:#fff4e5;background:linear-gradient(115deg,#ffd99e25,#eab8850a);border:1px solid #ffd99c4a;border-radius:22px 15px 26px 19px;padding:8px 11px;text-align:center}
+.routine-card[data-phase=afternoon]{--phase:#bdeed7;background:linear-gradient(115deg,#acebe528,#96bfe00f);border-color:#b9f1ea4d;border-radius:16px 27px 19px 25px}
+.routine-card[data-phase=night]{--phase:#e9cafb;background:linear-gradient(115deg,#c59af02b,#a4a2ed0d);border-color:#e4b7f54d;border-radius:24px 18px 26px 16px}
+.routine-card.has-crew{grid-template-columns:minmax(76px,.72fr) minmax(0,1.35fr);min-height:110px}
+.routine-people{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 0}
+.routine-people .portrait{width:clamp(67px,22vw,96px);height:auto;aspect-ratio:1}
+.routine-people[data-count="2"] .portrait{width:clamp(60px,19vw,84px)}
+.routine-copy{display:grid;justify-items:center;align-content:center;min-width:0;padding:2px 0}
+.routine-copy h3{margin:0;color:var(--phase);font-size:.92rem;font-weight:900;letter-spacing:.025em}
+.routine-copy .activity-toy{width:49px;height:auto;display:block;margin:0 auto}
+.routine-copy p{margin:0;font-size:clamp(1rem,4.35vw,1.2rem);line-height:1.13;color:#fff5ee;font-weight:880;text-wrap:pretty;overflow-wrap:anywhere}
+.mission-day .land-controls{position:sticky;bottom:-16px;z-index:5;padding:5px 0;background:#1f2338;border-radius:17px}
+@media(min-width:420px){.routine-people[data-count="2"]{flex-direction:row}.routine-people[data-count="2"] .portrait{width:clamp(48px,12vw,60px)}}
+.calendar-grid{position:relative}
+.orbit-gpu{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:block}
+.gpu-world-grid .tile-planet{visibility:hidden;animation:none}
+.gpu-world-land #landPlanet{visibility:hidden}
+#landGpu{position:absolute;display:none;width:161px;height:161px;left:50%;top:49%;z-index:1;transform:translate(-50%,-50%);animation:little-float 5.3s ease-in-out infinite both}
+.gpu-world-land #landGpu{display:block}
+.landed #landGpu{transform:translate(-50%,9%) scale(2.42)}
+.landing #landGpu{animation:approach 1.28s cubic-bezier(.36,.02,.22,1) both,little-float 5.3s ease-in-out infinite both}
+.tools #effectsToggle{min-width:44px;padding-inline:0;color:#ffdd9b}
+.tools #effectsToggle[aria-pressed=false]{color:#aeabc8}
+@media(max-width:380px){.brand .wordmark{font-size:.82rem}.brand .wordmark svg{width:24px}.brand{gap:4px}.tools{gap:0}.tools button{padding-inline:4px}}
+body:has(dialog[open]) .calendar-tile .tile-planet{animation-play-state:paused}

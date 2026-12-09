@@ -1,0 +1,20 @@
+.crew-entry{display:flex;align-items:center;text-align:left;width:100%;margin:0 0 11px;padding:5px 13px 5px 9px;min-height:54px;gap:12px;border:1px solid #d6befb6e;border-radius:20px 29px 20px 27px;background:linear-gradient(112deg,#534371,#282942);color:#f9e9ff;box-shadow:0 3px #20182e}
+.crew-entry strong{font-size:clamp(1rem,4.6vw,1.24rem);font-weight:860;letter-spacing:-.02em}
+.crew-entry-faces{display:flex;padding-right:2px}
+.crew-entry-faces>.portrait{width:37px;height:37px}
+.crew-entry-faces>.portrait+.portrait{margin-left:-8px}
+.crew-entry-star{font-size:1.38rem;margin-left:auto;color:#ffdd9b;transform:rotate(11deg)}
+.crew-gallery{--crew-accent:#ffcf91;padding:20px 14px 14px;max-width:430px;overflow-x:hidden;text-align:center;border-radius:28px 22px 33px 21px;border-color:#e9d8fa7a;background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--crew-accent) 24%,#302548) 0%,transparent 68%),#202237}
+.crew-gallery[data-role=mom]{--crew-accent:#a2eed7}
+.crew-gallery[data-role=grandma]{--crew-accent:#f6ace2}
+.crew-gallery .dialog-close button{border-radius:50%;background:#151226;border:1px solid #ffffff36}
+.crew-gallery h2{color:#fff0d6;line-height:1.04;font-size:clamp(1.55rem,7.2vw,2.77rem);padding:0 38px;margin:6px 0 13px}
+.crew-view{position:relative;margin:0 auto 13px;isolation:isolate}
+.crew-view::before,.crew-view::after{content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid #ffe7c93c;border-radius:50%;width:92%;height:51%;left:4%;top:20%;transform:rotate(-18deg)}
+.crew-view::after{transform:rotate(21deg);opacity:.43}
+#crewPortrait{margin:0 auto;width:min(66vw,258px,38dvh);height:auto;aspect-ratio:1;box-shadow:0 0 0 1px var(--crew-accent),0 0 28px color-mix(in srgb,var(--crew-accent) 38%,transparent)}
+#crewName{font-weight:900;font-size:1.65rem;line-height:1.12;letter-spacing:-.035em;color:var(--crew-accent);margin:7px 0 0}
+.crew-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.crew-choice{display:grid;justify-items:center;gap:4px;padding:5px 4px;line-height:1.14;border:1px solid #e8cfff3d;border-radius:16px 21px 16px 21px;background:#d7c2ef1c;color:#fff4ea;font-size:.94rem;font-weight:850}
+.crew-choice[aria-pressed=true]{border-color:var(--crew-accent);background:color-mix(in srgb,var(--crew-accent) 24%,#292438)}
+.crew-choice .portrait{width:clamp(34px,12vw,50px);height:auto;aspect-ratio:1}

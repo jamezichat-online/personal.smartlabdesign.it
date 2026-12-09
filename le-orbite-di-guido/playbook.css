@@ -1,0 +1,109 @@
+:root{--cake:#fff0c7;--mint:#b6f2d2}
+body{background:radial-gradient(circle at 79% 12%,#fff0d4 0 1px,transparent 1.7px),radial-gradient(circle at 63% 8%,#fddcb4 0 1px,transparent 2.3px),radial-gradient(circle at 17% 35%,#fff9d6 0 1px,transparent 2px),radial-gradient(ellipse at 75% 19%,#472d52,transparent 54%),radial-gradient(ellipse at 6% 90%,#1e4354,transparent 62%),#16172d}
+.calendar-head h1{font-family:ui-rounded,"Avenir Next","Trebuchet MS",system-ui,sans-serif;font-size:clamp(2rem,7.9vw,4.2rem);letter-spacing:-.052em;color:var(--cake);text-wrap:balance}
+.calendar-head h1 em{font-style:normal;color:var(--mint);display:inline-block;transform:rotate(-2deg);text-shadow:0 3px #294949}
+.calendar-head .position{display:inline-block;background:#d6b7ff21;color:#f5dcfd;font-size:.81rem;padding:3px 10px 4px;border-radius:10px 13px 10px 14px;transform:rotate(-2deg);margin:0 0 3px;text-transform:none}
+.calendar-grid{gap:10px}
+.calendar-tile{min-height:145px;border-radius:27px 19px 30px 19px;--hue:#9180c1;background:radial-gradient(ellipse at 78% 47%,color-mix(in srgb,var(--hue) 31%,transparent),transparent 72%),linear-gradient(148deg,color-mix(in srgb,var(--hue) 24%,#211832),#202238 83%);box-shadow:0 4px 0 #100e24,0 6px 12px #0e0c1f75}
+.calendar-tile:nth-child(2n){border-radius:20px 28px 17px 30px;--hue:#c57991}
+.calendar-tile:nth-child(3n){border-radius:16px 27px 26px 30px;--hue:#6eb9a3}
+.calendar-tile:nth-child(5){--hue:#ab91d3}.calendar-tile:nth-child(7){--hue:#ca965d}
+.calendar-tile[aria-current=date]{background:radial-gradient(ellipse at 77% 58%,#d1a96c5a,transparent 71%),linear-gradient(142deg,#594047,#282040)}
+.calendar-tile .tile-world{color:var(--world);text-shadow:0 2px 3px #0f0b22,0 2px #493945}
+.calendar-tile .tile-toy{width:clamp(37px,7vw,57px);height:auto;transform:rotate(-9deg);left:7px;top:auto;bottom:22px;right:auto;z-index:2;filter:none}
+.calendar-tile:nth-child(2n) .tile-toy{transform:rotate(8deg)}
+.calendar-tile[aria-current=date] .tile-toy{left:15px;bottom:21px;width:clamp(33px,6.5vw,47px)}
+.calendar-tile[aria-current=date] .tile-today{top:45px;padding:2px 6px;transform:rotate(-5deg);background:#ffdf91;color:#372432;box-shadow:0 2px #925c4b;font-size:.67rem}
+.calendar-tile time{border-radius:9px 13px 11px 8px;transform:rotate(5deg)}
+.weekend-strip{border-radius:28px 21px 30px 17px}
+.mission-day{border-radius:30px 25px 31px 21px;background:linear-gradient(120deg,#292139,#192536)}
+.land-scene{height:clamp(138px,41vw,197px);mask-image:linear-gradient(to bottom,#000 86%,transparent)}
+.land-scene>#landPlanet{z-index:1}
+.land-scene>.land-rocket{z-index:4}
+.land-line{margin:-5px 0 12px;font-size:.97rem;font-weight:780;color:#f6d5aa}
+.land-info h2{color:var(--world);text-shadow:0 3px #483348}
+.land-activity{border-radius:22px 15px 25px 17px;gap:6px;min-height:59px;padding:3px 9px;background:#ae90e320}
+.land-activity.has-crew{grid-template-columns:58px 1fr;gap:5px 8px}
+.land-activity.has-crew>.activity-toy{grid-column:1;grid-row:1 / 3;align-self:center}
+.land-activity.has-crew>.land-people,.land-activity.has-crew>p{grid-column:2}
+.land-activity.has-crew>p{margin-top:0}
+.land-activity .activity-toy{width:53px;height:auto;display:block}
+.land-activity .land-symbol{background:none;min-width:53px;height:53px}
+.land-person .portrait{width:clamp(54px,15vw,72px)}
+.land-person small{display:none}
+.land-activities{gap:8px}
+.land-controls button{border-radius:20px 28px 21px 31px}
+@media(max-width:670px){.calendar-tile{min-height:clamp(101px,28.6vw,134px)}.calendar-tile img.tile-planet{width:clamp(78px,25.5vw,111px)}.calendar-tile .tile-toy{left:7px;bottom:19px}.calendar-tile[aria-current=date] .tile-toy{bottom:19px}.calendar-tile[aria-current=date] .tile-today{top:39px}.calendar-tile .tile-world{font-size:clamp(1.02rem,4.5vw,1.33rem)}}
+@media(max-width:350px){.calendar-tile[aria-current=date] .tile-today{top:38px;left:8px}.calendar-tile[aria-current=date] .tile-toy{width:28px;left:13px}}
+/* Only the open mission animates; the calendar stays still between taps. */
+.world-fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.world-fx i{position:absolute;display:block;will-change:transform,opacity}
+[data-effect=moon] .world-fx i,[data-effect=glint] .world-fx i,[data-effect=rings] .world-fx i{
+ left:calc(50% + var(--dx,0%));top:var(--fy,32%);width:15px;aspect-ratio:1;background:#fff2cb;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 40%);animation:sparkle 3.2s ease-in-out infinite both}
+.world-fx i:nth-child(1){--dx:-26%;--fy:29%;--stagger:-.5s}
+.world-fx i:nth-child(2){--dx:24%;--fy:64%;--stagger:-1.6s}
+.world-fx i:nth-child(3){--dx:13%;--fy:17%;--stagger:-2.2s}
+[data-effect=moon] .world-fx i,[data-effect=glint] .world-fx i,[data-effect=rings] .world-fx i,[data-effect=cloud] .world-fx i,[data-effect=dust] .world-fx i{animation-delay:var(--stagger)}
+[data-effect=moon] .world-fx i:nth-child(2){width:35px;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff0d6);clip-path:none;animation:moontrail 4s ease-in-out infinite}
+[data-effect=glint] .world-fx i{background:#ffed9d}
+[data-effect=rings] .world-fx i{background:#fff1b1;width:19px}
+[data-effect=cloud] .world-fx i,[data-effect=dust] .world-fx i,[data-effect=storm] .world-fx i{left:25%;top:var(--fy);width:48%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#ffe7b781,transparent 70%);animation:cloud-drift 5.2s ease-in-out infinite both}
+[data-effect=dust] .world-fx i{background:radial-gradient(ellipse,#ff8f5fb5,transparent 69%);height:9%;width:41%}
+[data-effect=storm] .world-fx i:first-child{left:50%;top:55%;width:35px;height:19px;border:2px solid #ffc38688;background:none;animation:storm-round 4.5s ease-in-out infinite}
+[data-effect=storm] .world-fx i:not(:first-child){animation-delay:var(--stagger);opacity:.37}
+[data-effect=corona] .world-fx i{left:50%;top:49%;width:178px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,transparent 40%,#ffc26c19 62%,transparent 73%);animation:corona-wave 3.1s ease-in-out infinite;transform:translate(-50%,-50%)}
+[data-effect=corona] .world-fx i:nth-child(2){animation-delay:-1s}
+[data-effect=corona] .world-fx i:nth-child(3){animation-delay:-2s}
+.landed[data-effect=corona] .world-fx i{top:88%;width:300px}
+@keyframes sparkle{0%,100%{opacity:.13;transform:scale(.55)}50%{opacity:.9;transform:scale(1.13) rotate(25deg)}}
+@keyframes moontrail{0%,45%{opacity:0;transform:translate(-55px,-35px) rotate(28deg)}63%{opacity:.9}83%,100%{opacity:0;transform:translate(31px,13px) rotate(28deg)}}
+@keyframes cloud-drift{0%,100%{opacity:.19;transform:translateX(-22%) rotate(-9deg)}51%{opacity:.80;transform:translateX(26%) rotate(-7deg)}}
+@keyframes storm-round{0%,100%{opacity:.24;transform:rotate(-13deg) scale(.8)}50%{opacity:.72;transform:rotate(19deg) scale(1.14)}}
+@keyframes corona-wave{0%,100%{opacity:.16;transform:translate(-50%,-50%) scale(.88)}60%{opacity:.79;transform:translate(-50%,-50%) scale(1.22)}}
+@media (prefers-reduced-motion:reduce){.world-fx i{will-change:auto;opacity:.36}.world-fx i:nth-child(2){opacity:.22}}
+.calendar-tile[aria-current=date] time{font-size:clamp(1.25rem,5vw,1.48rem);min-width:36px;height:34px;padding-inline:3px}
+
+/* Keep the two settings beside the title, not in a separate masthead. */
+.calendar-title-row{display:flex;align-items:center;gap:clamp(10px,2.4vw,25px)}
+.calendar-title-row h1{min-width:0;text-wrap:initial}
+.calendar-actions{display:flex;gap:7px;flex-shrink:0;align-items:center}
+.round-tool{width:44px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #e3c9f95e;background:#29233b;color:#f5dcfd;box-shadow:0 2px 0 #120f21}
+.round-tool svg{width:22px;height:22px;display:block}
+.round-tool:hover{background:#453351}
+.round-tool .audio-muted,.round-tool[aria-pressed=false] .audio-waves{display:none}
+.round-tool[aria-pressed=false] .audio-muted{display:block}
+@media(max-width:540px){.calendar-title-row{justify-content:space-between}.calendar-title-row h1{font-size:clamp(1.6rem,6.6vw,2.22rem)}}
+
+/* Natale: small ornaments around the planet, never over the controls or text. */
+.tile-holiday{display:none}
+.calendar-tile.is-christmas{border-color:#f5cf82;background:radial-gradient(ellipse at 76% 57%,#c47b5b54,transparent 65%),linear-gradient(148deg,#4d3147,#203a39 90%);box-shadow:0 3px 0 #71523d}
+.calendar-tile.is-christmas::before{content:"";position:absolute;inset:23% 0 12%;background:url(christmas-garland.svg) center top/100% auto no-repeat;z-index:1;pointer-events:none}
+.calendar-tile.is-christmas::after{content:"";position:absolute;right:4px;bottom:2px;width:clamp(35px,10vw,62px);aspect-ratio:110/86;background:url(christmas-gift.svg) center/contain no-repeat;z-index:1;pointer-events:none}
+.calendar-tile.is-christmas .tile-holiday{display:block;position:absolute;left:8px;bottom:clamp(26px,7vw,34px);z-index:2;padding:1px 5px;border-radius:6px;color:#ffefb6;background:#493144e8;font-size:.73rem;font-weight:840}
+.calendar-tile.is-christmas .tile-toy{visibility:hidden}
+.calendar-tile.is-christmas .tile-today{z-index:3;top:31px;left:8px}
+.mission-day.is-christmas{border-color:#e8bc78;background:#252439}
+.mission-day.is-christmas .land-scene{background:radial-gradient(ellipse at 50% 68%,#89584963,transparent 65%),linear-gradient(160deg,#33283e,#203638 86%)}
+.mission-day.is-christmas .land-scene::before,.mission-day.is-christmas .land-scene::after{content:"";position:absolute;pointer-events:none;z-index:4}
+.mission-day.is-christmas .land-scene::before{inset:0;background:url(christmas-garland.svg) center top/100% auto no-repeat}
+.mission-day.is-christmas .land-scene::after{right:7%;bottom:11%;width:clamp(44px,17vw,80px);aspect-ratio:110/86;background:url(christmas-gift.svg) center/contain no-repeat;filter:drop-shadow(0 3px 6px #16152688)}
+.mission-day.is-christmas #landWorld{color:#ffebaf;text-shadow:0 3px #643f4a}
+
+.week-nav{display:grid;align-content:center;justify-items:center;gap:8px;min-width:0;border:1px dashed #d4a9ea47;border-radius:20px;background:#1f233698;color:#ead6fa;font-weight:800;font-size:.86rem}
+.week-nav-buttons{display:flex;gap:clamp(5px,1.8vw,9px)}
+.week-nav .round-tool{background:#332843;color:#ffefb0}
+.week-nav .round-tool:hover{background:#513b57}
+.mission-day .routine-art .team-logo{width:clamp(35px,8.5dvh,64px);height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #10101e65)}
+
+.dad-dest{position:relative;display:grid;place-items:center;flex:0 0 65px;height:53px}
+.dad-dest img{position:absolute;left:0;top:1px;width:50px;height:50px;filter:drop-shadow(0 3px 4px #11192ea0)}
+.dad-dest .weekend-emblem{position:absolute;right:0;bottom:2px;width:32px;height:32px;border:1px solid #ffdfa3}
+.dad-orbit-art{position:relative;display:block;width:170px;height:130px;margin:0 auto 10px}
+.dad-orbit-art img{position:absolute;left:0;top:0;width:126px;height:126px;filter:drop-shadow(0 4px 8px #081529b0)}
+.dad-orbit-art .dad-art{position:absolute;right:0;bottom:0;width:80px;margin:0;border:2px solid #ffdda0}
+
+/* A dedicated row leaves daylight between the activity icon and the planet name. */
+.calendar-tile .tile-toy,.calendar-tile[aria-current=date] .tile-toy{
+ position:relative;grid-row:2;align-self:end;justify-self:start;inset:auto;margin:0 0 7px 3px;max-height:100%;object-fit:contain;
+}
+.calendar-tile[aria-current=date] .tile-today{left:auto;right:9px;top:38px;z-index:3}

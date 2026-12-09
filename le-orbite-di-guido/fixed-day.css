@@ -1,0 +1,65 @@
+/* One screen for the child; the adults' editor keeps its original scroll. */
+.mission-day[open]{
+ --day-height:min(850px,calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom))));
+ --scene-size:calc(var(--day-height)*.425);
+ --orb-size:min(75vw,325px,calc(var(--scene-size)*.94));
+ --tile-icon:clamp(28px,5.25dvh,43px);
+ --tile-face:clamp(42px,8.7dvh,78px);
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--scene-size) minmax(0,1fr);
+ box-sizing:border-box;block-size:var(--day-height);max-height:none;overflow:hidden;padding:0;
+}
+.mission-day .land-scene{grid-row:1;grid-column:1;height:auto;min-height:0}
+.mission-day .land-info{
+ grid-row:2;grid-column:1;min-height:0;display:grid;align-content:stretch;align-items:center;
+ grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:3px;padding:0 12px 10px;
+}
+.mission-day .dialog-close{position:absolute;top:7px;right:9px;z-index:7;margin:0;height:44px}
+.mission-day #landDate{grid-row:1;font-size:clamp(.72rem,2.95vw,.9rem)}
+.mission-day #landWorld{grid-row:2;line-height:.98;font-size:clamp(1.75rem,8.65vw,3rem);margin:0}
+.mission-day #landLine{grid-row:3;line-height:1.12;font-size:clamp(.74rem,3.55vw,.98rem);margin:0 0 2px}
+.mission-day #landActivities{
+ align-self:stretch;grid-row:4;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-height:0;gap:5px;margin:2px 0;
+}
+.mission-day .routine-card{min-height:0;padding:2px 6px;gap:6px;overflow:hidden}
+.mission-day .routine-card.has-crew{grid-template-columns:minmax(75px,.8fr) minmax(0,1.3fr)}
+.mission-day .routine-copy{padding:0;gap:0}
+.mission-day .routine-copy h3{line-height:1.04;font-size:clamp(.75rem,3.25vw,.92rem)}
+.mission-day .routine-copy p{line-height:1.07;font-size:clamp(.83rem,3.65vw,1.16rem)}
+.mission-day .routine-copy .activity-toy{width:var(--tile-icon);margin:0;flex-shrink:0}
+.mission-day .routine-people{padding:0;gap:3px}
+.mission-day .routine-people .portrait{width:var(--tile-face);height:auto}
+.mission-day .routine-people[data-count="2"]{flex-direction:row}
+.mission-day .routine-people[data-count="2"] .portrait{width:min(calc(var(--tile-face)*.82),14.9vw)}
+.mission-day #landControls{grid-row:5;margin:0;padding:3px 0 0}
+.mission-day #landControls button{min-height:44px;padding:4px 16px;font-size:clamp(.95rem,4vw,1.1rem)}
+.mission-day #feedback{position:absolute;bottom:2px;inset-inline:0;color:#ffdf91;background:#171c2c;margin:0}
+@media(max-height:700px){
+ .mission-day[open]{--scene-size:calc(var(--day-height)*.397);--tile-icon:clamp(24px,4.7dvh,35px);--tile-face:clamp(37px,7.9dvh,60px)}
+ .mission-day .land-info{gap:2px;padding-bottom:7px}
+}
+@media(max-height:590px){
+ .mission-day[open]{--scene-size:calc(var(--day-height)*.37);--tile-icon:clamp(19px,4.5dvh,28px);--tile-face:clamp(30px,7.2dvh,50px)}
+ .mission-day #landLine{display:none}
+ .mission-day #landActivities{gap:3px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .mission-day[open]{
+  --scene-size:100%;--orb-size:min(38vw,84dvh,310px);
+  width:min(780px,calc(100vw - 22px));grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:minmax(0,1fr);
+ }
+ .mission-day .land-info{grid-row:1;grid-column:2;padding:8px 12px 8px 1px}
+ .mission-day .land-scene{mask-image:linear-gradient(to right,#000 86%,transparent)}
+ .mission-day #landWorld{font-size:clamp(1.45rem,6.6dvh,2.25rem)}
+ .mission-day #landDate{padding-inline:28px}
+}
+html:has(.mission-day[open]),body:has(.mission-day[open]){overflow:hidden;overscroll-behavior:none}
+@media(max-height:550px) and (orientation:portrait){
+ .mission-day[open]{--scene-size:calc(var(--day-height)*.35);--orb-size:min(75vw,325px,calc(var(--scene-size)*.99));--tile-icon:18px}
+ .mission-day .routine-card{padding-block:1px}
+ .mission-day .routine-copy p{font-size:.82rem;line-height:1.04}
+}
+.mission-day .land-scene:has(.world-fx) .world-fx{contain:paint}
+.mission-day[data-effect=corona] .world-fx i{
+ width:min(125%,390px);background:radial-gradient(circle,#ff9f431e 0%,#ffb36017 33%,#ffad4711 48%,#ffb44707 63%,transparent 73%);
+}
+.mission-day[data-effect=corona] .world-fx i:nth-child(3){display:none}
