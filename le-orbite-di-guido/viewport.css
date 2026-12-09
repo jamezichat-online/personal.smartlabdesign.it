@@ -90,3 +90,7 @@
  #weekendMission h2,#weekendMission p,#weekendMission .constellation{grid-column:2;margin-block:0}
  #weekendMission h2{font-size:clamp(1.35rem,6dvh,2rem);padding:0 30px 0 0}
 }
+
+/* The badge is a sibling of the shared GPU canvas, never buried inside a tile. */
+#todayBadge{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%) rotate(-5deg);padding:3px 7px;border-radius:7px;background:#ffdf91;color:#372432;box-shadow:0 2px #925c4b,0 3px 7px #14102165;font-size:.73rem;font-weight:900;line-height:1;white-space:nowrap}
+@media (orientation:landscape) and (max-height:510px){#todayBadge{font-size:.64rem;padding:2px 6px}}

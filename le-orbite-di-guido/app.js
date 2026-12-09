@@ -54,11 +54,26 @@ function applyWorldImage(image,i){
 }
 const buttons=days.map((day,i)=>{
  const b=document.createElement('button');b.type='button';b.className='calendar-tile';b.style.setProperty('--world',worlds[i].color);
- b.innerHTML='<span class="tile-top"><span class="tile-day"></span><time></time></span><img src="planet-'+i+'.webp?v=4" alt="" width="80" height="80" draggable="false" class="tile-planet"><img class="tile-toy" alt="" width="45" height="45"><span class="tile-world"></span><span class="tile-holiday" aria-hidden="true">✦ Natale</span><span class="tile-today" aria-hidden="true">✦ Oggi</span>';
+ b.innerHTML='<span class="tile-top"><span class="tile-day"></span><time></time></span><img src="planet-'+i+'.webp?v=4" alt="" width="80" height="80" draggable="false" class="tile-planet"><img class="tile-toy" alt="" width="45" height="45"><span class="tile-world"></span><span class="tile-holiday" aria-hidden="true">✦ Natale</span>';
  b.querySelector('.tile-world').textContent=worlds[i].name;applyWorldImage(b.querySelector('.tile-planet'),i);
  b.addEventListener('click',()=>openDay(i));$('days').insertBefore(b,$('weekNav'));
  const opt=document.createElement('option');opt.value=i;opt.textContent=day;$('editDay').append(opt);return b;
 });
+const todayBadge=$('todayBadge'),daysGrid=$('days');
+function positionTodayBadge(){
+ const card=daysGrid.querySelector('.calendar-tile[aria-current="date"]');
+ todayBadge.hidden=!card;
+ if(!card)return;
+ const grid=daysGrid.getBoundingClientRect(), tile=card.getBoundingClientRect();
+ const world=card.querySelector('.tile-planet').getBoundingClientRect();
+ const halfW=todayBadge.offsetWidth/2+5,halfH=todayBadge.offsetHeight/2+4;
+ const x=Math.max(tile.left+halfW,Math.min(tile.right-halfW,world.left+world.width*.5));
+ const y=Math.max(tile.top+halfH,Math.min(tile.bottom-halfH,world.top+world.height*.78));
+ todayBadge.style.left=(x-grid.left)+'px';
+ todayBadge.style.top=(y-grid.top)+'px';
+}
+if(window.ResizeObserver)new ResizeObserver(positionTodayBadge).observe(daysGrid);
+window.addEventListener('resize',positionTodayBadge,{passive:true});
 function syncDate(){const now=romeDate();if(+now!==+today){today=now;todayIndex=(today.getUTCDay()+6)%7;monday=add(today,-todayIndex)}}
 function render(){
  syncDate();const start=shownMonday(),end=add(start,6),m1=monthFmt.format(start),m2=monthFmt.format(end);
@@ -72,6 +87,7 @@ function render(){
   const e=eventAt(i),icon=activityIcon(e.text,e.icon);b.querySelector('.tile-toy').src=toyURL(i===dadIndex()&&icon==='heart'?'heart-dad':icon);
   if(isToday)b.setAttribute('aria-current','date');else b.removeAttribute('aria-current');
  });
+ positionTodayBadge();
 }
 $('prevWeek').addEventListener('click',()=>{weekOffset--;render();window.OrbitSfx.play('tap')});
 $('nextWeek').addEventListener('click',()=>{weekOffset++;render();window.OrbitSfx.play('tap')});
