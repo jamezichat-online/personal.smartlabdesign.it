@@ -693,10 +693,15 @@ copy.onclick=()=>{const t='jamez.ichat@gmail.com',done=m=>{copy.textContent=m;se
 /* ---------- gyroscope (mobile): drives the same tilt + page-layer parallax as the mouse ---------- */
 var gyroOn=false;
 const touchDev=matchMedia('(hover: none) and (pointer: coarse)').matches;
-let gBase=null,gAsked=false;
+let gBase=null,gAsked=false,gAng=null;
 function onOrient(e){
   if(e.beta==null||e.gamma==null)return;gyroOn=true;
-  const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  // how the device is really held, read from gravity (works whether the browser reports the device frame or the screen frame):
+  // the in-plane axis that points up tells portrait / landscape; when the phone is held too flat to tell, the declared angle is used
+  let ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  {const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b);
+   if(Math.max(Math.abs(ux),Math.abs(uy))>.55)ang=Math.abs(ux)>Math.abs(uy)?(ux>0?90:270):(uy>0?0:180)}
+  if(ang!==gAng){gAng=ang;gBase=null}
   let gx=e.gamma,gy=e.beta;
   if(ang===90){gx=e.beta;gy=-e.gamma}else if(ang===-90||ang===270){gx=-e.beta;gy=e.gamma}else if(ang===180){gx=-e.gamma;gy=-e.beta}
   if(!gBase)gBase={x:gx,y:gy};
