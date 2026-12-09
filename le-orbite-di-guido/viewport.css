@@ -33,3 +33,60 @@
 }
 /* Initial modal focus lands on the heading, not a clickable control. */
 [data-dialog-heading]:focus{outline:none}
+/* Compact landscape: width for reading, height for the planets. */
+@media (orientation:landscape) and (max-height:510px){
+ :root{--land-safe-x:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+ body{min-height:0;min-width:0;height:100dvh}
+ .shell{height:100%;min-height:0;overflow:hidden;padding:max(5px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .calendar{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(128px,24vw,210px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "days crew" "days dad";gap:clamp(5px,1.4dvh,9px)}
+ .calendar-head{grid-area:head;display:grid;align-content:center;min-height:0;padding:0 0 2px}
+ .calendar-head #weekRange{justify-self:start;margin:0;font-size:.73rem;padding:1px 7px}
+ .calendar-title-row h1{font-size:clamp(1.35rem,5.55dvh,2.1rem);margin:0}
+ .calendar-title-row{min-width:0}
+ .calendar .calendar-grid{grid-area:days;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(5px,1.5dvh,10px)}
+ .calendar .calendar-tile,.calendar .calendar-tile[aria-current=date]{min-height:0;container-type:size;padding:clamp(3px,1.45dvh,8px) 6px;border-radius:clamp(12px,4dvh,21px)}
+ .calendar .calendar-tile .tile-top{gap:2px}
+ .calendar .calendar-tile .tile-top time{height:20px;min-width:20px;border-radius:7px;font-size:.78rem}
+ .calendar .calendar-tile[aria-current=date] time{height:24px;min-width:24px;font-size:1.04rem}
+ .calendar .tile-day{font-size:clamp(.65rem,1.94dvh,.87rem);white-space:nowrap;letter-spacing:-.03em}
+ .calendar .tile-world{font-size:clamp(.78rem,2.9dvh,1.16rem)}
+ .calendar .calendar-tile .tile-planet{width:min(75cqw,107cqh,110px);right:0}
+ .calendar .calendar-tile .tile-toy{width:min(36px,50cqw,50cqh);margin:0 0 4px 1px}
+ .calendar .calendar-tile[aria-current=date] .tile-today{top:26px;right:5px;font-size:.54rem;padding:1px 3px}
+ .calendar .week-nav{gap:clamp(2px,1dvh,5px);border-radius:16px;font-size:.69rem}
+ .calendar .week-nav-buttons{width:100%;display:flex;justify-content:center;gap:3px;padding-inline:3px}
+ .calendar .week-nav .round-tool{width:min(44px,46%);height:40px;min-height:40px}
+ .calendar .crew-entry{grid-area:crew;align-self:start;margin:0;min-width:0;min-height:0;display:grid;justify-items:center;gap:5px;padding:8px 4px;text-align:center}
+ .calendar .crew-entry .portrait{width:clamp(25px,8dvh,36px);height:auto;aspect-ratio:1}
+ .calendar .crew-entry strong{font-size:clamp(.77rem,2.95dvh,1.1rem)}
+ .calendar .crew-entry-star{display:none}
+ .calendar .weekend-strip{grid-area:dad;min-width:0;margin:0}
+ .calendar .weekend-strip button{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;gap:4px;padding:5px 6px;min-height:0}
+ .calendar .weekend-detail{font-size:clamp(.78rem,3dvh,1.08rem)}
+ .calendar .weekend-detail small{font-size:.64rem}
+ .calendar .weekend-clock{grid-column:span 2;justify-self:center;margin:0;padding:4px 7px;font-size:.69rem}
+ .calendar .dad-dest{width:clamp(36px,12dvh,50px);height:clamp(34px,11dvh,45px)}
+ .calendar .dad-dest img{width:83%;height:auto}
+ .calendar .dad-dest .weekend-emblem{width:51%;height:auto}
+ .mission-day[open],.crew-gallery[open],#weekendMission[open]{width:min(810px,calc(100vw - var(--land-safe-x) - var(--land-safe-x)))}
+ .mission-day[open]{--scene-size:100%;--orb-size:min(39vw,84dvh,340px);grid-template-columns:minmax(0,41fr) minmax(0,59fr);grid-template-rows:minmax(0,1fr)}
+ .mission-day .land-info{grid-row:1;grid-column:2;padding:6px 11px 6px 1px}
+ .mission-day .land-scene{mask-image:linear-gradient(to right,#000 85%,transparent)}
+ .mission-day #landDate{padding-inline:30px}
+ .mission-day #landWorld{font-size:clamp(1.36rem,6.7dvh,2.3rem)}
+ .mission-day .routine-copy p{font-size:clamp(.73rem,3.8dvh,1.1rem)}
+ .mission-day .routine-copy h3{font-size:clamp(.66rem,3.2dvh,.88rem)}
+ .crew-gallery[open]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto minmax(0,1fr);align-items:center;gap:7px 10px;padding:8px 13px 10px;overflow:hidden}
+ .crew-gallery h2{grid-column:span 2;font-size:clamp(1.35rem,6dvh,2rem);margin:2px 0}
+ .crew-gallery .crew-view{margin:0}
+ .crew-gallery #crewPortrait{width:min(29vw,45dvh,172px)}
+ .crew-gallery #crewName{font-size:clamp(1rem,4.6dvh,1.4rem)}
+ .crew-gallery .crew-choice{font-size:.75rem}
+ #weekendMission[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px 10px;padding:10px 18px;overflow:hidden}
+ #weekendMission .dad-orbit-art{grid-column:1;grid-row:1/span 5;width:min(32vw,52dvh,170px);height:min(30vw,47dvh,130px);margin:0 auto}
+ #weekendMission .dad-orbit-art img{width:75%;height:auto}
+ #weekendMission .dad-orbit-art .dad-art{width:47%;height:auto}
+ #weekendMission h2,#weekendMission p,#weekendMission .constellation{grid-column:2;margin-block:0}
+ #weekendMission h2{font-size:clamp(1.35rem,6dvh,2rem);padding:0 30px 0 0}
+}
