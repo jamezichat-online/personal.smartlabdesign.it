@@ -139,7 +139,7 @@ function openDay(i){
  $('landWorld').textContent=festive?'Buon Natale!':w.name;dialog.dataset.effect=planetEffects[i];dialog.dataset.worldIndex=String(i);$('landLine').textContent=festive?w.name+' · Missione di Natale':planetLines[i];$('landDate').textContent=(isToday?'OGGI · ':'')+days[i]+' '+dayNumber(start,i);
  applyWorldImage($('landPlanet'),i);dialog.style.setProperty('--world',w.color);$('feedback').textContent='';
  const dayEvent=festive&&!e.custom?{text:'Buon Natale!',two:'Una giornata di festa!',icon:'✦'}:e;
- const rows=routineFor(i,dayEvent,{christmas:festive}).map(fillActivity);
+ const rows=routineFor(i,dayEvent,{christmas:festive,date}).map(fillActivity);
  $('landActivities').replaceChildren(...rows);
  const animate=landingFor(i,weekOffset===0?todayIndex:-1,reduced.matches);window.OrbitSfx.play(animate?'land':'tap');
  $('landActivities').hidden=animate;$('landControls').hidden=animate;

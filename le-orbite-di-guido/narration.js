@@ -1,8 +1,9 @@
 (function(){
  'use strict';
+ const clipVersion=date=>date==='2026-12-12'?33:25;
  function storyFor(date,available){
   if(!Object.prototype.hasOwnProperty.call(available,date))return null;
-  return 'stories/'+date+'.mp3?v=25';
+  return 'stories/'+date+'.mp3?v='+clipVersion(date);
  }
  // A regular same-origin script carries the MP3 bytes. The media element then
  // plays a local data URL, independent of server media range/seek behavior.
@@ -14,7 +15,7 @@
    const fromMemory=()=>bytes[date]?'data:audio/mpeg;base64,'+bytes[date]:fallback;
    if(bytes[date])return Promise.resolve(fromMemory());
    if(inflight.has(date))return inflight.get(date);
-   const request=Promise.resolve().then(()=>loadPacket('story-packets/'+date+'.js?v=25'))
+   const request=Promise.resolve().then(()=>loadPacket('story-packets/'+date+'.js?v='+clipVersion(date)))
     .then(fromMemory,fromMemory).finally(()=>inflight.delete(date));
    inflight.set(date,request);
    return request;
