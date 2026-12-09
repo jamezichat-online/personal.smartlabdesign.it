@@ -1,0 +1,35 @@
+/* The document paints behind the usable screen; Safari still owns its toolbar. */
+:root{background:#16172d}
+@media (max-width:670px), (pointer:coarse) and (max-height:500px){
+ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+ body{min-height:0;min-width:0;height:100dvh}
+ .shell{height:100%;min-height:0;padding-block:max(7px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-bottom));overflow:hidden}
+ .calendar{height:100%;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:clamp(5px,1.15dvh,10px)}
+ .calendar-head{padding:0 0 2px}
+ .calendar .crew-entry,.calendar .weekend-strip{margin:0}
+ .calendar .calendar-grid{min-height:0;grid-auto-rows:minmax(0,1fr);gap:clamp(5px,1.05dvh,10px)}
+ .calendar .calendar-tile,.calendar .calendar-tile[aria-current=date]{min-height:0;padding-block:clamp(3px,1.05dvh,9px);container-type:size}
+ .calendar .calendar-tile .tile-planet{width:min(27vw,112px,107cqh)}
+ .calendar .calendar-tile .tile-toy{width:min(39px,12vw,57cqh);margin-bottom:clamp(3px,1.05dvh,7px)}
+ .calendar .tile-world{font-size:clamp(.95rem,4.2vw,1.3rem)}
+ .calendar .week-nav{gap:4px}
+ .calendar .weekend-strip button{min-height:54px}
+}
+@media (max-width:670px) and (max-height:620px){
+ .calendar .crew-entry{min-height:44px;padding-block:3px}
+ .calendar .crew-entry .portrait{width:28px;height:28px}
+ .calendar-title-row h1{font-size:clamp(1.42rem,6.1vw,1.95rem)}
+ .calendar .calendar-tile .tile-top time{height:24px;min-width:25px}
+ .calendar .calendar-tile[aria-current=date] time{height:29px;min-width:29px}
+ .calendar .calendar-tile[aria-current=date] .tile-today{top:29px;right:5px;font-size:.57rem}
+ .calendar .weekend-strip button{padding-block:3px;min-height:47px}
+ .calendar .dad-dest{height:42px;flex-basis:57px}
+ .calendar .dad-dest img{width:42px;height:42px}
+ .calendar .dad-dest .weekend-emblem{width:27px;height:27px}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:500px){
+ .calendar .calendar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .calendar-title-row h1{font-size:clamp(1.4rem,5dvh,2.1rem)}
+}
+/* Initial modal focus lands on the heading, not a clickable control. */
+[data-dialog-heading]:focus{outline:none}
