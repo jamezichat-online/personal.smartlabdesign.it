@@ -1,6 +1,6 @@
 (function(){
  'use strict';
- const clipVersion=date=>date==='2026-12-12'?33:25;
+ const clipVersion=date=>/^2026-12-(15|16|17)$/.test(date)?34:date==='2026-12-12'?33:25;
  function storyFor(date,available){
   if(!Object.prototype.hasOwnProperty.call(available,date))return null;
   return 'stories/'+date+'.mp3?v='+clipVersion(date);
