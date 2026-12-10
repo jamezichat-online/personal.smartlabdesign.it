@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172835">
-<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=11">
+<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <main id="game" aria-label="Campi da basket in 3D">
@@ -16,8 +16,18 @@
    <div><small>PUNTI</small><strong id="score">0</strong></div>
    <div><small>TEMPO</small><strong id="time">—</strong></div>
   </div>
-  <div class="power" id="power"><span>POTENZA</span><div class="track"><i id="fill"></i><b></b></div><output id="number">00</output></div>
  </header>
+ <div class="courts" id="courts" role="group" aria-label="Cambia campo">
+  <button type="button" data-court="urban" aria-pressed="true">CAMPO URBANO</button>
+  <button type="button" data-court="venice" aria-pressed="false">VENICE BEACH</button>
+  <button type="button" data-court="brooklyn" aria-pressed="false">BROOKLYN</button>
+ </div>
+ <div class="daytime" id="daytime" role="group" aria-label="Ora del giorno">
+  <button id="timelapse" class="lapse" type="button" aria-pressed="false" aria-label="Fai scorrere il tempo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+  <div class="dayclock"><small>ORA</small><output id="clock">--:--</output></div>
+  <input id="hour" type="range" min="0" max="1439" step="1" value="720" aria-label="Ora del giorno">
+  <button id="live" class="live" type="button" aria-pressed="true" aria-label="Torna all'ora reale">LIVE</button>
+ </div>
  <div class="reticle" aria-hidden="true"></div>
  <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
  <footer>
@@ -28,11 +38,18 @@
    <button class="padDown" data-step="KeyS" aria-label="Indietreggia">↓</button>
    <button class="padRight" data-step="KeyD" aria-label="Muoviti a destra">→</button>
   </div>
-  <div class="action"><span id="controls">Tieni premuto, mira e rilascia</span><button id="shoot" class="primary">TIRA</button></div>
+  <div class="action">
+   <!-- The power meter IS the shot control: hold to charge, release to shoot (mouse users can also hold on the court). -->
+   <button id="shoot" class="shootMeter" type="button" aria-label="Potenza di tiro: tieni premuto per caricare, rilascia per tirare">
+    <span class="sm-label" aria-hidden="true">POTENZA</span>
+    <span class="sm-track" aria-hidden="true"><i id="fill"></i><b></b></span>
+    <output id="number">00</output>
+   </button>
+  </div>
   <div class="nav" aria-label="Comandi campo"><button id="previous" class="square" aria-label="Postazione precedente">‹</button><button id="next" class="square" aria-label="Postazione successiva">›</button><button id="orbit" class="square" aria-label="Ruota la camera" aria-pressed="false">⤾</button></div>
  </footer>
  <section id="intro" aria-label="Menu di avvio">
-  <div class="introBody"><h1>PLAYGROUND</h1><p>Una lettera d’amore al basket.</p><div class="introActions"><button id="introPlay" class="primary">GIOCA</button><button id="introPractice">ALLENAMENTO</button><button id="introVenice">VENICE BEACH</button></div></div>
+  <div class="introBody"><h1>PLAYGROUND</h1><p>Una lettera d’amore al basket.</p><div class="introActions"><button id="introPlay" class="primary">GIOCA</button><button id="introPractice">ALLENAMENTO</button><button id="introVenice">VENICE BEACH</button><button id="introBrooklyn">BROOKLYN</button></div></div>
   <a class="introCredits" href="https://mesh3d.gallery/experiment/playground" target="_blank" rel="noopener">RIFERIMENTO · RICARDO OSÓRIO DOS SANTOS ↗</a>
  </section>
  <dialog id="settings">
@@ -43,11 +60,11 @@
    <button id="contest"><span>02</span><strong>Gara da tre</strong><small>5 postazioni · 25 tiri · 60 secondi</small></button>
   </div>
   <form>
-   <label>Ambientazione<select id="venue"><option value="urban">Campo urbano</option><option value="venice">Venice Beach</option></select></label>
-   <label>Atmosfera<select id="weather"><option value="fog">Nebbia</option><option value="sun">Sole</option><option value="dusk">Tramonto</option><option value="rain">Pioggia</option><option value="night">Notte</option></select></label>
+   <label>Ambientazione<select id="venue"><option value="urban">Campo urbano</option><option value="venice">Venice Beach</option><option value="brooklyn">Brooklyn Bridge Park</option></select></label>
+   <label>Meteo<select id="weather"><option value="clear">Sereno</option><option value="fog">Foschia</option><option value="rain">Pioggia</option></select></label>
    <label>Superficie<select id="surface"><option value="blue">Blu cemento</option><option value="graphite">Grafite</option><option value="clay">Terracotta</option><option value="green">Verde</option></select></label>
    <label>Pallone<select id="ballColor"><option value="orange">Arancio</option><option value="cream">Avorio</option><option value="slate">Ardesia</option></select></label>
-   <label>Luce del giorno<input id="daylight" type="range" min="0" max="100" value="34"></label>
+   
    <label class="switch">Città<input id="city" type="checkbox" checked></label>
    <label class="switch">Suoni<input id="sound" type="checkbox" checked></label>
   </form>
@@ -68,5 +85,11 @@
  <dialog id="results"><span class="overline">GARA DA TRE / FINALE</span><h2 id="total">0 punti</h2><p id="resultText"></p><div class="resultActions"><button id="again" class="primary">RIPROVA</button><button id="free">ALLENAMENTO</button></div></dialog>
  <div id="unsupported" hidden><h2>WebGL 2 non disponibile</h2><p>Apri il gioco in un browser con accelerazione grafica attiva.</p></div>
 </main>
-<script type="module" src="game.js?v=15"></script>
+<script type="module" src="game.js?v=33"></script>
+<!-- SFX in ./sfx, gli stessi del diorama Venice Beach Court. Registrazioni CC0 da Freesound (https://creativecommons.org/publicdomain/zero/1.0/):
+  kyles — basketball ext dribble bounce hard surface — https://freesound.org/s/453757/
+  reedhos — basketball.wav — https://freesound.org/s/244348/
+  Bruno_Garcez — Skateboard rolling down concrete ramp — https://freesound.org/s/243765/
+  misjoc — Medium crowd cheering 02 — https://freesound.org/s/400586/
+  Retina — Basketball Swish Clean (sounddogs); gabbiano: 166707_33044-hq.mp3 -->
 </body></html>

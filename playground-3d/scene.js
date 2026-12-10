@@ -1,10 +1,13 @@
 import * as T from './vendor/three.module.min.js';
-import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=12';
-import {createAimGuide} from './aim-guide.js?v=15';
-import {createHoop} from './hoop.js?v=12';
-import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=12';
-import {createVenice,beachAsphalt} from './venice.js?v=12';
-import {createArms} from './arms.js?v=15';
+import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=33';
+import {createAimGuide} from './aim-guide.js?v=33';
+import {createHoop} from './hoop.js?v=33';
+import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=33';
+import {createVenice,beachAsphalt} from './venice.js?v=33';
+import {createBrooklyn} from './brooklyn.js?v=33';
+import {createArms} from './arms.js?v=33';
+import {installPCSS,createPost} from './lighting.js?v=33';
+import {createSky} from './sky.js?v=33';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -35,17 +38,18 @@ function asph(w,h,mode){
 }
 export function createScene(canvas, Renderer=T.WebGLRenderer){
  const small=matchMedia('(pointer:coarse)').matches;
+ installPCSS({touch:small});
  const renderer=new Renderer({canvas,antialias:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,small?1.35:1.75));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene();scene.background=new T.Color('#839ba9');
- scene.fog=new T.FogExp2('#9aadb8',.054);
- const camera=new T.PerspectiveCamera(54,1,.05,160);scene.add(camera);
+ const fog=new T.FogExp2('#9aadb8',.054);scene.fog=fog;
+ const camera=new T.PerspectiveCamera(54,1,.05,330); scene.add(camera); // far enough for the Manhattan skyline across the river
  const ambient=new T.HemisphereLight('#cfebff','#66616b',2.24);scene.add(ambient);
  const sunlight=new T.DirectionalLight('#e9efff',2.05);scene.add(sunlight);sunlight.position.set(-11,21,5);
- sunlight.castShadow=true;sunlight.shadow.mapSize.set(small?1024:2048,small?1024:2048);
+ sunlight.castShadow=true;sunlight.shadow.mapSize.set(small?2048:4096,small?2048:4096);
  Object.assign(sunlight.shadow.camera,{left:-14,right:14,top:15,bottom:-15,near:.5,far:48});sunlight.shadow.normalBias=.028;sunlight.shadow.bias=-.00015;sunlight.shadow.radius=3;
  const urban=new T.Group(),urbanSupport=new T.Group();scene.add(urban,urbanSupport);
  const grain=asph(512,512,'grain');grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(10,11);
@@ -272,47 +276,80 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   if(prop==='metal')orange.metalness=value*.7;
   if(prop==='rough')orange.roughness=Math.max(.12,value);
  }
- function daylight(v){
-  const f=1-Math.abs(v-.54)*1.5;
-  sunlight.intensity=.49+f*2.35;
-  sunlight.color.set(v<.25||v>.75?'#ecab7e':'#f1f3ec');
-  sunlight.position.set(-18+36*v,4+20*f,venueName==='venice'?-9:5);if(venueName==='venice')venice?.weather(lastWeather);
-  ambient.intensity=1.05+f*1.2;
-  scene.background.set('#223b50').lerp(new T.Color('#91afc0'),Math.max(0,f-.02));renderer.shadowMap.needsUpdate=true;
- }
  const hints=createAimGuide();scene.add(hints);
  const rainGeo=new T.BufferGeometry(),rainArray=new Float32Array((small?460:950)*6);
  for(let j=0;j<rainArray.length;j+=6){rainArray[j]=(rand()-.5)*30;rainArray[j+1]=rand()*13;rainArray[j+2]=(rand()-.5)*34+5;rainArray[j+3]=rainArray[j]+.13;rainArray[j+4]=rainArray[j+1]+.55;rainArray[j+5]=rainArray[j+2];}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainArray,3));
  const rain=new T.LineSegments(rainGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0}},vertexShader:`uniform float time;void main(){vec3 p=position;p.y=mod(p.y-time*6.,13.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.83,.91,1.,.26);}`}));scene.add(rain);rain.visible=false;
- const arms=createArms(camera);let venice=null;
+ const arms=createArms(camera);let venice=null,brooklyn=null,brooklynSupport=null;
+ const post=createPost(renderer,scene,camera,{touch:small});
  let venueName="urban",lastWeather="fog",cityEnabled=true;
- const presets={
-  fog:['#7794a7','#a1b5c2',.054,'#d7eaff',2.16,'#e1ebff',1.45,.84,.83],
-  sun:['#83b1c9','#adbec5',.019,'#c7e9ff',2.01,'#fff0c8',2.85,.88,.0],
-  dusk:['#536684','#9d8d96',.035,'#b0c1fa',1.7,'#ffb379',2.5,.83,.3],
-  rain:['#5c6872','#85939e',.042,'#9fb5cf',1.76,'#b0cbd9',.91,.54,.74],
-  night:['#152238','#536877',.047,'#a5cbff',.91,'#b7d0ff',1.65,.86,.27]
+ // Time-of-day sky: one atmosphere model drives the dome, sun/moon light, ambient, IBL, fog, exposure and grade.
+ const sky=createSky(renderer,{touch:small});scene.add(sky.mesh);
+ // Court floodlights that wake up after sunset (no shadows, two lights only).
+ const lamps=[1,-1].map(()=>{const l=new T.PointLight('#ffd6a3',0,46,2);scene.add(l);return l;});
+ const lampPoles=new T.Group();lampPoles.visible=false;scene.add(lampPoles);
+ const poleMat=material('#2b2d2f',.6,{metalness:.6}),headMat=material('#1c1c1c',.4,{emissive:new T.Color('#ffe2b8'),emissiveIntensity:0});
+ for(const sx of [1,-1]){const z=beachPaint.midpoint;add(lampPoles,new T.CylinderGeometry(.07,.1,8.4,10),poleMat,sx*10.3,4.2,z);
+  const head=add(lampPoles,new T.BoxGeometry(.9,.16,.42),headMat,sx*9.95,8.42,z);head.rotation.z=sx*.18;}
+ const WEATHER={
+  clear:{urban:.019,beach:.008,brooklyn:.0036,rough:.88,mist:0,rain:false},
+  fog:{urban:.054,beach:.021,brooklyn:.011,rough:.84,mist:.83,rain:false},
+  rain:{urban:.042,beach:.014,brooklyn:.0075,rough:.54,mist:.74,rain:true}
  };
- function weather(mode){
-  lastWeather=mode;const p=presets[mode]??presets.fog, onBeach=venueName==='venice';
-  scene.background.set(p[0]);scene.fog.color.set(onBeach?'#c3afa2':p[1]);scene.fog.density=onBeach?(mode==='fog'?.021:.008):p[2];
-  ambient.color.set(onBeach?'#dce7f1':p[3]);ambient.groundColor.set(onBeach?'#867164':'#66616b');
-  ambient.intensity=onBeach?(mode==='night'?.66:1.75):p[4];
-  sunlight.target.position.set(0,0,onBeach?5:0);sunlight.target.updateMatrixWorld(true);
-  sunlight.position.set(...(onBeach?[-12,mode==='sun'?15:7.6,-34]:[-11,21,5]));
-  sunlight.color.set(onBeach?(mode==='night'?'#adc8ed':'#ffe0b9'):p[5]);sunlight.intensity=onBeach?(mode==='night'?1.09:mode==='rain'?1.28:3.60):p[6];
-  courtMat.roughness=p[7];if(beachFloor)beachFloor.material.roughness=mode==='rain'?.53:.69;rain.visible=mode==='rain';
-  for(const v of mist)v.material.opacity=p[8];
-  venice?.weather(mode);renderer.shadowMap.needsUpdate=true;
+ const aces=x=>Math.min(1,Math.max(0,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));
+ const toDisplay=x=>{x=aces(x);return x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055;};
+ function applySky(){
+  const S=sky.state,beachOnly=venueName==='venice',onBeach=venueName!=='urban',wk=WEATHER[lastWeather]??WEATHER.clear;
+  sunlight.target.position.set(0,0,beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
+  sunlight.position.copy(sunlight.target.position).addScaledVector(S.lightDir,beachOnly?40:25);
+  sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(onBeach?1:.92);
+  ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(onBeach?.82:1.35)*S.ambient;
+  if(S.env)scene.environment=S.env;scene.environmentRotation.set(0,0,0);scene.environmentIntensity=S.envIntensity;
+  const exposure=(onBeach?1.0:1.08*(1-.32*S.night))*S.exposure; renderer.toneMappingExposure=exposure; // walled urban court: no open sky to fill the eye at night
+  fog.density=venueName==='brooklyn'?wk.brooklyn:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
+  // Beach fog is forward (linear HDR, before the curve): the horizon radiance itself.
+  // Urban fog is deferred after the curve: hand it the horizon as it will be displayed.
+  if(onBeach||!post.enabled)fog.color.copy(S.horizon);
+  else fog.color.setRGB(...[S.horizon.r,S.horizon.g,S.horizon.b].map(v=>toDisplay(v*exposure)));
+  post.sun=S.sunUp?S.sunDir:null;post.rays=.8*S.rays;post.grade=S.grade;
+  const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
+  lamps.forEach((l,i)=>{const sx=i?-1:1;
+   if(venueName==='brooklyn'&&brooklyn){l.position.copy(brooklyn.lampSpots[i]);l.intensity=on*150;}
+   else{l.position.set(sx*(beachOnly?9.9:7.5),8.3,beachOnly?beachPaint.midpoint:0);l.intensity=on*(beachOnly?190:95);}});
+  headMat.emissiveIntensity=on*6;lampPoles.visible=beachOnly;
+  courtMat.roughness=wk.rough;if(beachFloor)beachFloor.material.roughness=lastWeather==='rain'?.53:.69;rain.visible=wk.rain;
+  // Mist sprites are unlit: tint them with the horizon radiance so they dim with the hour instead of glowing at night.
+  for(const v of mist){v.material.opacity=wk.mist;v.material.color.copy(S.horizon).multiplyScalar(1.15);}
+  venice?.setSky(S);brooklyn?.setSky(S);renderer.shadowMap.needsUpdate=true;
  }
+ function weather(mode){
+  if(!WEATHER[mode])mode=mode==='fog'?'fog':mode==='rain'?'rain':'clear';
+  lastWeather=mode;sky.setWeather(mode);sky.update(0);applySky();
+ }
+ function setTime(hour){sky.setTime(hour);if(sky.update(0))applySky();}
+ // Per frame: clouds drift; a pending IBL bake lands here.
+ function tickSky(seconds){if(sky.update(seconds))applySky();}
  function venue(name){
-  venueName=name;const beach=name==='venice';
-  urban.visible=urbanSupport.visible=!beach;
-  skyline.visible=!beach&&cityEnabled;
+  venueName=name;const beach=name==='venice',bk=name==='brooklyn',open=beach||bk;
+  // Urban fog is dense: defer it to the composite so it mixes after tone mapping, as the forward renderer does.
+  if(post.enabled){scene.fog=open?fog:null;post.fog=open?null:fog;}
+  urban.visible=urbanSupport.visible=!open;
+  skyline.visible=!open&&cityEnabled;
+  if(bk&&!brooklyn){
+   brooklyn=createBrooklyn(scene,{small});
+   // Galvanized gooseneck (photos), same geometry as the Venice one; the pole pad stays black.
+   brooklynSupport=beachSupport.clone(true);brooklynSupport.name='Brooklyn · galvanized gooseneck';
+   const galv=material('#9da3a7',.4,{metalness:.7});
+   brooklynSupport.traverse(o=>{if(o.isMesh&&(o.geometry.type==='TubeGeometry'||o.geometry.type==='BoxGeometry'))o.material=galv;});
+   scene.add(brooklynSupport);
+  }
+  if(brooklyn)brooklyn.group.visible=bk;if(brooklynSupport)brooklynSupport.visible=bk;
   if(beach&&!venice){
-   venice=createVenice(scene,sunlight.position);
-   const surf=beachAsphalt(),wet=material('#71625b',.69,{map:surf,bumpMap:grain,bumpScale:.0046});
+   venice=createVenice(scene);
+   // Court surface from ChatGPT (sun-faded acrylic over asphalt), made seamless offline, one tile every 2.4 m.
+   const tl=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(17.64/2.4,28.8/2.4);t.anisotropy=8;return t;};
+   const wet=material('#71625b',.72,{map:tl('./venice/court-acrylic.webp?v=33',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=33',false),normalScale:new T.Vector2(.55,.55)});
    beachFloor=add(scene,new T.PlaneGeometry(17.64,28.8),wet,0,-.012,beachPaint.midpoint);
    beachFloor.rotation.x=-Math.PI/2;beachFloor.receiveShadow=true;
    const beachMat=paintMat.clone();beachMat.map=paintTexture(drawBeachPaint,1024,1760);
@@ -327,17 +364,17 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   }
   if(venice)venice.group.visible=beach;
   if(beachFloor)beachFloor.visible=beachMarkings.visible=secondBasket.visible=beach;
-  arena.visible=floor.visible=markings.visible=board.visible=!beach;beachSupport.visible=beachBoard.visible=beach;
+  arena.visible=floor.visible=markings.visible=!open;board.visible=!open;beachSupport.visible=beach;beachBoard.visible=open;
   Object.assign(sunlight.shadow.camera,beach?{left:-20,right:20,top:21,bottom:-21,near:1,far:78}:{left:-14,right:14,top:15,bottom:-15,near:.5,far:48});sunlight.shadow.camera.updateProjectionMatrix();
-  renderer.toneMappingExposure=beach?1.09:1.22;
-  weather(beach?'dusk':'fog');surface(beach?'graphite':'blue');
+  weather('clear');surface(beach?'graphite':bk?'clay':'blue');
  }
  function city(visible){cityEnabled=visible;skyline.visible=venueName==='urban'&&visible;}
  function surface(name){
+  if(venueName==='brooklyn'){brooklyn?.keyMaterial.color.set(({blue:'#8cc4d0',graphite:'#7d8087',clay:'#d88d7d',green:'#5f9a78'})[name]??'#d88d7d');return;}
   const values=venueName==='venice'?{blue:'#5f7783',graphite:'#716764',clay:'#895e51',green:'#47786e'}:{blue:'#57788d',graphite:'#5c5c61',clay:'#895e51',green:'#47786e'};
   (venueName==='venice'&&beachFloor?beachFloor.material:courtMat).color.set(values[name]??values.blue);
  }
  function ballColor(name){orange.userData.setPigment(({orange:null,slate:'#526d85',cream:'#c6bda8'})[name]);}
  venue('urban');
- return {get venice(){return venice;},get secondNet(){return secondNet;},arms,venue,city,scene,renderer,camera,racks,rackModels,skyline,editScene,ballCamera,editBall,grounded,studioShadow,materialEdit,daylight,held,heldBonus,active,activeBonus,shadow,net,hints,mist,rain,weather,surface,ballColor};
+ return {post,get venice(){return venice;},get brooklyn(){return brooklyn;},get secondNet(){return secondNet;},arms,venue,city,scene,renderer,camera,racks,rackModels,skyline,editScene,ballCamera,editBall,grounded,studioShadow,materialEdit,setTime,tickSky,sky,held,heldBonus,active,activeBonus,shadow,net,hints,mist,rain,weather,surface,ballColor};
 }

@@ -159,7 +159,7 @@ export function step(ball,dt,c={}){
  advanceAir(p,v,w,dt);
  const decay=Math.exp(-AIR_SPIN*dt);w.x*=decay;w.y*=decay;w.z*=decay;
  hoopContact(ball,px,py,pz,dt,c);
- if(ball.openCourt&&p.z>VENICE_RETURN_Z-1.6){
+ if(ball.openCourt&&ball.twin!==false&&p.z>VENICE_RETURN_Z-1.6){
   // The other assembly is this same geometry turned 180° about Y.
   p.x=-p.x;p.z=VENICE_RETURN_Z-p.z;v.x=-v.x;v.z=-v.z;w.x=-w.x;w.z=-w.z;
   hoopContact(ball,-px,py,VENICE_RETURN_Z-pz,dt,c);
@@ -191,10 +191,10 @@ export function sampleGuide(shot,out){
  return count;
 }
 
-export function visibleBasket(x,z,yaw){
+export function visibleBasket(x,z,yaw,targets=[0,VENICE_RETURN_Z]){
  const fx=Math.sin(yaw),fz=Math.cos(yaw);
  let best=null,alignment=.925;
- for(const target of [0,VENICE_RETURN_Z]){
+ for(const target of targets){
   const dz=target-z, length=Math.hypot(x,dz);
   if(length<.35)continue;
   const dot=(-x*fx+dz*fz)/length;

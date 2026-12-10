@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {RIM} from './physics.js?v=8';
-import {createNetSolver,NET_ANCHORS,NET_Y} from './net-physics.js?v=10';
-import {makeRimGeometry} from './rim-geometry.js?v=10';
+import {createNetSolver,NET_ANCHORS,NET_Y} from './net-physics.js?v=33';
+import {makeRimGeometry} from './rim-geometry.js?v=33';
 
 const TAU=Math.PI*2;
 function yarnTexture(){

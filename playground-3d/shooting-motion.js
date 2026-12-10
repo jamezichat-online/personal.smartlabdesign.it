@@ -29,8 +29,8 @@ export function shootPhase(load,elapsed){
 // Metres and seconds. At the top the moving palm presses for 105 ms,
 // then the ball moves under gravity until it hits the court. No sine-wave
 // bounce: floor contact reverses vertical velocity using restitution.
-const GRAVITY=9.81, BALL_RADIUS=.119, PRESS=.105, DOWN=.265, PUSH=1.65;
-const OUT=PUSH+GRAVITY*DOWN, REBOUND=OUT*.79, UP_TIME=REBOUND/GRAVITY;
+const GRAVITY=9.81, BALL_RADIUS=.119, PRESS=.105, DOWN=.32, PUSH=1.6;
+const OUT=PUSH+GRAVITY*DOWN, REBOUND=OUT*.87, UP_TIME=REBOUND/GRAVITY;
 export const DRIBBLE_BEAT=PRESS+DOWN+UP_TIME;
 const RELEASE_HEIGHT=BALL_RADIUS+PUSH*DOWN+.5*GRAVITY*DOWN*DOWN;
 const CATCH_HEIGHT=BALL_RADIUS+.5*REBOUND*UP_TIME;
@@ -62,7 +62,8 @@ export function handAction(right,lift,drive,elapsed){
 
 export function shotGazeOffset({beach,orbit=false,reduced=false,charging=false,lift=0,drive=0,elapsed=-1}){
  if(!beach||orbit||reduced)return 0;
- if(elapsed>=0)return (.31+1.86*ramp(0,.144,elapsed))*(1-ramp(.36,.92,elapsed));
+ // Head follows the hands up and keeps watching the arc during the held follow-through.
+ if(elapsed>=0)return (.31+1.86*ramp(0,.16,elapsed)+.35*ramp(.16,.75,elapsed))*(1-ramp(1.0,1.7,elapsed));
  return charging?.15*ramp(0,.27,lift)+.16*drive:0;
 }
 

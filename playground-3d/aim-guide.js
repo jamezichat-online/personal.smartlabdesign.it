@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {sampleGuide} from './physics.js?v=15';
+import {sampleGuide} from './physics.js?v=33';
 
 export function createAimGuide(){
  const count=34,positions=new Float32Array(count*6),links=[];

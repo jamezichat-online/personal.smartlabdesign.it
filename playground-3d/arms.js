@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=15';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=15';
-import {R} from './physics.js?v=12';
+import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=33';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=33';
+import {R} from './physics.js?v=33';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -90,9 +90,12 @@ export function createArms(parent){
   layer(makeSleeveGeo([[-.073,.089,.092,.03],[.015,.084,.085,.064],[.066,.083,.082,.070],[.132,.081,.075,.075],[.173,.078,.072,.061],[.199,.074,.068,.049],[.212,.069,.063,.037]]),dark);
   layer(makeSleeveGeo([[.197,.076,.070,.064],[.204,.075,.069,.047],[.211,.071,.066,.039],[.217,.068,.063,.035]]),seam);
   const hand=new T.Group();root.add(hand);
+  let watchRig=null;
   if(sign<0){
-   const bandG=new T.CylinderGeometry(.032,.030,.023,28,1);
-   const band=new T.Mesh(bandG,seam);band.scale.z=.75;band.position.y=-.022;hand.add(band);
+   // The watch rides the distal forearm, not the hand: it follows forearm roll, never wrist flexion.
+   watchRig=new T.Group();root.add(watchRig);const hand=watchRig;
+   const bandG=new T.CylinderGeometry(.031,.029,.021,28,1);
+   const band=new T.Mesh(bandG,seam);band.scale.z=.78;band.position.y=-.022;hand.add(band);
    const face=new T.Mesh(new T.ExtrudeGeometry(roundedShape(.041,.045,.009),{depth:.003,bevelEnabled:true,bevelSize:.0025,bevelThickness:.0015,curveSegments:5}),watch);
    face.position.set(.000,-.022,.023);hand.add(face);
    const glass=new T.Mesh(new T.ShapeGeometry(roundedShape(.035,.039,.007)),screen);glass.position.set(0,-.022,.0285);hand.add(glass);
@@ -127,9 +130,9 @@ export function createArms(parent){
   for(let i=0;i<4;i++)digit(sign*(-.027+i*.018),[.089,.099,.094,.081][i],.000,lengths[i],widths[i],sign*(.09-i*.056));
   digit(sign*-.034,.031,-.006,[.036,.025],.0139,sign*.70,true);
   sideData.push({sign,clavicle,hinge,wristBone,hand,shoulder:new T.Vector3(sign*.248,-.422,.082),pose:makeShotPose(),
-   elbow:new T.Vector3(),wrist:new T.Vector3(),digits});
+   elbow:new T.Vector3(),wrist:new T.Vector3(),vel:new T.Vector3(),prev:new T.Vector3(),digits,watchRig});
  }
- const dir=new T.Vector3(),fore=new T.Vector3(),dorsal=new T.Vector3(),from=new T.Vector3(),nudge=new T.Vector3(),axes=new T.Vector3();
+ const watchX=new T.Vector3(),watchZ=new T.Vector3(),watchM=new T.Matrix4(),XAXIS=new T.Vector3(1,0,0),dir=new T.Vector3(),fore=new T.Vector3(),dorsal=new T.Vector3(),from=new T.Vector3(),nudge=new T.Vector3(),axes=new T.Vector3();
  const q=new T.Quaternion(),savedBase=new T.Vector3(),currentOrientation=new T.Quaternion(),filteredOrientation=new T.Quaternion();
  const handPoint=new T.Vector3(),capsuleFrom=new T.Vector3(),capsuleTo=new T.Vector3(),segment=new T.Vector3(),contact=new T.Vector3(),jointPose=new T.Quaternion(),basisInverse=new T.Quaternion();
  const palmSamples=[[.021,.031,.023],[.042,.039,.022],[.064,.042,.020],[.084,.041,.018],[.099,.028,.012]].flatMap(([y,x,z])=>Array.from({length:8},(_,k)=>new T.Vector3(Math.cos(k*Math.PI/4)*x,y,Math.sin(k*Math.PI/4)*z)));
@@ -169,7 +172,23 @@ export function createArms(parent){
    shapeShotPose(pose,a.sign,savedBase,load,drive,elapsed,radius,dribble,eyeAspect<.85);
    a.shoulder.y=-.363+.096*pose.lift+.022*weight;
    a.shoulder.z=.050-.042*pose.lift-.022*weight;
-   a.wrist.lerp(pose.wrist,first?1:1-Math.exp(-45*time));
+   // The head tips down while dribbling but the torso does not: counter-rotate the shoulders.
+   if(dribble?.tilt)a.shoulder.applyAxisAngle(XAXIS,dribble.tilt);
+   a.prev.copy(a.wrist);
+   if(held||first){
+    // In the hands the wrist tracks the ball contact tightly; its velocity is kept
+    // so the release spring starts from the real motion, not from rest.
+    a.wrist.lerp(pose.wrist,first?1:1-Math.exp(-45*time));
+    if(first)a.vel.set(0,0,0);else a.vel.subVectors(a.wrist,a.prev).divideScalar(Math.max(.001,time));
+   }else{
+    // Damped spring (w=24 rad/s, zeta=.62): acceleration out of the set point and
+    // a small overshoot at full extension, like the arm locking out.
+    const steps=Math.ceil(time/.004),h=time/steps,w0=right?24:21,z=.62;
+    for(let s=0;s<steps;s++){
+     nudge.subVectors(pose.wrist,a.wrist).multiplyScalar(w0*w0).addScaledVector(a.vel,-2*z*w0);
+     a.vel.addScaledVector(nudge,h);a.wrist.addScaledVector(a.vel,h);
+    }
+   }
    solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
    for(let i=0;i<a.digits.length;i++)shootFingers(a.digits[i],a.sign,i,pose);
    fore.subVectors(a.wrist,a.elbow).normalize();
@@ -196,10 +215,17 @@ export function createArms(parent){
    q.setFromUnitVectors(UP,fore);
    a.hinge.quaternion.copy(a.clavicle.quaternion).invert().multiply(q);
    a.hand.position.copy(a.wrist);a.hand.quaternion.copy(currentOrientation);
+   if(a.watchRig){
+    // Forearm frame: Y along the forearm, Z = back of the hand projected off that axis.
+    watchZ.set(0,0,1).applyQuaternion(currentOrientation).addScaledVector(fore,-watchZ.dot(fore));
+    if(watchZ.lengthSq()<1e-4)watchZ.set(0,0,1);watchZ.normalize();watchX.crossVectors(fore,watchZ).normalize();
+    a.watchRig.quaternion.setFromRotationMatrix(watchM.makeBasis(watchX,fore,watchZ));
+    a.watchRig.position.copy(a.wrist).addScaledVector(fore,-.012);
+   }
    a.wristBone.quaternion.copy(q).invert().multiply(currentOrientation);
   }
   wasActive=true;
  }
  root.visible=false;
- return {root,update,reset(){wasActive=false;}};
+ return {root,update,reset(){wasActive=false;},sides:sideData};
 }

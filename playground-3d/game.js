@@ -1,6 +1,6 @@
-import {createScene,T} from './scene.js?v=15';
-import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=15';
-import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=15';
+import {createScene,T} from './scene.js?v=33';
+import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=33';
+import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=33';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
 let world;
@@ -33,11 +33,12 @@ function boot(w){
   movement.add(key);
  }
  const game=$('game');
- let venueName=new URLSearchParams(location.search).get('campo')==='venice'?'venice':'urban';
+ const VENUES={urban:['CAMPO URBANO','CAMPO URBANO / 01'],venice:['VENICE BEACH','VENICE BEACH / 02'],brooklyn:['BROOKLYN BRIDGE PARK','BROOKLYN BRIDGE PARK / 03']};
+ let venueName=VENUES[new URLSearchParams(location.search).get('campo')]?new URLSearchParams(location.search).get('campo'):'urban';
  const armBall=new T.Vector3(),releasePoint=new T.Vector3(),projectileLocal=new T.Vector3(),carryPoint=new T.Vector3(),gaze=new T.Vector3(),dribbleDraw=new T.Vector3(),lastDribblePosition=new T.Vector3();
  const head={yaw:Math.PI,pitch:.052};let cameraPitch=head.pitch;
  let releaseAt=-Infinity,target=0,cameraYaw=Math.PI,dribbleWeight=0,dribbleClock=0,lastDribbleBeat=-1,gait=0,dribbleFinishing=false;
- const dribbleRig={weight:0,touch:0,swing:0};
+ const DRIBBLE_TILT=0,dribbleRig={weight:0,touch:0,swing:0,catchY:-.6,tilt:0},catchLocal=new T.Vector3();
  const isVenice=()=>venueName==='venice';
  const place=()=>mode==='contest'?STATIONS[station]:[moveX,moveZ];
  const editControl=()=>({bounce:$('previewBounce').checked,spin:$('previewRotate').checked});
@@ -47,70 +48,80 @@ function boot(w){
  const looseBalls=[],loosePool=[];
  let orbit=false, orbitDrag=null,azimuth=0,elevation=0,zoom=8.7,ax=0,ay=0;
  let wall=performance.now(),seconds=0,lull=false,feedbackEnd=0;
- const readout=$('number'),bar=$('fill'),ctl=$('controls');
+ const readout=$('number'),bar=$('fill');
  let clockText='';
  function paintClock(){
   const t=mode==='contest'?(timeLeft>=60?'01:00':'00:'+String(Math.ceil(timeLeft)).padStart(2,'0')):'—';
   if(t!==clockText){clockText=t;$('time').textContent=t}
  }
  const center=new T.Vector3(0,2.14,0);
- let audio=null,lastBounce=0,noiseBuffer=null;
+ // Real recorded SFX from the Venice Beach court diorama (CC0 Freesound, credits in index.html). No synthesis.
+ let audio=null,lastBounce=0,master=null,clips=null,bounceVariant=0,nextAmbience=0;
+ const CLIPS={bounce:2,rim:1,swish:1,cheer:1,gull:1,skate:1};
  function wakeAudio(){
   if(!$('sound').checked)return;
-  try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
+  try{
+   if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=.7;master.connect(audio.destination);}
+   if(audio.state==='suspended')audio.resume().catch(()=>{});
+   clips??=Promise.all(Object.entries(CLIPS).map(async([k,n])=>[k,await Promise.all(Array.from({length:n},(_,i)=>
+    fetch(`./sfx/${k}_${i}.mp3?v=33`).then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))))]))
+    .then(e=>{clips=Object.fromEntries(e);return clips;}).catch(()=>{clips=null;});
+  }catch{}
+ }
+ function play(name,volume,speed=1,index=0,delay=0){
+  if(!audio||audio.state!=='running'||!$('sound').checked||!clips||clips instanceof Promise)return;
+  const buffer=clips[name]?.[index];if(!buffer)return;
+  const src=audio.createBufferSource(),gain=audio.createGain();
+  src.buffer=buffer;src.playbackRate.value=speed;gain.gain.value=volume;
+  src.connect(gain);gain.connect(master);src.start(audio.currentTime+delay);
  }
  function sound(kind,strength=1){
-  if (!audio || audio.state!=='running' || !$('sound').checked)return;
-  const now=audio.currentTime;
-  const freq={floor:126,rim:385,shot:140,basket:492,move:124,tick:490}[kind];
-  const dur={floor:.16,rim:.27,shot:.11,basket:.31,move:.10,tick:.10}[kind];
-  const scale=clamp(strength*.052,.024,.33);
-  function tone(f,f2,vol,inset=0,type='sine'){
-   const osc=audio.createOscillator(),gain=audio.createGain();osc.type=type;
-   osc.frequency.setValueAtTime(f,now+inset);osc.frequency.exponentialRampToValueAtTime(f2,now+inset+dur*.8);
-   gain.gain.setValueAtTime(.001,now+inset);
-   gain.gain.exponentialRampToValueAtTime(vol,now+inset+.009);gain.gain.exponentialRampToValueAtTime(.001,now+inset+dur);
-   osc.connect(gain);gain.connect(audio.destination);osc.start(now+inset);osc.stop(now+inset+dur+.01);
+  const v=clamp(strength/4,.15,1);
+  if(kind==='floor'){bounceVariant^=1;play('bounce',.55+.45*v,(bounceVariant?.98:1.04)*(.97+Math.random()*.06),bounceVariant);}
+  else if(kind==='rim')play('rim',.26+.4*v,.96+Math.random()*.08);
+  else if(kind==='basket'){
+   const clean=strength>=4;play('swish',clean?1.15:.7);
+   if(isVenice())play('cheer',.42,1,0,clean?.29:.19);
   }
-  if(kind==='shot'||kind==='basket'||kind==='floor'){
-   if(!noiseBuffer){
-    noiseBuffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.25),audio.sampleRate);
-    const ar=noiseBuffer.getChannelData(0);for(let i=0;i<ar.length;i++)ar[i]=Math.random()*2-1;
-   }
-   const src=audio.createBufferSource(),f=audio.createBiquadFilter(),gain=audio.createGain();src.buffer=noiseBuffer;f.type='bandpass';f.frequency.value=kind==='basket'?1400:kind==='floor'?330:600;f.Q.value=.85;
-   gain.gain.setValueAtTime(scale*.53,now);gain.gain.exponentialRampToValueAtTime(.001,now+.115);src.connect(f);f.connect(gain);gain.connect(audio.destination);src.start(now);src.stop(now+.13);
-  }
-  tone(freq,freq*(kind==='floor'?.43:.88),scale*.45,0,kind==='rim'?'triangle':'sine');
-  if(kind==='rim')tone(freq*2.39,freq*2.33,scale*.19,.01);
-  if(kind==='basket')tone(freq*1.48,freq*1.47,scale*.57,.09);
+  // 'shot', 'move' and 'tick' were synthetic beeps: intentionally silent now.
+ }
+ // Venice ambience: an occasional gull or a skater rolling by, like the diorama.
+ function ambience(){
+  if(!isVenice()||!audio||audio.state!=='running')return;
+  if(!nextAmbience){nextAmbience=wall+6000+Math.random()*8000;return;}
+  if(wall<nextAmbience)return;
+  nextAmbience=wall+11000+Math.random()*16000;
+  if(Math.random()<.6)play('gull',.5+Math.random()*.25,.94+Math.random()*.12);else play('skate',.24,.84);
  }
  function loadProgress(){return charge?ramp(.025,.55,(wall-(charge.poseStart??charge.start))/1000):0;}
  function driveProgress(){return charge?.until?ramp(charge.until-112,charge.until,wall):0;}
  function origin(finalPose=false){
   const [x,z]=place();
-  if(!isVenice())return shotOrigin(x,z);
   const drive=finalPose?1:driveProgress(),lift=finalPose?1:loadProgress();
   const yaw=charge?.yaw??cameraYaw,fx=Math.sin(yaw),fz=Math.cos(yaw);
-  const length=Math.min(Math.hypot(x,z),Math.hypot(x,z-VENICE_RETURN_Z));
+  const length=isVenice()?Math.min(Math.hypot(x,z),Math.hypot(x,z-VENICE_RETURN_Z)):Math.hypot(x,z);
   const eyeReach=Math.min(.790,Math.max(0,length-.60)),depth=eyeReach+.488+.052*drive;
   return {x:x+fx*depth-fz*.085,y:shootingHeight(lift,drive),z:z+fz*depth+fx*.085};
  }
  function makeShot(power,predict=false){
   const o=origin(predict);
-  const basket=isVenice()?(mode==='contest'?0:visibleBasket(o.x,o.z,charge?.yaw??cameraYaw)):0;
+  // First person on both courts: a shot aimed away from every basket flies where you look.
+  const basket=mode==='contest'?0:visibleBasket(o.x,o.z,charge?.yaw??cameraYaw,isVenice()?undefined:[0]);
   const ball=basket===null?launchForward(o,power,(charge?.yaw??cameraYaw)-ax*.18,(charge?.pitch??cameraPitch)+ay*.18):launch(o,power,ax,ay,basket);
-  ball.openCourt=isVenice();return ball;
+  ball.openCourt=venueName!=='urban';ball.twin=isVenice();return ball;
  }
  function faceHoop(){
   const [x,z]=place();head.yaw=Math.atan2(-x,target-z);head.pitch=.052;
   cameraYaw=head.yaw;cameraPitch=head.pitch;
  }
  function changeVenue(name){
-  venueName=name==='venice'?'venice':'urban';w.venue(venueName);
-  $('venue').value=venueName;$('venueName').textContent=isVenice()?'VENICE BEACH':'CAMPO URBANO';
-  $('venueLabel').textContent=isVenice()?'VENICE BEACH / 02':'CAMPO URBANO / 01';
-  $('weather').value=isVenice()?'dusk':'fog';$('surface').value=isVenice()?'graphite':'blue';
-  $('city').disabled=isVenice();game.dataset.venue=venueName;
+  venueName=VENUES[name]?name:'urban';w.venue(venueName);
+  $('venue').value=venueName;$('venueName').textContent=VENUES[venueName][0];
+  $('venueLabel').textContent=VENUES[venueName][1];
+  $('weather').value='clear';$('surface').value=isVenice()?'graphite':venueName==='brooklyn'?'clay':'blue';
+  document.title='Playground 3D · '+VENUES[venueName][0].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  $('city').disabled=venueName!=='urban';game.dataset.venue=venueName;
+  for(const b of document.querySelectorAll('#courts button'))b.setAttribute('aria-pressed',String(b.dataset.court===venueName));
  }
 
  function message(text,duration=1100){$('feedback').textContent=text;feedbackEnd=wall+duration}
@@ -124,7 +135,6 @@ function boot(w){
   $('shoot').disabled=orbit||roundDone;
   const practicing=mode==='practice'&&!intro;
   game.classList.toggle('freewalk',practicing&&!orbit);
-  ctl.textContent=orbit?'Trascina per ruotare':coarse?'Tieni premuto e rilascia':practicing?(isVenice()?'WASD: palleggia · Mouse: guarda · Tasto destro: ruota':'WASD: muoviti · Rotella: ruota'):'Rotella: ruota · Tieni premuto per tirare';
  }
  function paintPosition(){
   const initial=STATIONS[station];
@@ -136,7 +146,7 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=0;station=m==='contest'?0:3;[moveX,moveZ]=isVenice()&&m==='practice'?[-.75,7.95]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=0;station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?STATIONS[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
@@ -157,13 +167,13 @@ function boot(w){
  const currentPower=()=>charge?(charge.lockedPower??powerAt(wall-charge.start)):0;
  function choose(i){
   if(mode==='contest'||charge)return;movement.clear();
-  station=((i%5)+5)%5;[moveX,moveZ]=STATIONS[station];target=0;if(isVenice())faceHoop();dribbleWeight=0;ax=ay=0;sound('move',2);hud();
+  station=((i%5)+5)%5;[moveX,moveZ]=STATIONS[station];target=0;faceHoop();dribbleWeight=0;ax=ay=0;sound('move',2);hud();
  }
  function start(source,p=null){
   if(intro||editing||orbit||settings.open||results.open||roundDone||roundEndAt||charge||dynamic||countdown>0||resetAt>wall)return;
   wakeAudio();charge={source,start:performance.now(),x:p?.clientX??0,y:p?.clientY??0};
-  if(isVenice()){charge.yaw=cameraYaw;charge.pitch=cameraPitch;}
-  if(isVenice()&&dribbleWeight>.2){
+  charge.yaw=cameraYaw;charge.pitch=cameraPitch;
+  if(dribbleWeight>.2){
    const d=dribblePose(dribbleClock);
    // Finish a free bounce before bringing the ball into the shooting pocket.
    if(d.touch<.68&&d.t>.078)charge.poseStart=charge.start+1000*(DRIBBLE_BEAT-d.t);
@@ -174,7 +184,7 @@ function boot(w){
   if(!charge||charge.source!==source)return;
   wall=performance.now();
   const power=charge.flick??currentPower();
-  if(isVenice()){
+  {
    if(charge.until)return;
    charge.lockedPower=power;charge.until=Math.max((charge.poseStart??charge.start)+662,wall+112);
    return;
@@ -199,18 +209,35 @@ function boot(w){
  function capture(e){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}
  canvas.addEventListener('pointerdown',e=>{
   if(p1!==null||intro)return;
-  if(e.button!==0&&e.button!==2)return; e.preventDefault();canvas.focus({preventScroll:true});p1=e.pointerId;capture(e);
-  if(isVenice()&&!orbit&&!editing&&mode==='practice'&&!charge&&(e.button===2||e.pointerType==='touch')){
+  if(e.button!==0&&e.button!==2)return; e.preventDefault();canvas.focus({preventScroll:true});
+  if(e.pointerType==='mouse'&&freeLook()&&!locked()){try{const r=canvas.requestPointerLock();r?.catch?.(()=>{});}catch{}}
+  p1=e.pointerId;capture(e);
+  if(!orbit&&!editing&&mode==='practice'&&!charge&&(e.button===2||e.pointerType==='touch')){
    lookDrag={x:e.clientX,y:e.clientY};
    touchLook=e.pointerType==='touch'?{x:e.clientX,y:e.clientY,moved:false}:null;
    return;
   }
-  if(editing||orbit||(e.button===2&&mode==='practice'&&!isVenice())){if(!orbit&&!editing){orbit=true;azimuth=Math.atan2(...place());hud()}orbitDrag={x:e.clientX,y:e.clientY};return;}
+  if(editing||orbit||false){if(!orbit&&!editing){orbit=true;azimuth=Math.atan2(...place());hud()}orbitDrag={x:e.clientX,y:e.clientY};return;}
   if(e.button===0)start('canvas',e);
  });
+ // Mouse: the reticle IS the cursor (native cursor hidden over the court); touch keeps it centred.
+ // In Venice the mouse always drives the gaze (pointer lock, FPS style): the reticle stays
+ // centred and is the only cursor. Elsewhere the reticle follows the free mouse.
+ const reticle=document.querySelector('.reticle');
+ const freeLook=()=>mode==='practice'&&!orbit&&!editing&&!intro&&!settings.open&&!results.open;
+ const locked=()=>document.pointerLockElement===canvas;
+ function centreReticle(){if(reticle){reticle.style.left='';reticle.style.top='';}}
+ document.addEventListener('pointerlockchange',()=>{if(locked()){centreReticle();reticle?.classList.remove('away');}});
+ canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!reticle)return;
+  if(freeLook()){centreReticle();reticle.classList.remove('away');return;}
+  reticle.style.left=e.offsetX+'px';reticle.style.top=e.offsetY+'px';reticle.classList.remove('away');
+ });
+ canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&reticle&&p1===null)reticle.classList.add('away');});
+ canvas.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&reticle)reticle.classList.remove('away');});
  canvas.addEventListener('pointermove',e=>{
   if(p1!==e.pointerId){
-   if(p1===null&&e.pointerType==='mouse'&&isVenice()&&mode==='practice'&&movement.size&&!charge&&!orbit&&!settings.open&&!results.open&&!editing){
+   if(p1===null&&e.pointerType==='mouse'&&freeLook()&&!charge){
     moveHead(head,e.movementX||0,e.movementY||0);
    }
    return;
@@ -220,15 +247,19 @@ function boot(w){
     if(Math.hypot(e.clientX-touchLook.x,e.clientY-touchLook.y)<7)return;
     touchLook.moved=true;
    }
-   moveHead(head,e.clientX-lookDrag.x,e.clientY-lookDrag.y);
+   if(locked())moveHead(head,e.movementX||0,e.movementY||0);else moveHead(head,e.clientX-lookDrag.x,e.clientY-lookDrag.y);
    lookDrag={x:e.clientX,y:e.clientY};return;
   }
   if(editing&&orbitDrag){rotateEditor(e.clientX-orbitDrag.x,e.clientY-orbitDrag.y);orbitDrag={x:e.clientX,y:e.clientY};}
   else if(orbitDrag){azimuth-=(e.clientX-orbitDrag.x)*.006;elevation=clamp(elevation+(e.clientY-orbitDrag.y)*.009,-1.15,6.35);orbitDrag={x:e.clientX,y:e.clientY};}
   else if(charge?.source==='canvas'&&!charge.until){
    const relative=Math.max(60,canvas.clientHeight*.16);
-   ax=clamp((e.clientX-charge.x)/relative,-1.6,1.6);
-   const lift=charge.y-e.clientY;
+   // Pointer lock freezes clientX/Y: integrate raw movement instead.
+   charge.dx=(charge.dx??0)+(locked()?e.movementX||0:e.clientX-(charge.px??charge.x));
+   charge.dy=(charge.dy??0)+(locked()?e.movementY||0:e.clientY-(charge.py??charge.y));
+   charge.px=e.clientX;charge.py=e.clientY;
+   ax=clamp(charge.dx/relative,-1.6,1.6);
+   const lift=-charge.dy;
    if(lift>relative*.25){charge.flick=clamp(.24+lift/(relative*1.72),.24,1);ay=0;}
    else{charge.flick=undefined;ay=clamp(lift/relative,-1.4,1.4);}
   }
@@ -283,11 +314,11 @@ function boot(w){
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
    e.preventDefault();if(charge)ax=clamp(ax+(e.key==='ArrowLeft'?-.13:.13),-1.6,1.6);
    else if(orbit)azimuth+=(e.key==='ArrowLeft'?-.17:.17);
-   else if(isVenice()&&mode==='practice')moveHead(head,e.key==='ArrowLeft'?-28:28,0);
+   else if(mode==='practice')moveHead(head,e.key==='ArrowLeft'?-28:28,0);
    else if(!e.repeat)choose(station+(e.key==='ArrowLeft'?-1:1));
   } else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
   if(charge){e.preventDefault();ay=clamp(ay+(e.key==='ArrowUp'?.12:-.12),-1.4,1.4);}
-  else if(isVenice()&&mode==='practice'&&!orbit){e.preventDefault();moveHead(head,0,e.key==='ArrowUp'?-26:26);}
+  else if(mode==='practice'&&!orbit){e.preventDefault();moveHead(head,0,e.key==='ArrowUp'?-26:26);}
  }
  });
  addEventListener('keyup',e=>{movement.delete(e.code);if(e.code==='Space'&&charge?.source==='keyboard'){e.preventDefault();fire('keyboard')}});
@@ -301,7 +332,10 @@ function boot(w){
  results.addEventListener('cancel',e=>{e.preventDefault();reset('practice');});
  $('introPlay').onclick=()=>reset('contest');$('introPractice').onclick=()=>reset('practice');
  $('introVenice').onclick=()=>{changeVenue('venice');reset('practice');};
+ $('introBrooklyn').onclick=()=>{changeVenue('brooklyn');reset('practice');};
  $('venue').onchange=e=>{changeVenue(e.target.value);reset(mode);};
+ // Court switch in the main HUD: same as the settings select, one click away.
+ for(const b of document.querySelectorAll('#courts button'))b.onclick=()=>{if(b.dataset.court===venueName)return;changeVenue(b.dataset.court);reset(mode);};
  $('editBall').onclick=()=>{
   settings.close();charge=null;movement.clear();editing=true;$('editor').hidden=false;game.classList.add('editing');editPose.identity();w.editBall.quaternion.identity();editAutoAfter=performance.now()+550;canvas.setAttribute('aria-label','Ruota il pallone trascinando in ogni direzione o usando le frecce.');resize();$('editorClose').focus();
  };
@@ -324,7 +358,24 @@ function boot(w){
  for(const [id,prop,numeric] of [['customBall','color',false],['editBackground','background',false],['detail','detail',true],['roughness','rough',true],['metallness','metal',true]]){
   $(id).oninput=e=>w.materialEdit(prop,numeric?Number(e.target.value)/100:e.target.value);
  }
- $('daylight').oninput=e=>w.daylight(Number(e.target.value)/100);
+ const clockOut=$('clock'),hourIn=$('hour');let lapse=null;
+ const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+ function setHour(minutes){clockOut.textContent=fmt(minutes);w.setTime(minutes/60);}
+ // Live clock: the sky follows the device's local time, 1 s = 1 s. Scrubbing or the timelapse only
+ // add an offset, so time keeps flowing from wherever the user leaves it; LIVE drops the offset.
+ const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;};
+ const liveBtn=$('live');let offset=0,applied=-1,dragging=false;
+ const dayMin=()=>(((nowMin()+offset)%1440)+1440)%1440;
+ function syncLive(){const on=Math.abs(((offset%1440)+1440)%1440)<.5||Math.abs(((offset%1440)+1440)%1440-1440)<.5;liveBtn.setAttribute('aria-pressed',String(on));}
+ function applyTime(force){const m=dayMin();if(!dragging)hourIn.value=Math.floor(m);clockOut.textContent=fmt(m);
+  let d=Math.abs(m-applied);d=Math.min(d,1440-d);if(force||d>=.1){applied=m;w.setTime(m/60);}}
+ hourIn.oninput=e=>{offset=Number(e.target.value)-nowMin();applyTime(true);syncLive();};
+ hourIn.addEventListener('pointerdown',()=>dragging=true);addEventListener('pointerup',()=>dragging=false);
+ liveBtn.onclick=()=>{offset=0;lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');applyTime(true);syncLive();};
+ applyTime(true);syncLive();
+ // Keep the slider's own arrow keys and drags away from the game controls.
+ hourIn.addEventListener('keydown',e=>e.stopPropagation());
+ let lapseOn=false;$('timelapse').onclick=e=>{lapseOn=!lapseOn;e.currentTarget.setAttribute('aria-pressed',String(lapseOn));};
  $('city').onchange=e=>w.city(e.target.checked);
  $('weather').onchange=e=>w.weather(e.target.value);$('surface').onchange=e=>w.surface(e.target.value);$('ballColor').onchange=e=>w.ballColor(e.target.value);$('sound').onchange=wakeAudio;
  function resize(){
@@ -338,36 +389,33 @@ function boot(w){
  function setCamera(dt,instant=false){
   const [x,z]=place(),d=Math.hypot(x,z);
   const k=instant||reduced?1:1-Math.exp(-7.3*dt);
-  const beach=isVenice(),free=beach&&mode==='practice'&&!orbit;
-  if(beach){
+  // First-person rig on both courts (it used to be Venice-only).
+  const beach=isVenice(),free=mode==='practice'&&!orbit;
+  {
    const wanted=free?(charge?.yaw??head.yaw):Math.atan2(-x,-z),delta=wanted-cameraYaw;
    cameraYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(instant||reduced?1:1-Math.exp(-16*dt));
    cameraPitch+=( (free?(charge?.pitch??head.pitch):.064)-cameraPitch)*(instant||reduced?1:1-Math.exp(-18*dt));
    forward.set(Math.sin(cameraYaw),Math.cos(cameraYaw));
-  }else if(d>.46)forward.set(-x/d,-z/d);
+  }
   const fx=forward.x,fz=forward.y;
   if(orbit){
    if(beach){const dd=zoom*1.91,a=azimuth+.64;eye.set(Math.sin(a)*dd,5.25+elevation+dd*.52,VENICE_RETURN_Z/2+Math.cos(a)*dd);look.set(0,.35,VENICE_RETURN_Z/2);}
    else{eye.set(Math.sin(azimuth)*zoom,2.45+elevation,Math.cos(azimuth)*zoom);look.copy(center);look.y=1.6;}
-  }else if(beach){
-   const dist=Math.min(d,Math.hypot(x,z-VENICE_RETURN_Z)),reach=Math.min(.790,Math.max(0,dist-.60));
+  }else{
+   const dist=beach?Math.min(d,Math.hypot(x,z-VENICE_RETURN_Z)):d,reach=Math.min(.790,Math.max(0,dist-.60));
    eye.set(x+fx*reach+fz*.028,1.75,z+fz*reach-fx*.028);
    const elapsed=dynamic?Math.max(0,(wall-releaseAt)/1000):-1;
    const lift=shotGazeOffset({beach:true,reduced,charging:!!charge,lift:loadProgress(),drive:driveProgress(),elapsed});
-   const pitch=cameraPitch+lift*.110;
+   // While dribbling the head tips down to watch the ball and the hand working it.
+   const pitch=cameraPitch+lift*.110-(charge?0:DRIBBLE_TILT)*ramp(0,1,dribbleWeight);
    camera.position.lerp(eye,k);
    // Uncouple yaw and pitch from the selected target and shot origin.
    // Crossing midfield changes neither the camera heading nor elevation.
    look.set(camera.position.x+fx*9,camera.position.y+Math.tan(pitch)*9,camera.position.z+fz*9);
    camera.lookAt(look);hit.copy(look);
-   const lens=(camera.aspect<.82?64:53)+(charge?0:camera.aspect<.82?5:10)*ramp(0,1,dribbleWeight);
+   const lens=camera.aspect<.82?76:73; // always wide-angle in first person, moving or standing
    if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
    return;
-  }else{
-   const side=camera.aspect<.8?.08:.21;
-   eye.set(x-fx*.46+fz*side,1.89,z-fz*.46-fx*side);
-   const depth=Math.max(.78,d),y=2.34+.62*(1-clamp(d/3,0,1));
-   look.set(x+fx*depth,y,z+fz*depth);
   }
   camera.position.lerp(eye,k);hit.lerp(look,k);camera.lookAt(hit);
   const lens=camera.aspect<.82?64:53;if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
@@ -410,6 +458,10 @@ function boot(w){
   const realDt=Math.max(0,(now-wall)/1000);
   const dt=Math.min(.05,realDt);
   wall=now;seconds+=dt;frames++;
+  // Real time always flows; the timelapse adds a day every three minutes on top of it.
+  if(lapseOn){offset+=dt*8;syncLive();}
+  applyTime(lapseOn);
+  w.tickSky(seconds);
   const inDialog=settings.open||results.open||editing;
   if(feedbackEnd&&wall>=feedbackEnd){feedbackEnd=0;$('feedback').textContent='';}
   if(mode==='contest'&&!roundDone&&!inDialog){
@@ -427,7 +479,7 @@ function boot(w){
   if(charge){
    const p=charge.lockedPower??charge.flick??currentPower(), n=String(Math.round(p*100)).padStart(2,'0');
    bar.style.transform='scaleX('+clamp((p-.24)/.76,0,1)+')';if(readout.textContent!==n)readout.textContent=n;
-   if(!isVenice()||loadProgress()>.25)hints.setShot(makeShot(p,true));else hints.visible=false;
+   if(loadProgress()>.25)hints.setShot(makeShot(p,true));else hints.visible=false;
   }else hints.visible=false;
   if((dynamic||looseBalls.length)&&!inDialog){
    acc+=dt;
@@ -460,11 +512,11 @@ function boot(w){
    }
   }else if(!dynamic&&!looseBalls.length)acc=0;
   let travel=0;
-  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro&&(!isVenice()||!dynamic)){
+  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro&&!dynamic){
    const f=Number(movement.has('KeyW'))-Number(movement.has('KeyS'));
    const h=Number(movement.has('KeyD'))-Number(movement.has('KeyA'));
    const distance=dt*3.8/Math.max(1,Math.hypot(f,h));
-   const x=isVenice()?Math.sin(head.yaw):moveBasis.x,z=isVenice()?Math.cos(head.yaw):moveBasis.y;
+   const x=Math.sin(head.yaw),z=Math.cos(head.yaw);
    travel=walk((x*f-z*h)*distance,(z*f+x*h)*distance);
   }
   const bouncing=travel>.0001&&!dynamic&&!roundDone;
@@ -486,9 +538,11 @@ function boot(w){
   setCamera(dt);
   const o=origin(), toward=right.set(-forward.y,0,forward.x);
   ballAt.set(o.x,o.y,o.z);
-  const carry=isVenice()&&!dynamic?(1-ramp(0,.40,loadProgress())):0;
+  const carry=!dynamic?(1-ramp(0,.40,loadProgress())):0;
   if(carry){
-   carryPoint.set(camera.position.x+forward.x*.86+toward.x*.36,1.10,camera.position.z+forward.y*.86+toward.z*.36);
+   // The held ball is a view-model: it rides the camera, so looking up or down never changes the grip.
+   // Offset tuned at the resting gaze (pitch .052): .61 m ahead, .175 m below the eye, .04 m to the right.
+   carryPoint.set(.04,-.175*Math.cos(.052)-.61*Math.sin(.052),-(.61*Math.cos(.052)-.175*Math.sin(.052))).applyQuaternion(camera.quaternion).add(camera.position);
    ballAt.lerp(carryPoint,carry);
   }
   if(!reduced&&!charge)ballAt.y+=Math.sin(seconds*2.5)*.012*(1-dribbleWeight);
@@ -498,15 +552,16 @@ function boot(w){
    const x=camera.position.x,z=camera.position.z;
    const sway=.04*Math.sin(dribbleClock/DRIBBLE_BEAT*Math.PI*2);
    camera.getWorldDirection(gaze);
-   const depth=dribbleDepth(d.y,camera.position.y,Math.asin(gaze.y),camera.fov);
-   const side=.57+sway;
-   dribbleDraw.set(x+gaze.x*depth+toward.x*side,d.y,z+gaze.z*depth+toward.z*side);
+   // Ball worked at the right hip, inside arm's reach: ~.50 m ahead, ~.31 m to the side.
+   const flat=Math.hypot(gaze.x,gaze.z)||1,depth=.56+.03*Math.sin(gait),side=.30+sway*.4;
+   dribbleDraw.set(x+gaze.x/flat*depth+toward.x*side,d.y,z+gaze.z/flat*depth+toward.z*side);
+   catchLocal.set(dribbleDraw.x,dribblePose(0).y,dribbleDraw.z);camera.updateMatrixWorld(true);camera.worldToLocal(catchLocal);dribbleRig.catchY=catchLocal.y;
    if(bouncing||finishBounce||!charge)lastDribblePosition.copy(dribbleDraw);
    const blend=ramp(0,1,dribbleWeight);
    ballAt.lerp(lastDribblePosition,blend);
-   dribbleRig.weight=ramp(0,1,dribbleWeight);dribbleRig.touch=d.touch;dribbleRig.swing=Math.sin(gait);
+   dribbleRig.weight=ramp(0,1,dribbleWeight);dribbleRig.tilt=charge?0:DRIBBLE_TILT*dribbleRig.weight;dribbleRig.touch=d.touch;dribbleRig.swing=Math.sin(gait);
   }else{dribbleRig.weight=0;dribbleRig.touch=1;dribbleRig.swing=0;}
-  if(carry>dribbleRig.weight)dribbleRig.weight=carry;
+  // Idle carry is a two-hand chest hold (reference keypose), not the one-hand dribble pocket.
   held.visible=!dynamic&&!orbit&&!roundDone&&!(mode==='contest'&&taken===4);
   heldBonus.visible=!dynamic&&!orbit&&!roundDone&&mode==='contest'&&taken===4;
   if(held.visible||heldBonus.visible){
@@ -519,7 +574,7 @@ function boot(w){
    inHand.quaternion.premultiply(manualTurn);
    inHand.scale.setScalar(1+.05*(1-dribbleWeight));
   }
-  if(isVenice()){
+  {
    camera.updateMatrixWorld(true);
    armBall.copy(dynamic?releasePoint:ballAt);
    camera.worldToLocal(armBall);
@@ -529,8 +584,9 @@ function boot(w){
     projectileLocal.set(dynamic.p.x,dynamic.p.y,dynamic.p.z);camera.worldToLocal(projectileLocal);movingBall=projectileLocal;
    }
    w.arms.update(armBall,dynamic?1:loadProgress(),elapsed,dt,!intro&&!orbit&&!inDialog&&!roundDone,reduced,camera.aspect,dynamic?1:driveProgress(),dribbleRig.weight>.001&&!dynamic?dribbleRig:null,movingBall);
-   w.venice.update(reduced?0:seconds);
-  } else w.arms.root.visible=false;
+   if(isVenice()){w.venice.update(reduced?0:seconds);ambience();}
+   else if(venueName==='brooklyn')w.brooklyn?.update(reduced?0:seconds);
+  }
   const mesh=shotBonus?activeBonus:active;active.visible=!!dynamic&&!shotBonus;activeBonus.visible=!!dynamic&&shotBonus;
   shadow.visible=!!dynamic;
   if(dynamic||dribbleWeight>.075&&!orbit&&!intro){
@@ -559,7 +615,7 @@ function boot(w){
     w.grounded.visible=e.bounce;w.editBall.position.y=e.bounce?Math.abs(Math.sin(seconds*4))*.58-.04:0;
     w.studioShadow.material.opacity=e.bounce?.84-w.editBall.position.y*.5:.94;
     renderer.render(w.editScene,w.ballCamera);
-   }else renderer.render(scene,camera);
+   }else w.post.render();
    lastPaint=now;
   }
  }

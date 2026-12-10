@@ -32,14 +32,19 @@ export function beachAsphalt(){
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
 }
-export function createVenice(parent,sunPosition){
+export function createVenice(parent){
  const group=new T.Group();group.name='Venice Beach';parent.add(group);
  const M=(color,roughness=.9,extra={})=>new T.MeshStandardMaterial({color,roughness,...extra});
  const place=(geo,mat,x,y,z)=>{let o=new T.Mesh(geo,mat);o.position.set(x,y,z);group.add(o);return o};
  const box=(mat,w,h,d,x,y,z)=>place(new T.BoxGeometry(w,h,d),mat,x,y,z);
- const sand=M('#bca17c',.97), sandGround=place(new T.PlaneGeometry(230,110),sand,0,-.015,21);
+ const texLoad=(file,srgb,rep)=>{const t=new T.TextureLoader().load(file);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;return t;};
+ const sandMap=texLoad('./venice/sand.webp?v=33',true,1),sandNormal=texLoad('./venice/sand-normal.webp?v=33',false,1);
+ const sand=M('#e8dccb',.97,{map:sandMap,normalMap:sandNormal,normalScale:new T.Vector2(.9,.9)});
+ // World-space UVs: one ChatGPT sand tile every 3.2 m on any plane size.
+ const worldUV=(geo,w,h,tile)=>{const uv=geo.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*h/tile);return geo;};
+ const sandGround=place(worldUV(new T.PlaneGeometry(230,110),230,110,3.2),sand,0,-.015,21);
  sandGround.rotation.x=-Math.PI/2;sandGround.receiveShadow=true;
- const beach=place(new T.PlaneGeometry(230,76),sand,0,-.017,-39);
+ const beach=place(worldUV(new T.PlaneGeometry(230,76),230,76,3.2),sand,0,-.017,-39);
  beach.rotation.x=-Math.PI/2;beach.receiveShadow=true;
  const walk=M('#a48f79');
  const prom=box(walk,70,.024,3.8,0,-.009,-6.32);prom.receiveShadow=true;
@@ -69,9 +74,9 @@ export function createVenice(parent,sunPosition){
  for(let i=0;i<16;i++)for(const z of [-51.4,-46.6])box(pier,.39,3.59,.48,-44-i*3.59,1.54,z);
  for(const z of [-51.8,-46.2])box(pier,57,.46,.12,-71,3.78,z);
  for(let i=0;i<7;i++)box(hutGlass,3.2,1.6+i%3*.65,2.8,-53-i*5.5,4.18,-49);
- const seaUniforms={elapsed:{value:0}, evening:{value:1},sun:{value:new T.Vector3()}};
+ const seaUniforms={elapsed:{value:0},bright:{value:1},sun:{value:new T.Vector3(0,.2,-1)},sunCol:{value:new T.Color(1,.6,.3)},skyCol:{value:new T.Color(1,1,1)},horizon:{value:new T.Color(.5,.5,.5)}};
  const seaMat=new T.ShaderMaterial({uniforms:seaUniforms,vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,fragmentShader:`
- uniform float elapsed,evening; uniform vec3 sun; varying vec3 world;
+ uniform float elapsed,bright; uniform vec3 sun,sunCol,skyCol,horizon; varying vec3 world;
  void main(){
   float d=distance(world,cameraPosition), z=-world.z;
   float wobble=sin(world.x*.21+z*.10)*.45+sin(world.x*.07-z*.3)*.51;
@@ -81,30 +86,19 @@ export function createVenice(parent,sunPosition){
   float foam=pow(max(0.,sin(wave)),18.)*shore*(.3+.38*pow(max(0.,sin(world.x*.31+wave*.6)),3.));
   vec3 water=mix(vec3(.109,.245,.313),vec3(.243,.378,.405),light*.49+.5);
   water=mix(water,vec3(.43,.50,.53),calm*.64);
-  vec2 flat=normalize(world.xz-cameraPosition.xz),sd=normalize(sun.xz);
-  float glare=pow(max(0.,dot(flat,sd)),47.)*(.23+pow(max(0.,sin(z*6.6+wobble+elapsed*.88)*sin(world.x*3.1+wobble)),2.8)*1.26);
-  water+=vec3(.54,.55,.54)*foam+vec3(1.,.51,.18)*glare*shore;
-  gl_FragColor=vec4(water*evening,1.);
+  vec2 flatDir=normalize(world.xz-cameraPosition.xz),sd=normalize(sun.xz);
+  float glare=pow(max(0.,dot(flatDir,sd)),47.)*(.23+pow(max(0.,sin(z*6.6+wobble+elapsed*.88)*sin(world.x*3.1+wobble)),2.8)*1.26);
+  // Lit by the hour: body colour under the sky ambient, horizon reflection at grazing angles, sun glitter in its own colour.
+  vec3 body=water*skyCol*bright+vec3(.54,.55,.54)*foam*bright;
+  float fres=.18+.55*calm;
+  water=mix(body,horizon*.9,fres)+sunCol*glare*shore*2.2;
+  gl_FragColor=vec4(water,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
  const sea=place(new T.PlaneGeometry(480,240),seaMat,0,-.011,-144);
  sea.rotation.x=-Math.PI/2;
- const skyU={sun:{value:new T.Vector3().copy(sunPosition).normalize()},evening:{value:1}};
- const skyMat=new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 sky;void main(){sky=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
- uniform vec3 sun; uniform float evening; varying vec3 sky;
- void main(){
-  vec3 d=normalize(sky);float y=max(0.,d.y);
-  vec3 col=mix(vec3(.88,.70,.51),vec3(.107,.279,.505),pow(smoothstep(-.075,.73,d.y),.52));
-  float s=max(0.,dot(d,sun));col+=vec3(1.,.51,.22)*(pow(s,13.)*.55+pow(s,137.)*.91+smoothstep(.99923,.99983,s)*6.5);
-  float cloud=pow(max(0.,sin(d.x*23.+d.y*43.+sin(d.z*14.)*.61)*sin(d.y*56.-d.x*14.+sin(d.z*10.))),2.1);
-  col=mix(col,vec3(.92,.79,.64),cloud*.25*smoothstep(.04,.31,y)*(1.-smoothstep(.42,.75,y)));
-  gl_FragColor=vec4(col*evening,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
- }`});
- const sky=place(new T.SphereGeometry(130,38,20),skyMat,0,2,0);
- sky.renderOrder=-10;sky.frustumCulled=false;
+
 
  // Chaise, clothes and spectators built as instanced solids, rather than a flat crowd card.
  const ball=new T.SphereGeometry(1,13,9),cyl=new T.CylinderGeometry(.8,1,1,10);
@@ -120,7 +114,7 @@ export function createVenice(parent,sunPosition){
   obj.scale.set(r1,B.length(),r2);obj.quaternion.setFromUnitVectors(axis,B.normalize());obj.updateMatrix();inst(geo,mat);
  }
  const cornice=M('#353537',.78), wall=M('#25272b',1);
- const muralTex=new T.TextureLoader().load('./venice/mamba-wall.webp?v=12');muralTex.colorSpace=T.SRGBColorSpace;muralTex.anisotropy=4;
+ const muralTex=new T.TextureLoader().load('./venice/mamba-wall.webp?v=33');muralTex.colorSpace=T.SRGBColorSpace;muralTex.anisotropy=4;
  const mural = M('#dddddc',1,{map:muralTex});
  const muralWall=new T.Group();muralWall.position.set(-10.14,0,.9);muralWall.rotation.y=1.31;group.add(muralWall);
  const muralPart=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);muralWall.add(o);return o;};
@@ -165,7 +159,10 @@ export function createVenice(parent,sunPosition){
    segment(cyl,skins[id%skins.length],[x+s*.164,1.35,z],[x+s*.21,.80,z-.047*s],.044);
   }
  }
- const bark=M('#805d3c',.95), scar=M('#513927',.91);
+ // Palm bark from ChatGPT (leaf-base scales and fibre), made seamless; one tile per ~0.4 x 0.3 m segment.
+ const barkTex=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=8;return t;};
+ const barkMap=barkTex('./venice/palm-bark.webp?v=33',true),barkNormal=barkTex('./venice/palm-bark-normal.webp?v=33',false);
+ const bark=M('#c4b09a',.95,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)}), scar=M('#ad9580',.93,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)});
  const trunkGeo=new T.CylinderGeometry(.91,1,1,9);
  let randSeed=8339;const rand=()=>((randSeed=(Math.imul(randSeed,1664525)+1013904223)>>>0)/4294967296);
  const leafP=[], leafC=[];
@@ -205,11 +202,11 @@ export function createVenice(parent,sunPosition){
   const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((v,i)=>m.setMatrixAt(i,v));
   m.castShadow=true;group.add(m);
  }
- function weather(name){
-  const power={fog:.84,sun:1.04,dusk:1,rain:.61,night:.24}[name]??1;
-  skyU.evening.value=seaUniforms.evening.value=power;
-  seaUniforms.sun.value.copy(skyU.sun.value.copy(sunPosition).normalize());
+ function setSky(S){
+  seaUniforms.sun.value.copy(S.sunUp?S.sunDir:S.moonDir);
+  const k=S.sunUp?1:.05;seaUniforms.sunCol.value.copy(S.lightColor).multiplyScalar(Math.min(1.4,S.lightIntensity/4.4)*k+.0001);
+  seaUniforms.skyCol.value.copy(S.skyColor);seaUniforms.bright.value=S.ambient*.95;seaUniforms.horizon.value.copy(S.horizon);
  }
  group.visible=false;
- return {group,weather,update(t){seaUniforms.elapsed.value=t;}};
+ return {group,setSky,update(t){seaUniforms.elapsed.value=t;}};
 }
