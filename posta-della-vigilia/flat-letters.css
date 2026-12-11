@@ -1,0 +1,38 @@
+/* Mail arrives in 3D; the opened sheet is a readable, camera-facing dialog. */
+#modal[data-view]:not([data-view="gift"]){
+  box-sizing:border-box;
+  width:min(594px,calc(100% - 24px));
+  max-width:calc(100% - 24px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-x:none;
+  transform:none;
+}
+#modal[data-view]:not([data-view="gift"])[open]{
+  animation:flat-letter-arrival .38s cubic-bezier(.16,.76,.34,1) both;
+}
+#modal[data-view]:not([data-view="gift"]) :is(.paper,#body,form,fieldset,details,.form-row,.actions-list){
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+  overflow-wrap:anywhere;
+}
+#modal[data-view]:not([data-view="gift"]) :is(p,h2,li,label,summary,button,a){
+  overflow-wrap:anywhere;
+}
+#modal[data-view]:not([data-view="gift"]) :is(input,textarea,select,button,img){
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+#modal[data-view]:not([data-view="gift"]) button{white-space:normal}
+#modal[data-view]:not([data-view="gift"]) .actions-list{overflow-x:hidden}
+#modal[data-view]:not([data-view="gift"]) textarea{overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#modal[data-view]:not([data-view="gift"]) .presents{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+@keyframes flat-letter-arrival {
+  from {opacity:0;transform:translate(clamp(-20vw,var(--letter-dx,0px),20vw),clamp(-18vh,var(--letter-dy,18px),18vh)) scale(.72)}
+  to {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #modal[data-view]:not([data-view="gift"])[open]{animation:none}
+}
