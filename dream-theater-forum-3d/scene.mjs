@@ -1,6 +1,6 @@
 import {rome} from './rome.mjs?v=rome-2';
 import {unavailable,seatingRows} from './unavailable.mjs?v=assago-ortho-1';
-import {buildRomeStage,ledTiles} from './stage-rome.mjs?v=seat-depth-1';
+import {buildRomeStage,ledTiles,LED} from './stage-rome.mjs?v=seat-depth-1';
 import {sectors,shell,position,world,deckHeight,color,mix,target} from './map.mjs?v=assago-ortho-1';
 const V=(x,y,z)=>[x,y,z], sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), unit=a=>a.map(v=>v/Math.hypot(...a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function buildScene(venue=null){
@@ -111,7 +111,7 @@ export function loadLed(redraw){
  led=new Image();led.onload=redraw;led.src=new URL('./dream-theater-led-3x1.webp',import.meta.url).href;
 }
 function paintTriangle(ctx,screen,uv,img){
- const [p,q,r]=screen,[a,b,c]=uv.map(([u,v])=>[u*img.naturalWidth,v*img.naturalHeight]);
+ const [p,q,r]=screen,[a,b,c]=uv.map(([u,v])=>[u*(img.naturalWidth||img.width),v*(img.naturalHeight||img.height)]);
  const x=b[0]-a[0],y=b[1]-a[1],z=c[0]-a[0],w=c[1]-a[1],d=x*w-y*z;
  if(Math.abs(d)<1e-8)return;
  const lin=(k)=>[((q[k]-p[k])*w-(r[k]-p[k])*y)/d,((r[k]-p[k])*x-(q[k]-p[k])*z)/d];
@@ -194,14 +194,14 @@ function depthMask(ctx,w,h,project,faces){
   if(clipped)ctx.restore();
  };
 }
-export function draw(canvas,cam,people,city){
+export function draw(canvas,cam,people,city,liveFrame){
  const assets=city==='roma'?(romeAssets??=ready(rome)) :(assagoAssets??=ready(null));
  const ctx=canvas.getContext('2d',{alpha:false}), w=canvas.width, h=canvas.height;
  const f=V(Math.cos(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.sin(cam.yaw)*Math.cos(cam.pitch)),r=unit(cross(f,V(0,1,0))),up=cross(r,f), focal=w/(2*Math.tan(33*Math.PI/180));
  const toCam=p=>{const v=sub(p,cam.p);return [dot(v,r),dot(v,up),dot(v,f)]};
  const project=([x,y,z])=>[w/2+x*focal/z,h/2-y*focal/z];
  const horizon=ctx.createLinearGradient(0,0,0,h);horizon.addColorStop(0,'#0c1024');horizon.addColorStop(1,'#252b40');ctx.fillStyle=horizon;ctx.fillRect(0,0,w,h);
- const queue=[], n=.15;
+ const queue=[], n=.15, screenImage=liveFrame?.canvas??(led?.complete&&led.naturalWidth?led:null);
  function add(face){
   const vertices=face.p.map(toCam);if(vertices.every(v=>v[2]<n))return;
   const c=[],uv=[];
@@ -222,7 +222,7 @@ export function draw(canvas,cam,people,city){
    g.addColorStop(0,q.c);g.addColorStop(.52,q.c);g.addColorStop(1,'#362f40');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();return;
   }
-  if(q.texture&&led?.complete&&led.naturalWidth){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],led);return;}
+  if(q.texture&&screenImage){for(let i=1;i<q.s.length-1;i++)paintTriangle(ctx,[q.s[0],q.s[i],q.s[i+1]],[q.uv[0],q.uv[i],q.uv[i+1]],screenImage);return;}
   ctx.beginPath();for(let i=0;i<q.s.length;i++){const [x,y]=q.s[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();
  }
  // A camera inside the enclosure always sees its surfaces behind the stage and seats.
@@ -256,6 +256,12 @@ export function draw(canvas,cam,people,city){
  }
  const seats=[];
  for(const [p,c,sz] of assets.points){
+  // The emissive LED is opaque. Avoid tiny gaps between Canvas tiles
+  // letting the seats behind the new texture ghost through.
+  if(liveFrame&&p[0]<LED.x&&cam.p[0]>LED.x){
+   const t=(LED.x-cam.p[0])/(p[0]-cam.p[0]), y=mix(cam.p[1],p[1],t), z=mix(cam.p[2],p[2],t);
+   if(y>LED.y+.025&&y<LED.y+LED.height-.025&&Math.abs(z)<LED.width/2-.025)continue;
+  }
   const a=toCam(p);if(a[2]<.15)continue;
   const [x,y]=project(a),size=Math.min(w*.017,sz*focal*.13/a[2]);
   if(x+size/2<0||x-size/2>w||y+size*.15<0||y-size*.65>h)continue;

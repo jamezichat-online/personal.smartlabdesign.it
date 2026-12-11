@@ -140,7 +140,8 @@ export function gpuScene(canvas,repaint){
   sizes.forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,stride*4,offset*4);if(instances)gl.vertexAttribDivisor(i,1);offset+=s;});
   return {vao,count:data.length/stride};
  };
- const cache=new Map(),fullscreen=gl.createVertexArray(), texture=gl.createTexture();
+ const cache=new Map(),fullscreen=gl.createVertexArray(), texture=gl.createTexture(), screenFrame=gl.createTexture();
+ let frameRevision=-1,frameWidth=0,frameHeight=0;
  const fillTexture=()=>{
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -159,7 +160,7 @@ export function gpuScene(canvas,repaint){
  poster.src=new URL('./dream-theater-led-3x1.webp',import.meta.url).href;
  const lens=1/Math.tan(33*Math.PI/180);
  let checked=false;
- return function drawGPU(cam,people,city){
+ return function drawGPU(cam,people,city,liveFrame){
   if(gl.isContextLost())return false;
   if(!cache.has(city)){
    const [opaque,audience,spots,screen]=geometry(city);
@@ -186,7 +187,20 @@ export function gpuScene(canvas,repaint){
   gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);backdrop(false);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);uniforms(mesh);gl.uniform1i(mesh.crowd,0);batch(opaque);
   if(people){gl.uniform1i(mesh.crowd,1);batch(audience);}
-  uniforms(led);gl.bindTexture(gl.TEXTURE_2D,texture);batch(screen);
+  uniforms(led);
+  if(liveFrame){
+   gl.bindTexture(gl.TEXTURE_2D,screenFrame);
+   if(liveFrame.revision!==frameRevision){
+    const c=liveFrame.canvas;
+    if(c.width!==frameWidth||c.height!==frameHeight){
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);frameWidth=c.width;frameHeight=c.height;
+    }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);
+    frameRevision=liveFrame.revision;
+   }
+  }else gl.bindTexture(gl.TEXTURE_2D,texture);
+  batch(screen);
   uniforms(seats);gl.bindVertexArray(spots.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,6,spots.count);
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);backdrop(true);gl.disable(gl.BLEND);
   if(!checked){checked=true;if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL scene failed its first frame');}
