@@ -1,5 +1,5 @@
-import {attachWheel} from './b20-stage.mjs';
-import {ASSIGNMENTS,seatLabel} from './b20-crew-assignments.mjs';
+import {attachWheel} from './b20-stage.mjs?v=crew-public-2';
+import {ASSIGNMENTS,seatLabel} from './b20-crew-assignments.mjs?v=2';
 export const COUNT=ASSIGNMENTS.length;
 export const wraps=(n,count=COUNT)=>((n%count)+count)%count;
 export const offset=(i,n)=>wraps(i-n+3)-3;

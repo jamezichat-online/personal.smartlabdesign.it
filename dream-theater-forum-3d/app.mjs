@@ -5,8 +5,8 @@ import {sectors as seatsAssago,shell as hullAssago,concourse,stage as stageAssag
 import {draw,loadLed} from './scene.mjs?v=b20-3';
 import {gpuScene} from './scene-gpu.mjs?v=b20-3';
 import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=assago-ortho-1';
-import {installCrew} from './b20-crew.mjs?v=crew-public-1';
-import {makeStage,stagePose,stageFlightPosition} from './b20-stage.mjs?v=crew-public-1';
+import {installCrew} from './b20-crew.mjs?v=crew-public-2';
+import {makeStage,stagePose,stageFlightPosition} from './b20-stage.mjs?v=crew-public-2';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
 const params=new URLSearchParams(location.search);
 const isRome=params.get('tappa')==='roma', useStage=!isRome;

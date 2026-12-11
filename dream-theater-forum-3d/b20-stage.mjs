@@ -1,4 +1,4 @@
-import {ASSIGNMENTS,seatLabel} from './b20-crew-assignments.mjs';
+import {ASSIGNMENTS,seatLabel} from './b20-crew-assignments.mjs?v=2';
 import {projector} from './stage-lights.mjs';
 import {LED,ledTiles} from './stage-rome.mjs';
 
