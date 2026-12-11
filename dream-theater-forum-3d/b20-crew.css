@@ -62,3 +62,36 @@
 #map .crew-sector.active .crew-pulse{opacity:0;animation:none}
 @keyframes b20-glow{0%,100%{opacity:.57;stroke:#ffeaa4;stroke-width:3.1}50%{opacity:1;stroke:#fff4bb;stroke-width:7;filter:drop-shadow(0 0 5px #ffe981)}}
 @media(prefers-reduced-motion:reduce){#map .crew-sector .crew-pulse{animation:none}}
+
+/* On a portrait phone the price and the Crew CTA have real, separate rows.
+   The 3D canvases stay full-bleed behind both. */
+@media (max-width:600px) and (orientation:portrait){
+ #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden])){
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto auto;
+ }
+ #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden]))>canvas{
+  position:absolute;inset:0;
+ }
+ #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden])) #positionCard{
+  position:relative;inset:auto;grid-area:3/1;justify-self:start;align-self:end;
+  margin:0 10px 10px;z-index:2;
+ }
+ #visuale:not([data-crew-scene]) #crew-trigger:not([hidden]){
+  position:relative;inset:auto;grid-area:2/1;justify-self:end;align-self:end;
+  min-height:44px;max-width:calc(100% - 20px);margin:0 10px 8px;
+  padding:4px 7px;gap:6px;animation-name:crew-portrait-appear;
+ }
+ #crew-trigger .crew-fan{width:32px;height:24px;flex:none}
+ #crew-trigger .crew-intro strong{font-size:12px}
+ #crew-trigger .crew-intro small{font-size:10px}
+ #crew-trigger .crew-openmark{font-size:16px}
+}
+@keyframes crew-portrait-appear{
+ from{transform:translateY(-7px);opacity:0}
+ to{transform:none;opacity:1}
+}
+@media (max-width:600px) and (orientation:portrait) and (prefers-reduced-motion:reduce){
+ #visuale:not([data-crew-scene]) #crew-trigger:not([hidden]){animation:none}
+}
