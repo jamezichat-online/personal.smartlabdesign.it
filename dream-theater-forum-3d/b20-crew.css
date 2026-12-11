@@ -58,9 +58,13 @@
 .crew-stage-nav button{cursor:pointer;border-color:#d7ad746f;color:#ffebc4;white-space:nowrap}.crew-stage-nav button:focus-visible{outline:2px solid #ffd28b;outline-offset:3px}
 @media(max-width:440px){.crew-stage-nav{padding:8px;gap:7px}.crew-stage-nav .stage-back{padding:5px;font-size:10px}.stage-arrows{gap:4px}.stage-arrows button{width:32px;height:36px}.stage-identity strong{font-size:13px}}
 .region.crew-sector{opacity:1}
-#map .crew-sector .crew-pulse{fill:none;stroke:#ffeaa4;stroke-width:3.3;stroke-linejoin:round;opacity:.76;animation:b20-glow 2.45s ease-in-out 3}
+#map .crew-sector .crew-pulse{
+ fill:rgba(255,201,65,.14);stroke:#fff2ad;stroke-width:4.6;stroke-linejoin:round;
+ filter:drop-shadow(0 0 3px #ffd45e) drop-shadow(0 0 9px rgba(255,173,35,.88));
+ opacity:.86;animation:b20-glow 2.45s ease-in-out 3
+}
 #map .crew-sector.active .crew-pulse{opacity:0;animation:none}
-@keyframes b20-glow{0%,100%{opacity:.57;stroke:#ffeaa4;stroke-width:3.1}50%{opacity:1;stroke:#fff4bb;stroke-width:7;filter:drop-shadow(0 0 5px #ffe981)}}
+@keyframes b20-glow{0%,100%{opacity:.86}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#map .crew-sector .crew-pulse{animation:none}}
 
 /* On a portrait phone the price and the Crew CTA have real, separate rows.
