@@ -57,7 +57,6 @@ for(const s of sectors){
  svg(g,'polygon',{points:pts(s.points),fill:color[s.tone]});
  if(!isRome&&s.id==='B20'){
   g.classList.add('crew-sector');
-  svg(g,'polygon',{points:pts(s.points),class:'crew-pulse','aria-hidden':'true','pointer-events':'none'});
   g.setAttribute('aria-description','Apri la visuale per scoprire La nostra crew.');
  }
  const [x,y]=position(s,.5,.5);
@@ -67,6 +66,16 @@ for(const s of sectors){
  g.addEventListener('click',()=>select(s.id,.5,.5));
  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(s.id,.5,.5);}});
  const o=new Option(label(s),s.id);sectorSelect.add(o);
+}
+// Draw the B20 beacon above every sector so adjacent polygons cannot cover the halo.
+if(!isRome){
+ const crew=sectors.find(s=>s.id==='B20');
+ if(crew){
+  const beacon=svg(map,'g',{class:'crew-beacon','aria-hidden':'true','pointer-events':'none'});
+  for(const name of ['crew-beacon-rim','crew-beacon-wave']){
+   svg(beacon,'polygon',{points:pts(crew.points),class:name,'vector-effect':'non-scaling-stroke'});
+  }
+ }
 }
 pin=svg(map,'circle',{r:9,fill:'#fff5e0',stroke:'#10172a','stroke-width':4,'pointer-events':'none'});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
