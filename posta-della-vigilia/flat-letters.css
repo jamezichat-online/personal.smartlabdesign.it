@@ -1,5 +1,5 @@
 /* Mail arrives in 3D; the opened sheet is a readable, camera-facing dialog. */
-#modal[data-view]:not([data-view="gift"]){
+#modal[data-view]:not([data-view=""]){
   box-sizing:border-box;
   width:min(594px,calc(100% - 24px));
   max-width:calc(100% - 24px);
@@ -8,31 +8,186 @@
   overscroll-behavior-x:none;
   transform:none;
 }
-#modal[data-view]:not([data-view="gift"])[open]{
+#modal[data-view]:not([data-view=""])[open]{
   animation:flat-letter-arrival .38s cubic-bezier(.16,.76,.34,1) both;
 }
-#modal[data-view]:not([data-view="gift"]) :is(.paper,#body,form,fieldset,details,.form-row,.actions-list){
+#modal[data-view]:not([data-view=""]) :is(.paper,#body,form,fieldset,details,.form-row,.actions-list){
   box-sizing:border-box;
   min-inline-size:0;
   max-inline-size:100%;
   overflow-wrap:anywhere;
 }
-#modal[data-view]:not([data-view="gift"]) :is(p,h2,li,label,summary,button,a){
+#modal[data-view]:not([data-view=""]) :is(p,h2,li,label,summary,button,a){
   overflow-wrap:anywhere;
 }
-#modal[data-view]:not([data-view="gift"]) :is(input,textarea,select,button,img){
+#modal[data-view]:not([data-view=""]) :is(input,textarea,select,button,img){
   box-sizing:border-box;
   min-inline-size:0;
   max-inline-size:100%;
 }
-#modal[data-view]:not([data-view="gift"]) button{white-space:normal}
-#modal[data-view]:not([data-view="gift"]) .actions-list{overflow-x:hidden}
-#modal[data-view]:not([data-view="gift"]) textarea{overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
-#modal[data-view]:not([data-view="gift"]) .presents{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+#modal[data-view]:not([data-view=""]) button{white-space:normal}
+#modal[data-view]:not([data-view=""]) .actions-list{overflow-x:hidden}
+#modal[data-view]:not([data-view=""]) textarea{overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#modal[data-view]:not([data-view=""]) .presents{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
 @keyframes flat-letter-arrival {
   from {opacity:0;transform:translate(clamp(-20vw,var(--letter-dx,0px),20vw),clamp(-18vh,var(--letter-dy,18px),18vh)) scale(.72)}
   to {opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){
-  #modal[data-view]:not([data-view="gift"])[open]{animation:none}
+  #modal[data-view]:not([data-view=""])[open]{animation:none}
 }
+
+#modal[data-view="postcard"]{width:min(650px,calc(100% - 24px))}
+#modal[data-view="postcard"] .paper{padding-inline:clamp(10px,4vw,27px)}
+#modal[data-view="postcard"][open]{animation:postcard-dialog .60s cubic-bezier(.20,.69,.22,1) both}
+#modal[data-view="postcard"] .santa-choose{justify-content:center;margin:.9rem 0 .45rem}
+@keyframes postcard-dialog{
+ from{opacity:0;transform:translate(clamp(-34vw,var(--letter-dx,0px),34vw),clamp(-31dvh,var(--letter-dy,18px),31dvh)) scale(.35)}
+ to{opacity:1;transform:none}
+}
+.postcard-space{perspective:1200px;display:grid;max-width:560px;margin:12px auto;font-size:clamp(13px,3.8vw,22px)}
+.postcard-turn{display:grid;transform-style:preserve-3d;transform:rotateY(-180deg);animation:postcard-turn 1.22s cubic-bezier(.34,.04,.22,1) both}
+@keyframes postcard-turn{0%,27%{transform:rotateX(-7deg) rotateY(0)}100%{transform:rotateX(0) rotateY(-180deg)}}
+.postcard-front,.postcard-back{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;box-shadow:0 6px 20px #37190e37;overflow:hidden}
+.postcard-front{background:#e8c994;min-height:100%;display:grid;place-items:center}
+.postcard-front img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.postcard-front{position:relative}
+.postcard-back{transform:rotateY(180deg);display:grid;grid-template-columns:66% 34%;aspect-ratio:480/455;align-items:stretch;
+ border:1px solid #aa8253;color:#4f2222;
+ background:repeating-linear-gradient(3deg,#9b63380c 0px,transparent 1px 5px),radial-gradient(ellipse at 34% 30%,#fff5d8,#edd2a0 82%,#ddba84);
+ padding:clamp(9px,2.4vw,24px)}
+.postcard-hand,.postcard-route{font-family:"Bradley Hand","Apple Chancery","Segoe Print",cursive;font-weight:600;line-height:1.26}
+.postcard-hand{align-self:center;padding-right:.62em}
+#modal .postcard-hand p{margin:0 0 .63em;font:inherit;line-height:1.26}
+#modal .postcard-hand p.postcard-sign{margin:0;padding-top:.12em;color:#832c35}
+.postcard-route{position:relative;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #79573588;padding-left:.58em}
+.postcard-route img{position:absolute;right:4%;top:0;width:58%;height:auto;transform:rotate(5deg);filter:drop-shadow(1px 2px 1px #68472e48)}
+.postmark{position:absolute;top:17%;left:5%;border:1px solid #79553da0;border-radius:50%;aspect-ratio:1;width:42%;display:grid;place-content:center;text-align:center;
+ transform:rotate(-17deg);font:700 clamp(5px,1.2vw,9px)/1.15 Georgia,serif;letter-spacing:.03em;color:#79553dc7;pointer-events:none}
+#modal .postcard-route p{font:inherit;margin:.8em 0 .20em}
+.postcard-route i{display:block;border-bottom:1px solid #9a795a70;margin:.34em 0;width:95%}
+@media (max-width:420px){.postcard-space{font-size:clamp(12px,3.55vw,15px)}.postcard-back{min-height:255px}}
+@media (prefers-reduced-motion:reduce){
+ #modal[data-view="postcard"][open],.postcard-turn{animation:none}
+}
+@font-face{font-family:"Santa Hand";src:url('fonts/caveat-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+#modal[data-view="postcard"] :is(.kicker,#modal-title){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0}
+#modal[data-view="postcard"] .paper{padding-top:clamp(35px,5vw,47px)}
+.postcard-space{font-size:clamp(17px,4.7vw,27px)}
+.postcard-hand,.postcard-route{font-family:"Santa Hand","Bradley Hand","Apple Chancery",cursive}
+@media (max-width:420px){.postcard-space{font-size:clamp(16px,4.45vw,19px)}}
+.postcard-space{font-size:clamp(17px,4.55vw,25px)}
+.postcard-back{overflow:visible;min-height:min-content}
+@media (max-width:420px){.postcard-space{font-size:clamp(16px,4.38vw,18px)}}
+
+.postcard-turn{animation:none;transition:transform .82s cubic-bezier(.27,.08,.23,1)}
+.postcard-turn[data-arrival="true"]{animation:postcard-turn 1.22s cubic-bezier(.34,.04,.22,1) both}
+.postcard-turn[data-face="front"]{transform:rotateY(0deg)}
+.postcard-back{aspect-ratio:455/480}
+.postcard-tools{text-align:center;margin-top:.7rem}
+.postcard-tools button{margin:0 auto}
+@media (prefers-reduced-motion:reduce){.postcard-turn,.postcard-turn[data-arrival="true"]{animation:none;transition:none}}
+
+/* Keep the postcard, close button and controls in a single view. */
+#modal[data-view="postcard"]{
+  max-height:calc(100svh - 20px);
+}
+#modal[data-view="postcard"] .paper{
+  padding-block:46px 14px;
+}
+#modal[data-view="postcard"] #body{position:relative}
+#modal[data-view="postcard"] .postcard-space{
+  width:min(100%,560px,calc((100svh - 226px) * .9479));
+  margin:0 auto;
+  container-type:inline-size;
+}
+#modal[data-view="postcard"] .postcard-turn{
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  aspect-ratio:455/480;
+}
+#modal[data-view="postcard"] .postcard-front{min-height:0}
+#modal[data-view="postcard"] .postcard-back{
+  min-height:0;
+  aspect-ratio:auto;
+  padding:4cqw;
+  grid-template-columns:minmax(0,66fr) minmax(0,34fr);
+  font-size:clamp(12px,5cqw,25px);
+}
+#modal[data-view="postcard"] .postcard-hand{align-self:center;line-height:1.2}
+#modal[data-view="postcard"] .postcard-hand p{line-height:1.2;margin-bottom:.43em}
+#modal[data-view="postcard"] .postcard-hand p.postcard-sign{margin-bottom:0}
+#modal[data-view="postcard"] .postcard-route{justify-content:flex-end;padding-bottom:.48em}
+#modal[data-view="postcard"] .postcard-route img{
+  display:block;
+  width:67%;
+  max-height:39%;
+  object-fit:contain;
+  object-position:top right;
+  top:1%;
+  right:4%;
+  z-index:1;
+}
+#modal[data-view="postcard"] .postmark{top:26%;z-index:2}
+#modal[data-view="postcard"] .postcard-tools{margin-top:8px}
+#modal[data-view="postcard"] .santa-choose{margin:8px 0 0;gap:8px}
+#modal[data-view="postcard"] .paper details.settings{
+  padding:0;
+  margin:6px auto 0;
+  border:none;
+  background:none;
+  text-align:center;
+}
+#modal[data-view="postcard"] details.settings[open] .actions-list{
+  position:absolute;
+  z-index:3;
+  box-sizing:border-box;
+  inset:auto 0 34px;
+  max-height:min(46svh,310px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  text-align:left;
+  padding:12px 15px 12px 34px;
+  margin:0 auto;
+  border:1px solid #aa8253;
+  border-radius:8px;
+  background:#fff0d3;
+  box-shadow:0 6px 25px #51371757;
+}
+@media (orientation:landscape) and (max-height:530px){
+  #modal[data-view="postcard"]{
+    width:min(690px,calc(100% - 24px));
+  }
+  #modal[data-view="postcard"] .paper{padding:18px 58px 18px 18px}
+  #modal[data-view="postcard"] #body{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(108px,.75fr);
+    gap:7px 12px;
+    align-content:center;
+    align-items:center;
+  }
+  #modal[data-view="postcard"] .postcard-space{
+    grid-column:1;
+    grid-row:1 / span 3;
+    width:min(100%,calc((100svh - 70px) * .9479));
+  }
+  #modal[data-view="postcard"] :is(.postcard-tools,.santa-choose,details.settings){
+    grid-column:2;
+    margin:0;
+  }
+  #modal[data-view="postcard"] details.settings[open] .actions-list{inset:auto 0 0}
+}
+
+/* The unwrapping surfaces are part of the flat mail dialog. Clip dispersion
+   at the counter, not at the package, so paper still lifts naturally. */
+#modal[data-view="gift"] .packing-counter{
+  margin-inline:0;
+  overflow:hidden;
+  overflow:clip;
+}
+#modal[data-view="gift"] .unbox-paper{
+  width:min(53%,253px);
+}
+#modal[data-view="gift"] .paper-face{
+  transform:none;
+}
+#modal[data-view="gift"] .form-row{flex-wrap:wrap}
