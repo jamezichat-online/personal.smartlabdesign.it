@@ -213,3 +213,5 @@ body.no-webgl.boutique-mode #boardFace[data-panel="parents"][data-simulation="tr
 body.no-webgl.boutique-mode #boardFace[data-panel="parents"] .shelf-tools :is(#replay-story,#sound,#parent-back){
  box-sizing:border-box;inline-size:32px;block-size:32px;min-height:32px;padding:0;display:inline-grid;place-items:center
 }
+
+.underwrap.underwrap-photo{padding:0}.underwrap.underwrap-photo img{padding:0;min-height:0;display:block}
