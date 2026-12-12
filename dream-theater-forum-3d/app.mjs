@@ -5,6 +5,7 @@ import {sectors as seatsAssago,shell as hullAssago,concourse,stage as stageAssag
 import {draw,loadLed} from './scene.mjs?v=b20-3';
 import {gpuScene} from './scene-gpu.mjs?v=b20-3';
 import {sectorFare as fareAssago,priceBands as bandsAssago} from './prices.mjs?v=assago-ortho-1';
+import {crewSound} from './b20-crew-audio.mjs?v=1';
 import {installCrew} from './b20-crew.mjs?v=crew-public-2';
 import {makeStage,stagePose,stageFlightPosition} from './b20-stage.mjs?v=crew-public-2';
 const $=s=>document.getElementById(s), ws=$('view'), map=$('map'), ns='http://www.w3.org/2000/svg';
@@ -82,11 +83,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const viewSection=$('visuale');
 const stageshow=useStage?makeStage(viewSection,reduced,render,()=>leaveCrew(true)):null;
 const crew=!isRome?installCrew(viewSection,reduced,useStage?openCrew:null):null;
+const crewMusic=useStage?crewSound():null;
 let stageState=null, screenFrame=null;
 function setShowAudience(on){if(people!==on)$('crowd').click();}
 function setShowLights(on){if(($('lights').getAttribute('aria-pressed')==='true')!==on)$('lights').click();}
 function openCrew(){
  if(stageState||current?.id!=='B20')return;
+ crewMusic?.play();
  const before={...cam,p:[...cam.p]};
  stageState={before,people,lights:$('lights').getAttribute('aria-pressed')==='true'};
  const state=stageState;
@@ -104,6 +107,7 @@ function openCrew(){
 }
 function leaveCrew(returnToPlace){
  if(!stageState)return;
+ crewMusic?.fade();
  const old=stageState;stageState=null;screenFrame=null;stageshow.stop();
  delete viewSection.dataset.crewScene;
  setShowAudience(old.people);setShowLights(old.lights);
@@ -171,7 +175,7 @@ for(const {tone,name,fare,sectors:list} of priceBands()){
 }
 const neutral=document.createElement('li');neutral.append(swatch('off'),'Settori non selezionabili');$('fareLegend').append(neutral);
 function select(id,d,a){
- const s=sectors.find(x=>x.id===id);if(!s)return;leaveCrew(false);crew?.selected(id,current?.id);current={id,d,a};sectorSelect.value=id;
+ const s=sectors.find(x=>x.id===id);if(!s)return;leaveCrew(false);if(id==='B20')crewMusic?.prime();crew?.selected(id,current?.id);current={id,d,a};sectorSelect.value=id;
  const floor=id==='P';[...depth.options].forEach((o,i)=>o.textContent=(floor?['Verso il palco','Metà parterre','Fondo parterre']:['Prime file','Metà settore','Ultime file'])[i]);depth.value=String(d);across.value=String(a);
  const [x,y]=position(s,d,a);pin.setAttribute('cx',x);pin.setAttribute('cy',y);
  for(const [k,el] of regions){el.classList.toggle('active',k===id);el.setAttribute('aria-pressed',String(k===id));}
