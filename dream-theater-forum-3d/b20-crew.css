@@ -112,3 +112,27 @@
 @media (max-width:600px) and (orientation:portrait) and (prefers-reduced-motion:reduce){
  #visuale:not([data-crew-scene]) #crew-trigger:not([hidden]){animation:none}
 }
+
+/* Desktop CTA: larger type and artwork, with breathing room beside the fare. */
+@media (min-width:601px) and (hover:hover) and (pointer:fine){
+ #crew-trigger{min-width:286px;min-height:64px;gap:14px;padding:10px 15px 10px 11px;border-radius:14px}
+ #crew-trigger .crew-fan{width:58px;height:40px;flex:none}
+ #crew-trigger .crew-intro strong{font-size:16px}
+ #crew-trigger .crew-intro small{font-size:13px}
+ #crew-trigger .crew-openmark{font-size:24px;margin-left:auto}
+}
+@media (hover:hover) and (pointer:fine){
+ @media (601px <= width <= 700px) or (900px < width <= 1180px){
+  #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden])){
+   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto
+  }
+  #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden]))>canvas{position:absolute;inset:0}
+  #visuale:not([data-crew-scene]) .canvasarea:has(#crew-trigger:not([hidden])) #positionCard{
+   position:relative;inset:auto;grid-area:3/1;justify-self:start;align-self:end;margin:0 16px 15px;z-index:2
+  }
+  #visuale:not([data-crew-scene]) #crew-trigger:not([hidden]){
+   position:relative;inset:auto;grid-area:2/1;justify-self:end;align-self:end;margin:0 14px 8px;
+   animation-name:crew-portrait-appear
+  }
+ }
+}
