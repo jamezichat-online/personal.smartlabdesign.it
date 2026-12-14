@@ -38,7 +38,7 @@ export function createVenice(parent){
  const place=(geo,mat,x,y,z)=>{let o=new T.Mesh(geo,mat);o.position.set(x,y,z);group.add(o);return o};
  const box=(mat,w,h,d,x,y,z)=>place(new T.BoxGeometry(w,h,d),mat,x,y,z);
  const texLoad=(file,srgb,rep)=>{const t=new T.TextureLoader().load(file);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;return t;};
- const sandMap=texLoad('./venice/sand.webp?v=33',true,1),sandNormal=texLoad('./venice/sand-normal.webp?v=33',false,1);
+ const sandMap=texLoad('./venice/sand.webp?v=34',true,1),sandNormal=texLoad('./venice/sand-normal.webp?v=34',false,1);
  const sand=M('#e8dccb',.97,{map:sandMap,normalMap:sandNormal,normalScale:new T.Vector2(.9,.9)});
  // World-space UVs: one ChatGPT sand tile every 3.2 m on any plane size.
  const worldUV=(geo,w,h,tile)=>{const uv=geo.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*h/tile);return geo;};
@@ -114,7 +114,7 @@ export function createVenice(parent){
   obj.scale.set(r1,B.length(),r2);obj.quaternion.setFromUnitVectors(axis,B.normalize());obj.updateMatrix();inst(geo,mat);
  }
  const cornice=M('#353537',.78), wall=M('#25272b',1);
- const muralTex=new T.TextureLoader().load('./venice/mamba-wall.webp?v=33');muralTex.colorSpace=T.SRGBColorSpace;muralTex.anisotropy=4;
+ const muralTex=new T.TextureLoader().load('./venice/mamba-wall.webp?v=34');muralTex.colorSpace=T.SRGBColorSpace;muralTex.anisotropy=4;
  const mural = M('#dddddc',1,{map:muralTex});
  const muralWall=new T.Group();muralWall.position.set(-10.14,0,.9);muralWall.rotation.y=1.31;group.add(muralWall);
  const muralPart=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);muralWall.add(o);return o;};
@@ -161,7 +161,7 @@ export function createVenice(parent){
  }
  // Palm bark from ChatGPT (leaf-base scales and fibre), made seamless; one tile per ~0.4 x 0.3 m segment.
  const barkTex=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=8;return t;};
- const barkMap=barkTex('./venice/palm-bark.webp?v=33',true),barkNormal=barkTex('./venice/palm-bark-normal.webp?v=33',false);
+ const barkMap=barkTex('./venice/palm-bark.webp?v=34',true),barkNormal=barkTex('./venice/palm-bark-normal.webp?v=34',false);
  const bark=M('#c4b09a',.95,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)}), scar=M('#ad9580',.93,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)});
  const trunkGeo=new T.CylinderGeometry(.91,1,1,9);
  let randSeed=8339;const rand=()=>((randSeed=(Math.imul(randSeed,1664525)+1013904223)>>>0)/4294967296);

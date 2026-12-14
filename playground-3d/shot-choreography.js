@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {ramp} from './shooting-motion.js?v=33';
+import {ramp} from './shooting-motion.js?v=34';
 
 // Jump-shot choreography rebuilt as a keypose timeline, matched to the reference
 // clip (24 fps, analysed at 8 fps): chest hold -> rise past the face -> set point

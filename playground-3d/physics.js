@@ -1,5 +1,6 @@
 export const G=9.81, R=.119, RIM=.2286, WIRE=.012, HOOP={x:0,y:3.05,z:0};
 export const VENICE_RETURN_Z=20.32;
+export const BOARD={z:-.37};   // piano del vetro (faccia anteriore): 12,8 cm dal tubo del ferro
 export const courtTarget=(z,beach,previous=0)=>!beach?0:z>11.05?VENICE_RETURN_Z:z<9.27?0:previous;
 export const STATIONS=[[-6.45,.66],[-4.7,4.7],[0,6.75],[4.7,4.7],[6.45,.66]];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -66,7 +67,7 @@ export function launch(p, power, ax=0, ay=0,target=0){
  const d=Math.max(.001,Math.hypot(p.x,p.z)), level=clamp(power,.24,1);
  let t=1.09+d*.052;
  if(p.z<-.30&&d<.90)t=Math.max(t,1.58);
- const behind=-.43-R;
+ const behind=BOARD.z-R;
  if(p.z<behind){
   const u=(behind-p.z)/-p.z;
   if(u>.035&&u<.95&&Math.abs(p.x*(1-u))<.92+R){
@@ -128,7 +129,7 @@ function hoopContact(ball,px,py,pz,dt,c){
   }
  }
  if(Math.abs(p.x)<.92+R && p.y>2.91-R && p.y<4.02+R){
-  const front=-.43+R,back=-.43-R;
+  const front=BOARD.z+R,back=BOARD.z-R;
   if(pz>=front&&p.z<front&&v.z<0){p.z=front;report(c,'glass',contact(ball,0,0,1,.69,.19),ball);}
   else if(pz<=back&&p.z>back&&v.z>0){p.z=back;report(c,'glass',contact(ball,0,0,-1,.69,.19),ball);}
  }

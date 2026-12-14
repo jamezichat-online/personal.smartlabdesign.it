@@ -1,13 +1,13 @@
 import * as T from './vendor/three.module.min.js';
-import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=33';
-import {createAimGuide} from './aim-guide.js?v=33';
-import {createHoop} from './hoop.js?v=33';
-import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=33';
-import {createVenice,beachAsphalt} from './venice.js?v=33';
-import {createBrooklyn} from './brooklyn.js?v=33';
-import {createArms} from './arms.js?v=33';
-import {installPCSS,createPost} from './lighting.js?v=33';
-import {createSky} from './sky.js?v=33';
+import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=34';
+import {createAimGuide} from './aim-guide.js?v=34';
+import {createHoop} from './hoop.js?v=34';
+import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=34';
+import {createVenice,beachAsphalt} from './venice.js?v=34';
+import {createBrooklyn} from './brooklyn.js?v=34';
+import {createArms} from './arms.js?v=34';
+import {installPCSS,createPost} from './lighting.js?v=34';
+import {createSky} from './sky.js?v=34';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -96,20 +96,20 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   const m=box(urbanSupport,black,thickness,thickness,a.distanceTo(b),0,0,0);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),b.sub(a).normalize());m.castShadow=true;return m
  };
  link(0,2.48,-2.16,0,3.15,-1.62,.17);
- for(const x of [-.25,.25]){link(x,3.16,-2.16,x,3.22,-.46,.083);link(x,3.69,-2.16,x,3.75,-.46,.083);link(x,3.16,-2.16,x,3.69,-2.16,.07)}
+ for(const x of [-.25,.25]){link(x,3.16,-2.16,x,3.22,-.40,.083);link(x,3.69,-2.16,x,3.75,-.40,.083);link(x,3.16,-2.16,x,3.69,-2.16,.07)}
  const beachSupport=new T.Group();scene.add(beachSupport);
  beachSupport.name='Venice · continuous gooseneck';
- const shape=new T.CatmullRomCurve3([[0,.05,-2.16],[0,2.14,-2.16],[0,2.53,-2.129],[0,2.86,-1.98],[0,3.09,-1.74],[0,3.25,-1.38],[0,3.34,-.88],[0,3.35,-.544]].map(a=>new T.Vector3(...a)));
+ const shape=new T.CatmullRomCurve3([[0,.05,-2.16],[0,2.14,-2.16],[0,2.53,-2.129],[0,2.86,-1.98],[0,3.09,-1.74],[0,3.25,-1.38],[0,3.34,-.86],[0,3.35,-.484]].map(a=>new T.Vector3(...a)));
  const column=add(beachSupport,new T.TubeGeometry(shape,46,.101,16),black);column.castShadow=true;
  const anchor=add(beachSupport,new T.CylinderGeometry(.166,.20,.09,18),black,0,.053,-2.16);anchor.castShadow=true;
  const pad=add(beachSupport,new T.CylinderGeometry(.122,.126,1.89,20),material('#252525',.91),0,.989,-2.16);pad.castShadow=true;
- box(beachSupport,black,.30,.29,.12,0,3.35,-.545).castShadow=true;
- const board=new T.Group();scene.add(board);
+ box(beachSupport,black,.30,.29,.12,0,3.35,-.485).castShadow=true;
+ const board=new T.Group();board.position.z=.06;scene.add(board);   // vetro a z=-.37: supporto del ferro corto
  const glass=material('#84a8b7',.23,{transparent:true,opacity:.46,metalness:.13,depthWrite:false});
  box(board,glass,1.83,1.10,.035,0,3.465,-.465);
  const white=material('#e4e6d8',.7);
  for(const a of [[0,2.92,1.83,.045],[0,4.01,1.83,.045],[-.91,3.465,.038,1.09],[.91,3.465,.038,1.09],[0,3.18,.59,.027],[0,3.64,.59,.027],[-.28,3.41,.03,.46],[.28,3.41,.03,.46]])box(board,white,a[2],a[3],.038,a[0],a[1],-.432);
- const beachBoard=new T.Group();beachBoard.name='Venice · clear backboard + rear truss';scene.add(beachBoard);
+ const beachBoard=new T.Group();beachBoard.position.z=.06;beachBoard.name='Venice · clear backboard + rear truss';scene.add(beachBoard);
  const aluminum=material('#9a9386',.37,{metalness:.52});
  const chalk=material('#e7decf',.70),urethane=material('#25272a',.91);
  const clearPane=material('#bccace',.22,{transparent:true,opacity:.19,metalness:.19,depthWrite:false});
@@ -349,7 +349,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    venice=createVenice(scene);
    // Court surface from ChatGPT (sun-faded acrylic over asphalt), made seamless offline, one tile every 2.4 m.
    const tl=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(17.64/2.4,28.8/2.4);t.anisotropy=8;return t;};
-   const wet=material('#71625b',.72,{map:tl('./venice/court-acrylic.webp?v=33',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=33',false),normalScale:new T.Vector2(.55,.55)});
+   const wet=material('#71625b',.72,{map:tl('./venice/court-acrylic.webp?v=34',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=34',false),normalScale:new T.Vector2(.55,.55)});
    beachFloor=add(scene,new T.PlaneGeometry(17.64,28.8),wet,0,-.012,beachPaint.midpoint);
    beachFloor.rotation.x=-Math.PI/2;beachFloor.receiveShadow=true;
    const beachMat=paintMat.clone();beachMat.map=paintTexture(drawBeachPaint,1024,1760);

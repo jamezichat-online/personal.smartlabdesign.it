@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=33';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=33';
-import {R} from './physics.js?v=33';
+import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=34';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=34';
+import {R} from './physics.js?v=34';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {courtPaint} from './court-paint.js?v=33';
+import {courtPaint} from './court-paint.js?v=34';
 
 // Brooklyn Bridge Park, Pier 2 — procedural set built from the user's reference photos:
 // dark asphalt half court with a painted key, lawn strip, concrete waterfront with teal railings,
