@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=45';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=47';
 import {R} from './physics.js?v=36';
 import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=42';
 const UP=new T.Vector3(0,1,0);
@@ -180,7 +180,7 @@ export function createArms(parent){
   const grip=d.thumb?0:d.ballGrip;
   d.base.rotation.x=d.baseX-x*(d.thumb?.48:T.MathUtils.lerp(.46,.13,grip));
   d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.32:T.MathUtils.lerp(.34,.35,grip));
-  if(d.pivots[2])d.pivots[2].rotation.x=d.p2X-x*T.MathUtils.lerp(.20,.52,grip);
+  if(d.pivots[2])d.pivots[2].rotation.x=d.p2X-x*T.MathUtils.lerp(.20,.16,grip);
  }
  function update(ball,load,elapsed,dt,visible,instant=false,eyeAspect=1.77,drive=0,dribble=null,airBall=null){
   root.visible=visible;
@@ -248,14 +248,14 @@ export function createArms(parent){
     if(fit&&gripWeight>0){
      // Locate the palm first. Do not let a single bent finger push the whole hand away.
      const gap=a.sampler.dist(handPointFor(a,obstacle),-1)-radius;
-     a.wrist.addScaledVector(dorsal,gripWeight*T.MathUtils.clamp(.004-gap,-.032,.024));
+     a.wrist.addScaledVector(dorsal,gripWeight*T.MathUtils.clamp(-gap,-.042,.024));
      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
      a.arc.update(fore.subVectors(a.wrist,a.elbow).normalize(),currentOrientation);
      handPointFor(a,obstacle);
      for(let di=0;di<5;di++){
       const dg=a.digits[di];
       for(let it=0;it<4;it++){
-       const error=a.sampler.dist(handPoint,di)-radius-.001;
+       const error=a.sampler.dist(handPoint,di)-radius;
        if(gripWeight<1&&error>0)break;
        if(Math.abs(error)<.00045)break;
        const next=T.MathUtils.clamp(dg.extra+error*(di===4?17:14),di===4?-.5:-.48,di===4?.65:.92);

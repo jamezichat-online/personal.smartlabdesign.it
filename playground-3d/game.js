@@ -1,5 +1,4 @@
-import {createScene,T} from './scene.js?v=46';
-import {createCinematicRail} from './cinematic-camera.js?v=45';
+import {createScene,T} from './scene.js?v=47';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
@@ -11,36 +10,10 @@ if(world)boot(world);
 function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
  const hit=new T.Vector3(),eye=new T.Vector3(),look=new T.Vector3(),ballAt=new T.Vector3(),right=new T.Vector3();
- const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
- const reduced=motionPreference.matches;
- const rail=createCinematicRail(camera);
- const orbitAim=new T.Vector3();
- let orbitFocus=0;
- const tourButton=$('cinematicTour'),skipTour=$('skipTour');
- function endCinematic(){
-  rail.stop();
-  const restoreFocus=document.activeElement===skipTour;
-  skipTour.hidden=true;
-  tourButton.hidden=motionPreference.matches;
-  game.classList.remove('cinematic');
-  if(restoreFocus&&!tourButton.hidden)tourButton.focus({preventScroll:true});
-  w.post.setFocus(6,0);
- }
- function startCinematic(){
-  if(motionPreference.matches)return;
-  setCamera(1,true);
-  rail.start(venueName,performance.now());
-  const moveFocus=document.activeElement===tourButton;
-  game.classList.add('cinematic');
-  tourButton.hidden=true;
-  skipTour.hidden=false;
-  if(moveFocus)skipTour.focus({preventScroll:true});
- }
- tourButton.hidden=reduced;
- tourButton.onclick=startCinematic;
- skipTour.onclick=()=>{endCinematic();setCamera(1,true);};
- addEventListener('keydown',e=>{if(rail.active&&e.key==='Escape'){e.preventDefault();skipTour.click();}});
- motionPreference.addEventListener('change',()=>{tourButton.hidden=motionPreference.matches;if(motionPreference.matches&&rail.active){endCinematic();setCamera(1,true);}});
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const focusPoint=new T.Vector3(),viewAxis=new T.Vector3();
+ const singleBasket=[0];
+ let focusDepth=0;
  let intro=true,editing=false,editAutoAfter=0;
  const editPose=new T.Quaternion(),editTurn=new T.Quaternion(),editAxis=new T.Vector3(),worldUp=new T.Vector3(0,1,0);
  const gameCanvasLabel=canvas.getAttribute('aria-label');
@@ -146,7 +119,7 @@ function boot(w){
  }
  function changeVenue(name){
   venueName=VENUES[name]?name:'urban';w.venue(venueName);
-  resetQualityWindow();
+  resetQualityWindow();focusDepth=0;
   $('venue').value=venueName;$('venueName').textContent=VENUES[venueName][0];
   $('venueLabel').textContent=VENUES[venueName][1];
   $('weather').value='clear';$('surface').value=isVenice()?'graphite':venueName==='brooklyn'?'clay':'blue';
@@ -173,8 +146,7 @@ function boot(w){
   if($('rack').textContent!==text)$('rack').textContent=text;
  }
  function reset(m){
-  endCinematic();
-  intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
+  focusDepth=0;intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
@@ -423,7 +395,7 @@ function boot(w){
  let qualitySeconds=0,qualityFrames=0,fastWindows=0,slowWindows=0;
  function resetQualityWindow(){qualitySeconds=qualityFrames=fastWindows=slowWindows=0;}
  function updateQuality(dt){
-  if(!adaptive.checked||charge||dynamic||rail.active||dt>.26){
+  if(!adaptive.checked||charge||dynamic||dt>.26){
    resetQualityWindow();
    return;
   }
@@ -448,7 +420,7 @@ function boot(w){
   const targetDpr=adaptive.checked?clamp(renderer.getPixelRatio(),minDpr,maxDpr):nativeDpr;
   if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
   camera.aspect=width/height;
-  if(!rail.active)camera.fov=camera.aspect<.82?64:53;
+  camera.fov=camera.aspect<.82?64:53;
   w.ballCamera.aspect=camera.aspect;w.ballCamera.updateProjectionMatrix();
   camera.updateProjectionMatrix();hints.setViewport(width,height);renderer.setSize(width,height,false);
  }
@@ -631,24 +603,16 @@ function boot(w){
    }
   }else dribbleFinishing=false;
   if(!bouncing&&!finishBounce)dribbleWeight=Math.max(0,dribbleWeight-dt*(charge?7.8:4.7));
-  if(rail.active){
-   const optics=rail.update(now,dt);
-   w.post.setFocus(optics.distance,optics.strength);
-   if(!rail.active)endCinematic();
-  }else{
-   setCamera(dt);
-   if(orbit&&!motionPreference.matches){
-    // Use the court as the autofocus target when orbiting/zooming, with stable view-axis depth.
-    camera.updateMatrixWorld(true);
-    orbitAim.copy(hit).applyMatrix4(camera.matrixWorldInverse);
-    const depth=Math.max(.92,-orbitAim.z);
-    orbitFocus=orbitFocus?T.MathUtils.lerp(orbitFocus,depth,1-Math.exp(-3.75*dt)):depth;
-    w.post.setFocus(orbitFocus,.62);
-   }else if(orbitFocus){
-    orbitFocus=0;
-    w.post.setFocus(6,0);
-   }
-  }
+  setCamera(dt);
+  if(!intro&&!editing&&w.post.enabled){
+   const basket=visibleBasket(camera.position.x,camera.position.z,cameraYaw,isVenice()?undefined:singleBasket);
+   if(orbit)focusPoint.copy(hit);
+   else focusPoint.set(0,HOOP.y,basket??target);
+   viewAxis.set(0,0,-1).applyQuaternion(camera.quaternion);
+   const depth=Math.max(orbit?8:10,focusPoint.sub(camera.position).dot(viewAxis));
+   focusDepth=focusDepth?T.MathUtils.lerp(focusDepth,depth,1-Math.exp(-7*dt)):depth;
+   w.post.setFocus(focusDepth,orbit?.87:1);
+  }else w.post.setFocus(10,0);
   const o=origin(), toward=right.set(-forward.y,0,forward.x);
   ballAt.set(o.x,o.y,o.z);
   const carry=!dynamic?(1-ramp(0,.40,loadProgress())):0;
@@ -732,5 +696,5 @@ function boot(w){
  }
  function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();resetQualityWindow();sampleStart=wall;ticks=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);startCinematic();renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
+ changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
 }

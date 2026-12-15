@@ -58,8 +58,8 @@ export function shapeShotPose(out,sign,ball,lift,drive,seconds,radius,dribble,po
  const u=held?T.MathUtils.clamp(lift*.92+drive*.08,0,1):1;
  out.held=held;
  sampleHold(HOLD[side],u,out);
- // Palm sits on the ball; the wrist is behind the palm centre along -Y.
- out.wrist.copy(ball).addScaledVector(out.normal,radius+.025).addScaledVector(out.up,-.067);
+ // Seat the ball against the base of the fingers so the pads can meet it with shallow flexion.
+ out.wrist.copy(ball).addScaledVector(out.normal,radius+.025).addScaledVector(out.up,-.105);
  if(held){
   // The guide hand peels away without adding force to the shot.
   if(!right)out.wrist.x-=.024*ramp(.35,1,drive);
@@ -172,7 +172,7 @@ export function shootFingers(joint,side,index,pose){
  const baseFlex=T.MathUtils.lerp(-.045-.024*index-.27*g,-.022-.010*index-.13*g,ballGrip);
  joint.base.rotation.set(baseFlex-.32*droop*loosen-.08*gather*(1-tap),0,T.MathUtils.lerp(fan,closedFan,finish));
  joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen-.07*finish+ballGrip*(.025+.055*g);
- joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen-ballGrip*.046;
+ joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen+ballGrip*.08;
  if(!pose.held&&side<0){
   // Guide hand: fingers extended and fanned, held vertical.
   joint.base.rotation.x*=.55;joint.pivots[1].rotation.x*=.5;joint.pivots[2].rotation.x*=.5;
