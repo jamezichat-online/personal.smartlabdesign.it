@@ -1,7 +1,7 @@
 import {createScene,T} from './scene.js?v=56';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
 import {pointsForBasket,threePointStations,courtPaint,beachPaint} from './court-paint.js?v=51';
-import {createArcadeFx} from './arcade-fx.js?v=1';
+import {createArcadeFx} from './arcade-fx.js?v=2';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
@@ -61,7 +61,9 @@ function boot(w){
  // Running: Shift sprints in practice mode; runAmt eases the lateral and vertical stride sway in first person.
  let sprintHeld=false,runAmt=0,shownScore=0,scoreFxEnd=0;
  const punch=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
- const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';};
+ const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';$('score').parentElement.classList.toggle('fire',streak>=3);};
+ // Big animated call-out in the middle of the screen; kind 'big' for long range and milestones.
+ const banner=(text,kind)=>{const el=$('banner');el.textContent=text;el.dataset.kind=kind;punch(el,'show');};
  const readout=$('number'),bar=$('fill');
  let clockText='';
  function paintClock(){
@@ -507,8 +509,10 @@ function boot(w){
    const midDepth=isVenice()?beachPaint.midpoint:(courtPaint.bounds.near+courtPaint.bounds.far)/2;
    const long=depth>midDepth;
    $('score').classList.toggle('long',long);
-   if(long){scoreFxEnd=wall+1400;if(!reduced){arcade.burst(0,HOOP.y+.05,basketZ,260,1.5);punch($('arcadeFlash'),'on');}}
-   else if(!reduced)arcade.burst(0,HOOP.y+.05,basketZ,34,.8);
+   if(long){scoreFxEnd=wall+1400;if(!reduced){arcade.burst(0,HOOP.y+.05,basketZ,{count:240,power:1.5,ring:true,tint:.6});punch($('arcadeFlash'),'on');}}
+   else if(!reduced)arcade.burst(0,HOOP.y+.05,basketZ,{count:14,power:.55});
+   const label=long?'DA METÀ CAMPO':streak>=5?'ON FIRE ×'+streak:streak>=3?'SERIE ×'+streak:'CANESTRO';
+   banner(label,long||streak>=5?'big':'small');
    message((long?'DA METÀ CAMPO!  +':'CANESTRO  +')+p);sound('basket',4);hud();
   },
   miss:()=>{streak=0;showStreak();$('feedback').classList.remove('hot');message('FUORI',680);}

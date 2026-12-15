@@ -48,12 +48,19 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 .feedback.hot{animation:punch .42s cubic-bezier(.2,.9,.3,1.25);color:#e2d4ff;text-shadow:0 0 14px #9d6bff,0 1px 7px #141619}
 #score.pop{display:inline-block;animation:scorePop .38s ease-out}
 @keyframes punch{0%{transform:translateX(-50%) scale(.7);opacity:0}45%{transform:translateX(-50%) scale(1.18);opacity:1}100%{transform:translateX(-50%) scale(1)}}
-@keyframes scorePop{0%{transform:scale(1)}40%{transform:scale(1.32);color:#d9c2ff;text-shadow:0 0 12px #9d6bff}100%{transform:scale(1)}}
+@keyframes scorePop{0%{transform:scale(1)}35%{transform:scale(1.5) rotate(-3deg);color:#fff;text-shadow:0 0 16px #ff4fd8,0 0 30px #3ee8ff}70%{transform:scale(.96)}100%{transform:scale(1)}}
+.metrics .fire{animation:fireBox .8s ease-in-out infinite alternate}
+@keyframes fireBox{from{box-shadow:0 0 0 1px #ff4fd866,0 0 14px #ff4fd855}to{box-shadow:0 0 0 1px #3ee8ffaa,0 0 28px #3ee8ff77}}
+.banner{position:absolute;z-index:3;left:50%;top:26%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;font:900 26px/1.05 'Arial Black',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(90deg,#ff4fd8,#ffd23f,#3ee8ff,#ff4fd8);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #ff4fd8aa) drop-shadow(0 2px 0 #141619)}
+.banner[data-kind=big]{font-size:46px}
+.banner.show{animation:bannerIn 1.25s cubic-bezier(.2,.9,.3,1.2) both,bannerShine 1.25s linear both}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(0)}24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-85%) scale(.92)}}
+@keyframes bannerShine{from{background-position:0% 50%}to{background-position:100% 50%}}
 #score.long{color:#ffd23f;text-shadow:0 0 14px #ff4fd8,0 0 28px #3ee8ff99;transition:color .2s}
 .arcade-flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 35%,#ff4fd8aa,#9d6bff55 40%,transparent 72%)}
 .arcade-flash.on{animation:arcadeFlash .75s ease-out}
 @keyframes arcadeFlash{0%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.feedback.hot,#score.pop,.arcade-flash.on{animation:none}}
+@media (prefers-reduced-motion:reduce){.feedback.hot,#score.pop,.arcade-flash.on,.banner.show,.metrics .fire{animation:none}.banner.show{opacity:0}}
 #movementPad{display:none}
 @media(pointer:coarse){
  .freewalk:not(.opening):not(.editing) .identity{display:none}
