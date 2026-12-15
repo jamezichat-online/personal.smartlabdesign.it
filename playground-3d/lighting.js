@@ -14,8 +14,8 @@ export function installPCSS({touch=false,width=34,depth=64,sunTan=.03}={}){
  if(query.includes('nopcss'))return false;
  const K=(depth*sunTan/width).toFixed(5),SEARCH=(1.3/width).toFixed(5);
  const code=`
- #define PCSS_BS ${touch?8:16}
- #define PCSS_FS ${touch?12:24}
+ #define PCSS_BS ${touch?4:8}
+ #define PCSS_FS ${touch?8:14}
  float pcssIGN(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
  vec2 pcssVogel(int i,int n,float phi){float r=sqrt((float(i)+.5)/float(n));float th=float(i)*2.39996323+phi;return r*vec2(cos(th),sin(th));}
  float PCSS(sampler2D sm,vec4 sc,vec2 size){
@@ -43,7 +43,7 @@ const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.
 export function createPost(renderer,scene,camera,{touch=false}={}){
  const enabled=!query.includes('nopost');
  const size=new T.Vector2();
- const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:touch?0:4});
+ const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:touch?0:2});
  target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const half={type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};
  const aoRT=new T.WebGLRenderTarget(1,1,half),blurRT=new T.WebGLRenderTarget(1,1,half);
@@ -55,7 +55,7 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
  const U={tDepth:{value:target.depthTexture},projInv:{value:camera.projectionMatrixInverse},proj:{value:camera.projectionMatrix},
   cNear:{value:camera.near},cFar:{value:camera.far},res:{value:new T.Vector2(1,1)},radius:{value:.55},intensity:{value:1.0}};
  const aoMat=new T.ShaderMaterial({uniforms:U,vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:common+`
- #define NS ${touch?8:12}
+ #define NS ${touch?6:9}
  uniform mat4 proj;uniform vec2 res;uniform float radius,intensity;varying vec2 vUv;
  void main(){
   float d=texture2D(tDepth,vUv).x;
@@ -83,18 +83,44 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
  uniform sampler2D tAO;uniform vec2 texel;varying vec2 vUv;
  void main(){
   vec2 c=texture2D(tAO,vUv).rg;float s=0.,w=0.;
-  for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
    vec2 t=texture2D(tAO,vUv+vec2(float(x),float(y))*texel).rg;
-   float wt=exp(-abs(t.y-c.y)*6./max(c.y,.3))*(1.-.12*float(x*x+y*y)/8.);
+   float wt=exp(-abs(t.y-c.y)*6./max(c.y,.3))*(1.-.12*float(x*x+y*y)/2.);
    s+=t.x*wt;w+=wt;
   }
   gl_FragColor=vec4(s/max(w,1e-4),c.y,0.,1.);
  }`});
- const compMat=new T.ShaderMaterial({uniforms:{tDiffuse:{value:target.texture},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
+ // Integrate light shafts in a separate HDR pass at one quarter width/height.
+ const shaftRT=new T.WebGLRenderTarget(1,1,half);
+ const beam=new T.ShaderMaterial({vertexShader:VS,depthTest:false,depthWrite:false,toneMapped:false,
+  uniforms:{depthTex:U.tDepth,skyTex:{value:target.texture},sun:{value:new T.Vector2()},ar:{value:1},ev:{value:1}},
+  fragmentShader:`
+  varying vec2 vUv;
+  uniform sampler2D depthTex,skyTex;
+  uniform vec2 sun;
+  uniform float ar,ev;
+  const int STEPS=${touch?16:28};
+  void main(){
+   vec2 ray=(vUv-sun)*vec2(ar,1.);
+   float radius=length(ray);
+   vec2 inc=(sun-vUv)*(.94/float(STEPS));
+   float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   vec2 uv=vUv+inc*jitter;
+   vec3 sum=vec3(0.);
+   float weight=exp(-radius*3.6),advance=exp((radius*3.38-1.42)/float(STEPS));
+   for(int i=0;i<STEPS;i++){
+    vec3 sky=min(texture2D(skyTex,uv).rgb,vec3(6.));
+    float glow=smoothstep(3.0,9.,dot(sky,vec3(.2126,.7152,.0722))*ev);
+    sum+=sky*glow*step(.99999,texture2D(depthTex,uv).x)*weight;
+    uv+=inc;weight*=advance;
+   }
+   gl_FragColor=vec4(min(sum/float(STEPS),vec3(.32))*vec3(1.,.86,.68),1.);
+  }`});
+ const compMat=new T.ShaderMaterial({uniforms:{shafts:{value:shaftRT.texture},tDiffuse:{value:target.texture},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
   cNear:U.cNear,cFar:U.cFar,htexel:{value:new T.Vector2()},useAO:{value:1},fogColor:{value:new T.Color()},fogDensity:{value:0},sunUV:{value:new T.Vector2(.5,.7)},rays:{value:0},aspect:{value:1},gSh:{value:new T.Vector3()},gHi:{value:new T.Vector3(1,1,1)},gSat:{value:1},gCon:{value:1},gLift:{value:0},gGrain:{value:0},gTime:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:common+`
- uniform sampler2D tDiffuse,tAO;uniform vec2 htexel,sunUV;uniform float useAO,fogDensity,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
+ uniform sampler2D tDiffuse,tAO,shafts;uniform vec2 htexel,sunUV;uniform float useAO,fogDensity,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
  float gHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- #define RS ${touch?32:56}
+
  void main(){
   vec4 c=texture2D(tDiffuse,vUv);
   float ao=1.;
@@ -108,21 +134,10 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    float l=dot(c.rgb,vec3(.2126,.7152,.0722));
    ao=mix(ao,1.,smoothstep(2.,5.,l));
   }
-  // God rays: radial march toward the sun, sampling only unoccluded sky (depth = far plane),
-  // so palms, hoop and players cut real shafts through the light. HDR, before the ACES curve.
+  // Composite shafts using full-resolution receiver depth to protect the ball and hands.
   if(rays>.001){
-   vec2 stepv=(vUv-sunUV)/float(RS)*.92,uv=vUv;float dec=1.;vec3 acc=vec3(0.);
-   for(int i=0;i<RS;i++){
-    uv-=stepv;vec2 cu=clamp(uv,.001,.999);
-    float open=step(.99999,texture2D(tDepth,cu).x);
-    vec3 s=min(texture2D(tDiffuse,cu).rgb,vec3(6.));
-    float l=dot(s,vec3(.2126,.7152,.0722));
-    float halo=exp(-length((cu-sunUV)*vec2(aspect,1.))*3.4);
-    acc+=s*open*smoothstep(3.5,10.,l*toneMappingExposure)*halo*dec;dec*=.972;
-   }
-   // Shafts need air between the eye and the surface: near geometry (hands, ball) stays clean.
-   float air=texture2D(tDepth,vUv).x>=.99999?1.:smoothstep(1.2,14.,vz(vUv));
-   c.rgb+=min(acc/float(RS),vec3(.35))*rays*air*vec3(1.,.84,.62);
+   float air=smoothstep(1.2,14.,vz(vUv));
+   c.rgb+=texture2D(shafts,vUv).rgb*rays*air;
   }
   // Subtle vignette and filmic lift, before the ACES curve.
   vec2 q=vUv-.5;c.rgb*=ao*(1.-.22*dot(q,q)*1.6);
@@ -146,7 +161,7 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
  function setSize(){
   renderer.getDrawingBufferSize(size);
   const w=Math.max(1,size.x),h=Math.max(1,size.y),hw=Math.ceil(w/2),hh=Math.ceil(h/2);
-  target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
+  shaftRT.setSize(Math.ceil(w/4),Math.ceil(h/4));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
   U.res.value.set(w,h);blurMat.uniforms.texel.value.set(1/hw,1/hh);compMat.uniforms.htexel.value.set(1/hw,1/hh);
  }
  const state={enabled,ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};
@@ -170,9 +185,15 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    const t=Math.min(1,Math.max(0,facing/.45));r=state.rays*t*t*(3-2*t);
   }
   const G=state.grade,cu=compMat.uniforms;
-  if(G){cu.gSh.value.set(...G.sh);cu.gHi.value.set(...G.hi);cu.gSat.value=G.sat;cu.gCon.value=G.con;cu.gLift.value=G.lift;cu.gGrain.value=touch?0:.028;}
+  if(G){cu.gSh.value.set(...G.sh);cu.gHi.value.set(...G.hi);cu.gSat.value=G.sat;cu.gCon.value=G.con;cu.gLift.value=G.lift;cu.gGrain.value=touch?0:.013;}
   cu.gTime.value=performance.now()*.001;
   compMat.uniforms.rays.value=r;compMat.uniforms.aspect.value=size.x/Math.max(1,size.y);
+  if(r>.001){
+   beam.uniforms.ar.value=cu.aspect.value;
+   beam.uniforms.sun.value.copy(cu.sunUV.value);
+   beam.uniforms.ev.value=renderer.toneMappingExposure;
+   draw(beam,shaftRT);
+  }
   if(state.ao){draw(aoMat,aoRT);draw(blurMat,blurRT);}
   draw(compMat,null);
  }

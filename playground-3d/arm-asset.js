@@ -147,7 +147,7 @@ export function armGeometry(a,sign){
  g.setIndex(new T.BufferAttribute(idx,1));return g;
 }
 export function armMaterial(a,opts={}){
- const material=new T.MeshStandardMaterial({roughnessMap:a.rm,map:a.albedo,normalMap:a.normal,normalScale:new T.Vector2(opts.normal??.44,opts.normal??.44),
+ const material=new T.MeshStandardMaterial({roughnessMap:a.rm,map:a.albedo,normalMap:a.normal,normalScale:new T.Vector2(opts.normal??.39,opts.normal??.39),
   roughness:opts.roughness??.70,metalness:0,...(opts.extra||{})});
  // Remap the baked green channel so highlights stay broad even on low-roughness texels.
  material.userData.contactBall=new T.Vector4(0,0,10,0);
@@ -155,6 +155,9 @@ export function armMaterial(a,opts={}){
   shader.uniforms.contactBall={value:material.userData.contactBall};
   shader.fragmentShader='uniform vec4 contactBall;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   // Warm grazing response from the existing irradiance, without emissive skin at night.
+   float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+   outgoingLight+=reflectedLight.indirectDiffuse*edge*vec3(.46,.19,.085);
    vec3 toBall=contactBall.xyz+vViewPosition;
    float gap=length(toBall)-contactBall.w;
    float facingBall=max(0.,dot(normal,toBall)/max(.001,length(toBall)));
@@ -162,7 +165,7 @@ export function armMaterial(a,opts={}){
    #include <opaque_fragment>
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-   '#include <roughnessmap_fragment>\nroughnessFactor=clamp(.43+.48*roughnessFactor,.46,.78);');
+   '#include <roughnessmap_fragment>\nroughnessFactor=clamp(.49+.43*roughnessFactor,.52,.78);');
  };
  return material;
 }

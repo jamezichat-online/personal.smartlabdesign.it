@@ -52,6 +52,7 @@
   <div class="introBody"><h1>PLAYGROUND</h1><p>Una lettera d’amore al basket.</p><div class="introActions"><button id="introPlay" class="primary">GIOCA</button><button id="introPractice">ALLENAMENTO</button><button id="introVenice">VENICE BEACH</button><button id="introBrooklyn">BROOKLYN</button></div></div>
   <a class="introCredits" href="https://mesh3d.gallery/experiment/playground" target="_blank" rel="noopener">RIFERIMENTO · RICARDO OSÓRIO DOS SANTOS ↗</a>
  </section>
+ <output hidden id="perfReadout" style="position:absolute;z-index:5;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));white-space:nowrap;color:#fafaf7;background:#0b0d12b8;border-radius:6px;padding:5px 9px;font:11px ui-monospace,monospace"></output>
  <dialog id="settings">
   <div class="panel-top"><span id="venueLabel" class="overline">CAMPO URBANO / 01</span><button class="square" id="close" aria-label="Chiudi impostazioni">×</button></div>
   <h1>Playground<span>.</span></h1>
@@ -67,6 +68,7 @@
    
    <label class="switch">Città<input id="city" type="checkbox" checked></label>
    <label class="switch">Suoni<input id="sound" type="checkbox" checked></label>
+   <label class="switch">FPS e GPU<input id="perfToggle" type="checkbox"></label>
   </form>
   <button id="editBall" type="button">Editor del pallone ↗</button>
   <p class="keys"><kbd>SPAZIO</kbd> carica e tira · <kbd>←</kbd> <kbd>→</kbd> cambia postazione · <kbd>WASD</kbd> muoviti in allenamento · rotella: ruota il pallone · <kbd>O</kbd> ruota la camera</p>
@@ -85,7 +87,7 @@
  <dialog id="results"><span class="overline">GARA DA TRE / FINALE</span><h2 id="total">0 punti</h2><p id="resultText"></p><div class="resultActions"><button id="again" class="primary">RIPROVA</button><button id="free">ALLENAMENTO</button></div></dialog>
  <div id="unsupported" hidden><h2>WebGL 2 non disponibile</h2><p>Apri il gioco in un browser con accelerazione grafica attiva.</p></div>
 </main>
-<script type="module" src="game.js?v=39"></script>
+<script type="module" src="game.js?v=40"></script>
 <!-- SFX in ./sfx, gli stessi del diorama Venice Beach Court. Registrazioni CC0 da Freesound (https://creativecommons.org/publicdomain/zero/1.0/):
   kyles — basketball ext dribble bounce hard surface — https://freesound.org/s/453757/
   reedhos — basketball.wav — https://freesound.org/s/244348/

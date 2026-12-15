@@ -13,7 +13,7 @@ const RP=6371e3,RA=6471e3,HR=8e3,HM=1.2e3,G=.76,SUN_I=22;
 const BR=[5.5e-6,13.0e-6,22.4e-6],BM=21e-6;
 const LAT=34*Math.PI/180,DEC=14*Math.PI/180; // Venice Beach, late spring
 const WEATHER={
- clear:{haze:1,cover:.22,light:1,rays:1,overcast:0},
+ clear:{haze:.82,cover:.26,light:1,rays:1,overcast:0},
  fog:{haze:5,cover:.55,light:.5,rays:.55,overcast:.45},
  rain:{haze:3.5,cover:.93,light:.24,rays:.1,overcast:.85}
 };
@@ -73,7 +73,7 @@ const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 
-export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34)}={}){
+export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33)}={}){
  // Compass: ENU (east,north,up) -> world, rotated so the sun sets over the sea (towards `westward`).
  const W=westward.clone().setY(0).normalize(),Y=new T.Vector3(0,1,0);
  const H0=Math.acos(-Math.tan(LAT)*Math.tan(DEC));
@@ -115,7 +115,7 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34
   vertexShader:'varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
   fragmentShader:`
  uniform sampler2D lut;uniform vec3 sun,moon,sunDisc,cloudLit,cloudAmb;uniform float moonDisc,cover,stars,time,clock,overcast;varying vec3 vDir;
- #define OCT ${touch?4:5}
+ #define OCT ${touch?3:4}
  float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
  float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -189,11 +189,11 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- const mesh=new T.Mesh(new T.BoxGeometry(2,2,2),domeMat);mesh.frustumCulled=false;mesh.renderOrder=-20;mesh.name='Sky dome';
+ const mesh=new T.Mesh(new T.BoxGeometry(2,2,2),domeMat);mesh.frustumCulled=false;mesh.renderOrder=90;mesh.name='Sky dome';
 
  // IBL from the same dome.
  const pmrem=new T.PMREMGenerator(renderer);const envScene=new T.Scene();const envDome=new T.Mesh(mesh.geometry,domeMat);envDome.frustumCulled=false;envScene.add(envDome);
- let envRT=null,envDirty=true,envAt=0;
+ let envRT=null,envDirty=true,envAt=-Infinity,envHour=-100,envWeather=null;
 
  const state={hour:18.6,weather:'clear',sunDir:new T.Vector3(),moonDir:new T.Vector3(),lightDir:new T.Vector3(),
   lightColor:new T.Color(),lightIntensity:0,skyColor:new T.Color(),groundColor:new T.Color(),ambient:0,horizon:new T.Color(),
@@ -233,7 +233,7 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34
   // Eye adaptation: compress the ~5 decades between noon and moonlight into a readable range.
   state.exposure=Math.min(4.2,Math.max(.62,Math.pow(.55/(Ls+.0004),.42)));
   state.ambient=Math.min(1.1,Math.pow(Ls/.55,.55))*(1+ov*.4);
-  state.envIntensity=.55*(1+ov*.5);
+  state.envIntensity=.68*(1+ov*.5);
   state.rays=w.rays*smooth(-2.5,1,elev)*(.6+.8*(1-smooth(5,40,elev)));
   // Uniforms for the LUT and dome.
   lutU.sun.value.copy(sun);lutU.moon.value.copy(moon);lutU.haze.value=w.haze;lutU.moonI.value=moonI;lutU.overcast.value=ov;
@@ -254,7 +254,7 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34
   const P={
    night:{sh:[.05,.09,.20],hi:[.86,.93,1.10],sat:.72,con:1.10,lift:.018},
    blue:{sh:[.04,.07,.17],hi:[1.04,.95,1.02],sat:.92,con:1.08,lift:.012},
-   golden:{sh:[.00,.07,.09],hi:[1.10,.99,.84],sat:1.12,con:1.14,lift:.006},
+   golden:{sh:[.013,.044,.086],hi:[1.06,1.005,.94],sat:1.07,con:1.10,lift:.006},
    day:{sh:[.01,.04,.05],hi:[1.03,1.00,.95],sat:1.04,con:1.10,lift:.004}
   };
   const lerpP=(a,b,t)=>({sh:mix(a.sh,b.sh,t),hi:mix(a.hi,b.hi,t),sat:a.sat+(b.sat-a.sat)*t,con:a.con+(b.con-a.con)*t,lift:a.lift+(b.lift-a.lift)*t});
@@ -275,7 +275,9 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-12,0,-34
    envDirty=true;
   }
   const now=performance.now();
-  if(envDirty&&now-envAt>140){
+  // Keep the solar disc live while reusing the environment probe between changes.
+  if(envDirty&&(envWeather!==state.weather||(now-envAt>850&&Math.abs(state.hour-envHour)>.08))){
+   envWeather=state.weather;envHour=state.hour;
    envDirty=false;envAt=now;const t0=domeU.time.value,s0=domeU.stars.value;domeU.stars.value=0;
    const prev=renderer.getRenderTarget();const rt=pmrem.fromScene(envScene,0,.1,10);renderer.setRenderTarget(prev);
    domeU.time.value=t0;domeU.stars.value=s0;

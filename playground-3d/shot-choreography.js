@@ -29,14 +29,14 @@ const HOLD={
  ],
 };
 // Post-release targets (absolute, camera space).
-const EXTEND={right:P(.177,.192,-.444),left:P(-.124,.016,-.424)};
-const HOLD_DRIFT={right:P(.174,.161,-.448),left:P(-.136,-.005,-.421)};
+const EXTEND={right:P(.182,.175,-.548),left:P(-.158,.058,-.610)};
+const HOLD_DRIFT={right:P(.185,.163,-.543),left:P(-.166,.049,-.606)};
 const REST={right:P(.27,-.66,-.22),left:P(-.27,-.67,-.23)};
-const GUIDE_N=V(-.41,.31,.86), GUIDE_Y=V(.50,.86,-.06);
+const GUIDE_N=V(-.56,.14,.82), GUIDE_Y=V(.27,.94,-.29);
 const REST_N={right:V(.55,.25,.80),left:V(-.55,.25,.80)}, REST_Y={right:V(.12,-.45,-.88),left:V(-.12,-.45,-.88)};
 
 // Timing (seconds after release).
-export const SHOT_TIMING={extend:.11,snap:[.036,.176],hold:.95,recover:1.55};
+export const SHOT_TIMING={extend:.11,snap:[.038,.155],hold:.95,recover:1.55};
 
 const a1=new T.Vector3(),a2=new T.Vector3(),tangent=new T.Vector3(),transverse=new T.Vector3(),dorsal=new T.Vector3(),hinge=new T.Vector3(),fingers=new T.Vector3();
 const mat=new T.Matrix4(),holdQ=new T.Quaternion(),postQ=new T.Quaternion(),fromUnit=new T.Quaternion(),identity=new T.Quaternion();
@@ -67,14 +67,14 @@ export function shapeShotPose(out,sign,ball,lift,drive,seconds,radius,dribble,po
   out.flex=right?-.55*u:0;out.droop=0;out.spread=.55+.10*u;
  }else{
   const t=SHOT_TIMING;
-  const free=ramp(0,right?.105:.16,seconds);                      // hands leave the ball
+  const free=ramp(0,right?.072:.093,seconds);                      // hands leave the ball
   const ext=ramp(0,t.extend,seconds);                    // arms reach full extension
   const recover=ramp(t.hold,t.recover,seconds)**1.6;     // slow lowering, eases out of frame
   out.free=free;out.release=ext;out.recover=recover;
   out.lift=1-recover;
   out.grip=1-ramp(0,.05,seconds);
   // Wrist snap: from cocked back (-0.55 rad) to a full gooseneck (1.15 rad), then relaxes.
-  out.flex=right?(-.48+1.79*ramp(t.snap[0],t.snap[1],seconds))*(1-.55*recover):-.18*(1-recover);
+  out.flex=right?(-.48+1.61*ramp(t.snap[0],t.snap[1],seconds))*(1-.55*recover):-.18*(1-recover);
   out.droop=right?ramp(.05,.22,seconds)*(1-.4*recover):0;
   out.spread=right?.18:.23*(1-recover);
   a1.copy(EXTEND[side]).lerp(HOLD_DRIFT[side],ramp(t.extend,t.hold,seconds));
@@ -156,7 +156,7 @@ export function shootFingers(joint,side,index,pose){
  }
  // Pinky curls most in a relaxed hand; the index stays longest on the ball.
  const loosen=[.78,.92,1.05,1.20][index];
- joint.base.rotation.set(-.045-.024*index-.27*g-.38*droop*loosen-.08*gather*(1-tap),0,joint.spread*(1.28+.76*spread*(1-gather)));
+ joint.base.rotation.set(-.045-.024*index-.27*g-.32*droop*loosen-.08*gather*(1-tap),0,joint.spread*(1.28+.76*spread*(1-gather)));
  joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen;
  joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen;
  if(!pose.held&&side<0){

@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=39';
+import {createScene,T} from './scene.js?v=40';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
@@ -365,7 +365,7 @@ function boot(w){
  // add an offset, so time keeps flowing from wherever the user leaves it; LIVE drops the offset.
  const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;};
  function goldenHour(){
-  offset=18*60+20-nowMin();lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');
+  offset=17*60+48-nowMin();lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');
   applyTime(true);syncLive();
  }
  const liveBtn=$('live');let offset=0,applied=-1,dragging=false;
@@ -382,8 +382,15 @@ function boot(w){
  let lapseOn=false;$('timelapse').onclick=e=>{lapseOn=!lapseOn;e.currentTarget.setAttribute('aria-pressed',String(lapseOn));};
  $('city').onchange=e=>w.city(e.target.checked);
  $('weather').onchange=e=>w.weather(e.target.value);$('surface').onchange=e=>w.surface(e.target.value);$('ballColor').onchange=e=>w.ballColor(e.target.value);$('sound').onchange=wakeAudio;
+ const nativeDpr=renderer.getPixelRatio();
+ const pixelBudget=matchMedia('(pointer:coarse)').matches?1550000:2850000;
+ let maxDpr=nativeDpr,minDpr=.8;
  function resize(){
   let width=canvas.clientWidth,height=Math.max(1,canvas.clientHeight);
+  maxDpr=Math.min(nativeDpr,Math.sqrt(pixelBudget/Math.max(1,width*height)));
+  minDpr=Math.min(.85,maxDpr*.82);
+  const targetDpr=clamp(renderer.getPixelRatio(),minDpr,maxDpr);
+  if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
   camera.aspect=width/height;
   camera.fov=camera.aspect<.82?64:53;
   w.ballCamera.aspect=camera.aspect;w.ballCamera.updateProjectionMatrix();
@@ -456,10 +463,40 @@ function boot(w){
    const old=looseBalls.shift();old.mesh.visible=false;loosePool.push(old);
   }
  }
- const maxDpr=renderer.getPixelRatio();let stable=0;
- let raf=0,lastPaint=0,lastHz=0,frames=0;
+ // Optional timer queries are polled asynchronously. Never stall the pipeline
+ // with readPixels, finish, or a synchronous GPU wait.
+ const meter=$('perfReadout'),toggle=$('perfToggle');
+ const gl=renderer.getContext();
+ let timing=null,pending=null,gpuMs=null,sampleStart=0,ticks=0;
+ function setMeter(){
+  meter.hidden=!toggle.checked;ticks=0;sampleStart=performance.now();gpuMs=null;
+  if(pending){gl.deleteQuery(pending);pending=null;}
+  timing=toggle.checked?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null;
+ }
+ toggle.checked=new URLSearchParams(location.search).has('fps');
+ toggle.onchange=setMeter;setMeter();
+ function beginSample(now){
+  if(!toggle.checked)return false;
+  ticks++;
+  if(timing&&pending&&gl.getQueryParameter(pending,gl.QUERY_RESULT_AVAILABLE)){
+   gpuMs=gl.getParameter(timing.GPU_DISJOINT_EXT)?null:gl.getQueryParameter(pending,gl.QUERY_RESULT)/1e6;
+   gl.deleteQuery(pending);pending=null;
+  }
+  if(now-sampleStart>=700){
+   meter.textContent=Math.round(1000*ticks/(now-sampleStart))+' FPS  ·  '+canvas.width+' × '+canvas.height+
+    (gpuMs===null?'':'  ·  GPU '+gpuMs.toFixed(1)+' ms');
+   ticks=0;sampleStart=now;
+  }
+  if(!timing||pending||ticks%12!==1||gl.isContextLost())return false;
+  pending=gl.createQuery();if(!pending)return false;
+  gl.beginQuery(timing.TIME_ELAPSED_EXT,pending);return true;
+ }
+
+ let stable=0;
+ let raf=0,lastHz=0,frames=0;
  function frame(now){
   raf=requestAnimationFrame(frame);
+  if(lull)return;
   const realDt=Math.max(0,(now-wall)/1000);
   const dt=Math.min(.05,realDt);
   wall=now;seconds+=dt;frames++;
@@ -605,16 +642,19 @@ function boot(w){
   if(!reduced)for(let i=0;i<w.mist.length;i++){const s=w.mist[i];s.position.x=s.userData.x+Math.sin(seconds*.23+i)*.37;}
   w.rain.material.uniforms.time.value=reduced?0:seconds;
   // Bound GPU work after repeated heavy frames; keep native antialiasing and full use of WebGL.
-  if(frames>=110&&!document.hidden){
-   frames=0;const rate=1/Math.max(.0001,(now-lastHz)/110);lastHz=now;
+  if(frames>=55&&!document.hidden){
+   const framesInWindow=frames;frames=0;const rate=1/Math.max(.0001,(now-lastHz)/framesInWindow);lastHz=now;
    const p=renderer.getPixelRatio();
    stable=rate>57?stable+1:0;
-   if(rate<46&&p>1){renderer.setPixelRatio(Math.max(1,p-.15));resize();}
-   else if(stable>=4&&p<maxDpr&&!charge&&!dynamic){
+   if(rate<51&&p>minDpr+.01&&!charge){
+    renderer.setPixelRatio(Math.max(minDpr,p-.12));resize();
+   }
+   else if(stable>=6&&p<maxDpr&&!charge&&!dynamic){
     renderer.setPixelRatio(Math.min(maxDpr,p+.075));resize();stable=0;
    }
   }
-  if(!lull||now-lastPaint>250){
+  {
+   const sampling=beginSample(now);
    if(editing){
     const e=editControl();
     if(e.spin&&!reduced&&!orbitDrag&&now>=editAutoAfter){
@@ -626,10 +666,11 @@ function boot(w){
     w.studioShadow.material.opacity=e.bounce?.84-w.editBall.position.y*.5:.94;
     renderer.render(w.editScene,w.ballCamera);
    }else w.post.render();
-   lastPaint=now;
+   if(sampling)gl.endQuery(timing.TIME_ELAPSED_EXT);
+
   }
  }
- function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();lastHz=wall;frames=0;}}
+ function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();lastHz=wall;frames=0;sampleStart=wall;ticks=0;}}
  document.addEventListener('visibilitychange',onVisibility);
  changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();lastHz=wall;game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
 }

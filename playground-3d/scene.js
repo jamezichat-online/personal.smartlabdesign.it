@@ -1,14 +1,14 @@
-import {batchCourtBoxes,courtFinish} from './court-detail.js?v=38';
+import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} from './court-detail.js?v=40';
 import * as T from './vendor/three.module.min.js';
 import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=36';
 import {createAimGuide} from './aim-guide.js?v=36';
 import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
-import {createVenice,beachAsphalt} from './venice.js?v=38';
-import {createBrooklyn} from './brooklyn.js?v=38';
-import {createArms,handContact} from './arms.js?v=39';
-import {installPCSS,createPost} from './lighting.js?v=36';
-import {createSky} from './sky.js?v=36';
+import {createVenice,beachAsphalt} from './venice.js?v=40';
+import {createBrooklyn} from './brooklyn.js?v=40';
+import {createArms,handContact} from './arms.js?v=40';
+import {installPCSS,createPost} from './lighting.js?v=40';
+import {createSky} from './sky.js?v=40';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -40,8 +40,8 @@ function asph(w,h,mode){
 export function createScene(canvas, Renderer=T.WebGLRenderer){
  const small=matchMedia('(pointer:coarse)').matches;
  installPCSS({touch:small});
- const renderer=new Renderer({canvas,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,small?1.35:1.75));
+ const renderer=new Renderer({canvas,antialias:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,small?1.32:1.55));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
@@ -50,13 +50,13 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  const camera=new T.PerspectiveCamera(54,1,.05,330); scene.add(camera); // far enough for the Manhattan skyline across the river
  const ambient=new T.HemisphereLight('#cfebff','#66616b',2.24);scene.add(ambient);
  const sunlight=new T.DirectionalLight('#e9efff',2.05);scene.add(sunlight);sunlight.position.set(-11,21,5);
- sunlight.castShadow=true;sunlight.shadow.mapSize.set(small?2048:4096,small?2048:4096);
+ sunlight.castShadow=true;sunlight.shadow.mapSize.set(small?2048:3072,small?2048:3072);
  Object.assign(sunlight.shadow.camera,{left:-14,right:14,top:15,bottom:-15,near:.5,far:48});sunlight.shadow.normalBias=.028;sunlight.shadow.bias=-.00015;sunlight.shadow.radius=3;
  const urban=new T.Group(),urbanSupport=new T.Group();scene.add(urban,urbanSupport);
  const grain=asph(512,512,'grain');grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(10,11);
  const concrete=asph(512,512,'concrete');concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(8,8);
  const courtMat=material('#57758d',.87,{map:grain});
- courtFinish(courtMat,small);
+ courtMat.userData.tileScale='1.97,2.08';courtFinish(courtMat,small);
  const walkway=material('#666e76',.9,{map:concrete});
  const floor=add(scene,new T.PlaneGeometry(85,85),walkway,0,-.025,3);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
  const arena=add(scene,new T.PlaneGeometry(15,15.9),courtMat,0,-.012,5.05);arena.rotation.x=-Math.PI/2;arena.receiveShadow=true;
@@ -159,6 +159,8 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   });
   t.wrapS=t.wrapT=T.RepeatWrapping;facades.push(t)
  }
+ const brick=['#fff2e4','#dddfe0','#e4c3a9'].map(color=>material(color,.79,{map:photo('facade')}));
+ const backdrop=facades.map(t=>material('#bdc6cb',.83,{map:t}));
  const skyline=new T.Group();scene.add(skyline);
  const detail=material('#627786');
  for(let i=0;i<46;i++){
@@ -167,9 +169,18 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   let x=0,z=0;
   if(side===0){x=u;z=-v}else if(side===1){x=v;z=u+5}else if(side===2){x=-v;z=u+4}else{x=u;z=15+v}
   let height=8+Math.pow(rand(),.55)*32+ring*8; if(i===5||i===13)height+=12;
-  const t=facades[i%5].clone();t.repeat.set(1,Math.max(1,Math.round(height/17)));t.needsUpdate=true;
-  const m=material('#b5c5ce',.96,{map:t});
-  box(skyline,[m,m,detail,detail,m,m],w,height,d,x,height/2-.15,z);
+  const near=ring===0||i%3===0;
+  const m=near?brick[i%3]:backdrop[i%5];
+  const tower=box(skyline,[m,m,detail,detail,m,m],w,height,d,x,height/2-.15,z);
+  const uv=tower.geometry.attributes.uv;
+  for(let f=0;f<6;f++)for(let v=0;v<4;v++){
+   const k=f*4+v,span=f<2?d:w;
+   uv.setXY(k,uv.getX(k)*(near?Math.round(span/2.5)/6:1),uv.getY(k)*(near?Math.round(height/3.1)/5:height/37));
+  }
+  if(near){
+   box(skyline,detail,w+.24,.22,d+.24,x,height-.26,z);
+   for(let y=3.1;y<height-1;y+=9.3)box(skyline,detail,w+.10,.12,d+.10,x,y,z);
+  }
   if(i<21)box(skyline,detail,w*.48,.6,d*.51,x,height+.13,z);
  }
  const foliage=texture(64,64,(g,w,h)=>{
@@ -207,6 +218,8 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   box(urban,black,.63,.1,.23,x,6.29,z);
   box(urban,fixtures,.51,.028,.16,x,6.22,z+.03);
  }
+ cityBlocks(skyline);
+ spectators(urban,[[-5.65,-4.08,0,1.87,.42],[-4.7,-4.25,1,1.71,.32],[5.7,-4.15,3,1.80,-.33],[8.65,4.2,2,1.84,-1.47]]);
  batchCourtBoxes(urban);batchCourtBoxes(skyline);
  const vapor=texture(256,96,(g,w,h)=>{
  
@@ -232,9 +245,19 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   };
   mat.onBeforeCompile=shader=>{
    shader.uniforms.uPigment=color;shader.uniforms.uPigmentOverride=override;shader.uniforms.uHand={value:handContact};
-   shader.vertexShader='varying vec3 vContactW;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvContactW=(modelMatrix*vec4(transformed,1.)).xyz;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`float cAO=1.;for(int i=0;i<30;i++){vec4 c=uHand[i];vec3 dv=vContactW-c.xyz;cAO=min(cAO,.48+.52*smoothstep(c.w*c.w,(c.w+.025)*(c.w+.025),dot(dv,dv)));}outgoingLight*=max(cAO,.3);\n#include <opaque_fragment>`);
-   shader.fragmentShader='uniform vec3 uPigment; uniform float uPigmentOverride; uniform vec4 uHand[32]; varying vec3 vContactW;\n'+shader.fragmentShader;
+   // The ball has thousands of vertices but can cover hundreds of thousands
+   // of pixels. Integrate contact once per vertex, skip distant/racked balls.
+   shader.vertexShader='uniform vec4 uHand[32]; varying float contactAO;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    contactAO=1.;
+    if(-mvPosition.z<1.15){
+     vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
+     for(int i=0;i<30;i++){
+      vec4 c=uHand[i];vec3 delta=wp-c.xyz;
+      contactAO=min(contactAO,.45+.55*smoothstep(c.w*c.w,(c.w+.025)*(c.w+.025),dot(delta,delta)));
+     }
+    }`);
+   shader.fragmentShader='uniform vec3 uPigment; uniform float uPigmentOverride; varying float contactAO;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=contactAO;\n#include <opaque_fragment>');
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
      vec4 skin = texture2D(map, vMapUv);
@@ -247,7 +270,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   return mat;
  }
  const orange=branded(),pearl=branded('#b9b4a1');
- const sphere=new T.SphereGeometry(R,56,36);
+ const sphere=new T.SphereGeometry(R,80,52);
  const rackSphere=new T.SphereGeometry(R,28,18);
  function ball(parent,bonus=false,foreground=false){
   const g=new T.Group();parent.add(g);add(g,foreground?sphere:rackSphere,bonus?pearl:orange);return g;
@@ -300,7 +323,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  for(const sx of [1,-1]){const z=beachPaint.midpoint;add(lampPoles,new T.CylinderGeometry(.07,.1,8.4,10),poleMat,sx*10.3,4.2,z);
   const head=add(lampPoles,new T.BoxGeometry(.9,.16,.42),headMat,sx*9.95,8.42,z);head.rotation.z=sx*.18;}
  const WEATHER={
-  clear:{urban:.019,beach:.008,brooklyn:.0036,rough:.88,mist:0,rain:false},
+  clear:{urban:.012,beach:.006,brooklyn:.0026,rough:.88,mist:0,rain:false},
   fog:{urban:.054,beach:.021,brooklyn:.011,rough:.84,mist:.83,rain:false},
   rain:{urban:.042,beach:.014,brooklyn:.0075,rough:.54,mist:.74,rain:true}
  };
@@ -310,12 +333,12 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   const S=sky.state,beachOnly=venueName==='venice',onBeach=venueName!=='urban',wk=WEATHER[lastWeather]??WEATHER.clear;
   sunlight.target.position.set(0,0,beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
   sunlight.position.copy(sunlight.target.position).addScaledVector(S.lightDir,beachOnly?40:25);
-  sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(onBeach?1:.92);
+  sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(onBeach?1.12:1.04);
   if(S.sunUp&&lastWeather==='clear'){
    const low=(1-T.MathUtils.smoothstep(S.elev,12,32))*(beachOnly?1:onBeach?.62:.80);
    sunlight.color.g*=1-.055*low;sunlight.color.b*=1-.13*low;
   }
-  ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(onBeach?.82:1.35)*S.ambient;
+  ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(onBeach?.97:1.16)*S.ambient;
   if(S.env)scene.environment=S.env;scene.environmentRotation.set(0,0,0);scene.environmentIntensity=S.envIntensity;
   const exposure=(onBeach?1.0:1.08*(1-.32*S.night))*S.exposure; renderer.toneMappingExposure=exposure; // walled urban court: no open sky to fill the eye at night
   fog.density=venueName==='brooklyn'?wk.brooklyn:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
@@ -323,7 +346,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   // Urban fog is deferred after the curve: hand it the horizon as it will be displayed.
   if(onBeach||!post.enabled)fog.color.copy(S.horizon);
   else fog.color.setRGB(...[S.horizon.r,S.horizon.g,S.horizon.b].map(v=>toDisplay(v*exposure)));
-  post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.56:onBeach?.50:.42)*S.rays;post.grade=S.grade;
+  post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.36:onBeach?.29:.23)*S.rays;post.grade=S.grade;
   const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
   lamps.forEach((l,i)=>{const sx=i?-1:1;
    if(venueName==='brooklyn'&&brooklyn){l.position.copy(brooklyn.lampSpots[i]);l.intensity=on*150;}
@@ -347,7 +370,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  }
  function setTime(hour){sky.setTime(hour);if(sky.update(0))applySky();}
  // Per frame: clouds drift; a pending IBL bake lands here.
- function tickSky(seconds){if(sky.update(seconds))applySky();}
+ function tickSky(seconds){if(refreshShadows())renderer.shadowMap.needsUpdate=true;if(sky.update(seconds))applySky();}
  function venue(name){
   venueName=name;const beach=name==='venice',bk=name==='brooklyn',open=beach||bk;
   // Urban fog is dense: defer it to the composite so it mixes after tone mapping, as the forward renderer does.
@@ -368,7 +391,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    // Court surface from ChatGPT (sun-faded acrylic over asphalt), made seamless offline, one tile every 2.4 m.
    const tl=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(17.64/2.4,28.8/2.4);t.anisotropy=8;return t;};
    const wet=material('#857971',.76,{map:tl('./venice/court-acrylic.webp?v=36',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=34',false),normalScale:new T.Vector2(.46,.46)});
-   courtFinish(wet,small);
+   wet.userData.tileScale='1.27,1.27';courtFinish(wet,small);
    beachFloor=add(scene,new T.PlaneGeometry(17.64,28.8),wet,0,-.012,beachPaint.midpoint);
    beachFloor.rotation.x=-Math.PI/2;beachFloor.receiveShadow=true;
    const beachMat=paintMat.clone();beachMat.map=paintTexture(drawBeachPaint,1024,1760);

@@ -1,4 +1,4 @@
-import {batchCourtBoxes} from './court-detail.js?v=38';
+import {batchCourtBoxes,photo,spectators} from './court-detail.js?v=40';
 import * as T from './vendor/three.module.min.js';
 
 const TAU=2*Math.PI;
@@ -153,24 +153,40 @@ export function createVenice(parent){
    segment(cyl,s,[x-.10,.76+y,z+sign*.205],[x-.31,.59+y,zz+sign*.045],.041);
   }
  }
- for(const [x,z,id] of [[-5,-7.8,1],[-3.4,-7.55,3],[-1.85,-7.88,2],[4.4,-7.85,4],[12,-7.8,1],[14,-7.9,0],[-13,-11.8,4],[12,-13.1,2],[-16,-16,3],[4,-23,2],[6,-24,1],[9,-19.2,1],[22,-18.3,1],[7.95,3.4,4],[11.3,11.3,5],[-8.26,16.3,1]]){
-  ell(cotton[id],x,1.16,z,.163,.33,.13);ell(skins[id%skins.length],x,1.63,z,.097,.132,.095);ell(hair,x,1.719,z,.097,.067,.095);
-  for(const s of [-1,1]){
-   segment(cyl,cover,[x+s*.083,.99,z],[x+s*.10,.11,z-.027*s],.076);
-   segment(cyl,skins[id%skins.length],[x+s*.164,1.35,z],[x+s*.21,.80,z-.047*s],.044);
-  }
- }
+ spectators(group,[[-5.5,-7.40,0,1.91,.37],[-4.37,-7.68,1,1.72,.24],[3.25,-7.13,3,1.86,-.22],[4.12,-7.47,2,1.8,-.4],[-12.6,-7.8,2,1.88,.5],[12.4,-7.5,1,1.73,-.6],[9.85,2.6,0,1.89,-1.36],[-8.75,16.3,3,1.83,1.37]]);
  // Palm bark from ChatGPT (leaf-base scales and fibre), made seamless; one tile per ~0.4 x 0.3 m segment.
  const barkTex=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=8;return t;};
  const barkMap=barkTex('./venice/palm-bark.webp?v=34',true),barkNormal=barkTex('./venice/palm-bark-normal.webp?v=34',false);
  const bark=M('#c4b09a',.95,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)}), scar=M('#ad9580',.93,{map:barkMap,normalMap:barkNormal,normalScale:new T.Vector2(1.1,1.1)});
  const trunkGeo=new T.CylinderGeometry(.91,1,1,9);
  let randSeed=8339;const rand=()=>((randSeed=(Math.imul(randSeed,1664525)+1013904223)>>>0)/4294967296);
- const leafP=[], leafC=[];
- const greens=['#556435','#656837','#947d40','#495a35','#78834c'].map(c=>new T.Color(c));
- const palmList=[[-10.5,16.8,9.2],[-11.9,23.1,8.5],[-10.6,5.2,8.8],[-4.8,-5.7,8.4],[-1.95,-8.7,7.8],[5.3,-7.4,8.8],[8.6,-6.3,10.1],[15.4,15.3,8.7],[15.9,22.2,9.9],[13.2,8.2,8.5],[-14,-8,6.9],[-18,-9.5,7.4],[17,-10.2,6.1],[23,-12.2,8.9],[-7.6,-6.5,7.2],[-22,-20,7.3],[10.5,-17.8,6.9]];
- const vec=(x,y,z)=>new T.Vector3(x,y,z);
- const tri=(a,b,c,color)=>{for(const pt of [a,b,c]){leafP.push(pt.x,pt.y,pt.z);leafC.push(color.r,color.g,color.b);}};
+ const canopy=new T.PlaneGeometry(1,1,8,7);
+ const pos=canopy.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,.14-.47*x*x-.21*y*y);
+ }
+ canopy.computeVertexNormals();
+ const breeze={value:0};
+ const fronds=M('#efe9ca',.89,{map:photo('palm'),alphaTest:.41,side:T.DoubleSide});
+ fronds.onBeforeCompile=shader=>{
+  shader.uniforms.windTime=breeze;
+  shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float gust=sin(windTime*1.35+instanceMatrix[3].x*.63+position.x*2.7);
+   transformed.x+=.028*gust*dot(position.xy,position.xy);
+   transformed.y+=.018*gust*abs(position.x);
+  `);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   normal=normalize(normal*.41+mat3(viewMatrix)*vec3(0.,.68,0.));
+  `).replace('#include <opaque_fragment>',`
+   outgoingLight+=reflectedLight.indirectDiffuse*.34;
+   #include <opaque_fragment>
+  `);
+ };
+ const palmList=[[-10.5,16.8,9.2],[-11.9,23.1,8.5],[-10.6,5.2,8.8],[-4.8,-5.7,9.25],[-2.65,-9.6,7.05],[5.3,-7.4,8.8],[8.6,-6.3,10.1],[15.4,15.3,8.7],[15.9,22.2,9.9],[13.2,8.2,8.5],[-14,-8,6.9],[-18,-9.5,7.4],[17,-10.2,6.1],[23,-12.2,8.9],[-7.6,-6.5,7.2],[-22,-20,7.3],[10.5,-17.8,6.9]];
+ const crowns=new T.InstancedMesh(canopy,fronds,palmList.length*3);
+ let ci=0;
  for(const [tx,tz,h] of palmList){
   const bend=(rand()-.5)*1.48,bendz=(rand()-.5)*1.20;
   const path=t=>[tx+bend*t*t,h*t,tz+bendz*t*t];
@@ -180,25 +196,15 @@ export function createVenice(parent){
   }
   const cap=path(1);
   ell(scar,cap[0],h-.30,cap[2],.235,.47,.228);
-  for(let f=0;f<12;f++){
-   const a=f*TAU/12+rand()*.32, length=1.48+rand()*1.34,droop=.63+rand()*.81;
-   const frond=t=>vec(cap[0]+Math.cos(a)*length*t,h+Math.sin(t*2.8)*.58-t*t*droop,cap[2]+Math.sin(a)*length*t);
-   if(f<7){const v=frond(.56);segment(cyl,bark,[cap[0],h,cap[2]],[v.x,v.y,v.z],.015);}
-   for(let j=2;j<19;j++){
-    const t=j/20, root=frond(t), sty=.39*Math.sin(Math.PI*t)**.65*(.76+rand()*.44);
-    const color=greens[(f+j)%greens.length];
-    for(const k of [-1,1]){
-     const tip=root.clone().add(vec(Math.cos(a)*sty*.77-Math.sin(a)*k*sty,-sty*(.31+rand()*.42),Math.sin(a)*sty*.77+Math.cos(a)*k*sty));
-     const m=root.clone().lerp(tip,.51).add(vec(Math.cos(a)*.045,sty*.08,Math.sin(a)*.045));
-     const b=m.clone().add(vec(-Math.cos(a)*.095,-sty*.15,-Math.sin(a)*.095));
-     const c=m.clone().add(vec(Math.cos(a)*.047,-sty*.11,Math.sin(a)*.047));
-     tri(root,b,m,color);tri(root,m,c,color);tri(m,b,tip,color);tri(c,m,tip,color);
-    }
-   }
+  const span=3.52+rand()*1.58,yaw=rand()*Math.PI;
+  for(let layer=0;layer<3;layer++){
+   obj.position.set(cap[0],h-.04+layer*.085,cap[2]);
+   obj.rotation.set(-.15+rand()*.40,yaw+layer*Math.PI/3,(rand()-.5)*.24,'YXZ');
+   obj.scale.set(span*(1-layer*.068),span*(.78+rand()*.17),span*.69);
+   obj.updateMatrix();crowns.setMatrixAt(ci++,obj.matrix);
   }
  }
- const leafGeo=new T.BufferGeometry();leafGeo.setAttribute('position',new T.Float32BufferAttribute(leafP,3));leafGeo.setAttribute('color',new T.Float32BufferAttribute(leafC,3));leafGeo.computeVertexNormals();
- const palms=place(leafGeo,M('#ffffff',.87,{vertexColors:true,side:T.DoubleSide}),0,0,0);palms.castShadow=true;palms.receiveShadow=true;
+ crowns.castShadow=true;crowns.receiveShadow=false;group.add(crowns);
  for(const {geo,mat,list} of batches.values()){
   const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((v,i)=>m.setMatrixAt(i,v));
   m.castShadow=true;m.receiveShadow=true;group.add(m);
@@ -210,5 +216,5 @@ export function createVenice(parent){
   seaUniforms.skyCol.value.copy(S.skyColor);seaUniforms.bright.value=S.ambient*.95;seaUniforms.horizon.value.copy(S.horizon);
  }
  group.visible=false;
- return {group,setSky,update(t){seaUniforms.elapsed.value=t;}};
+ return {group,setSky,update(t){seaUniforms.elapsed.value=t;breeze.value=t;}};
 }

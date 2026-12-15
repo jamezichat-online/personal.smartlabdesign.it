@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=37';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=40';
 import {R} from './physics.js?v=36';
-import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=39';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=40';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -30,13 +30,13 @@ function skinMap(){
  return t;
 }
 function makeSleeveGeo(profile,wristSign=0){
- const sides=24,p=[],uv=[],tri=[],si=[],sw=[];
+ const sides=40,p=[],uv=[],tri=[],si=[],sw=[];
  const direction=new T.Vector3();
  for(let j=0;j<profile.length;j++){
   const [y,rx,rz,rib]=profile[j],w=T.MathUtils.smoothstep(y,ARM_UPPER-.051,ARM_UPPER+.046), hand=wristSign?T.MathUtils.smoothstep(y,jointSpan-.038,jointSpan+.023):0;
   for(let i=0;i<=sides;i++){
    const a=i/sides*Math.PI*2,k=1+(rib??0)*(.52*Math.sin(6*a+j*.73)+.30*Math.cos(9*a-j*.88));
-   const x=Math.cos(a)*rx*k,z=Math.sin(a)*rz*k;
+   const x=Math.cos(a)*rx*k,z=Math.sin(a)*rz*k+(profile[j][4]??0);
    const meat=wristSign?Math.exp(-(((y-jointSpan-.04)/.033)**2))*Math.max(0,-wristSign*x/.04):0;
    p.push(x-wristSign*meat*.008,y,z-meat*.004);uv.push(i/sides,y*.89/jointSpan);
    si.push(0,1,wristSign?2:0,0);sw.push(1-w,w-hand,hand,0);
@@ -92,8 +92,16 @@ export function createArms(parent){
   const skeleton=new T.Skeleton([clavicle,hinge,wristBone]);arm.bind(skeleton);arm.frustumCulled=false;
   // Sleeve cuff follows the upper arm, with a folded seam and radial garment folds.
   function layer(g,mat){const o=new T.SkinnedMesh(g,mat);root.add(o);o.bind(skeleton,arm.bindMatrix);o.frustumCulled=false;return o;}
-  layer(makeSleeveGeo([[-.073,.089,.092,.03],[.015,.084,.085,.064],[.066,.083,.082,.070],[.132,.081,.075,.075],[.173,.078,.072,.061],[.199,.074,.068,.049],[.212,.069,.063,.037]]),dark);
-  layer(makeSleeveGeo([[.197,.076,.070,.064],[.204,.075,.069,.047],[.211,.071,.066,.039],[.217,.068,.063,.035]]),seam);
+  // The scanned sleeve starts 21 cm from the shoulder and is offset
+  // dorsally from the bone. Overlap into its solid section with a rolled edge.
+  layer(makeSleeveGeo([
+   [-.073,.089,.092,.03,0],[.045,.084,.085,.044,.004],
+   [.118,.082,.080,.045,.009],[.158,.081,.078,.050,.014],
+   [.179,.080,.076,.042,.019],[.191,.082,.078,.033,.021],
+   [.201,.081,.077,.037,.023],[.212,.080,.076,.031,.024],
+   [.219,.078,.075,.022,.025],[.224,.073,.069,.015,.025],
+   [.225,.060,.054,0,.025],[.224,.001,.001,0,.025]
+  ]),dark);
   const hand=new T.Group();root.add(hand);
   let watchRig=null;
   if(sign<0){
@@ -201,11 +209,19 @@ export function createArms(parent){
    }else{
     // Damped spring (w=24 rad/s, zeta=.62): acceleration out of the set point and
     // a small overshoot at full extension, like the arm locking out.
-    const steps=Math.ceil(time/.004),h=time/steps,w0=right?24:21,z=.84;
+    const steps=Math.ceil(time/.004),h=time/steps,w0=right?42:36,z=.93;
     for(let s=0;s<steps;s++){
      nudge.subVectors(pose.wrist,a.wrist).multiplyScalar(w0*w0).addScaledVector(a.vel,-2*z*w0);
      a.vel.addScaledVector(nudge,h);a.wrist.addScaledVector(a.vel,h);
     }
+   }
+   // Keep the guide arm long while the shooting elbow finishes extending.
+   // Preserve the wrist direction and let IK enforce real arm lengths.
+   if(!held){
+    const extension=1-pose.recover;
+    const floor=right?.632*T.MathUtils.smoothstep(elapsed,0,.115):.623*T.MathUtils.smoothstep(elapsed,0,.065);
+    const reach=axes.subVectors(a.wrist,a.shoulder).length();
+    if(reach>1e-5&&reach<floor*extension)a.wrist.copy(a.shoulder).addScaledVector(axes,floor*extension/reach);
    }
    solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
    for(let i=0;i<a.digits.length;i++){

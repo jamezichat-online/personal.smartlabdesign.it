@@ -1,4 +1,4 @@
-import {batchCourtBoxes,courtFinish} from './court-detail.js?v=38';
+import {batchCourtBoxes,courtFinish,cityBlocks,photo,spectators} from './court-detail.js?v=40';
 import * as T from './vendor/three.module.min.js';
 import {courtPaint} from './court-paint.js?v=34';
 
@@ -108,6 +108,7 @@ export function createBrooklyn(parent,{small=false}={}){
  const winMats=[];
  const skyMat={};
  for(const k of kinds){const f=facade(k);
+  if(k==='brick')f.day=photo('facade');
   const m=M('#ffffff',k==='glass'||k==='dark'||k==='green'?.3:.86,{map:f.day,emissiveMap:f.night,emissive:new T.Color('#ffffff'),emissiveIntensity:0,metalness:k==='glass'||k==='dark'||k==='green'?.28:0,envMapIntensity:.9});
   skyMat[k]=m;winMats.push(m);}
  const roofMat=M('#3b3f44',.9);
@@ -115,7 +116,7 @@ export function createBrooklyn(parent,{small=false}={}){
  function tower(kind,w,h,d,x,y0,z,p=group){
   const g=new T.BoxGeometry(w,h,d),uv=g.getAttribute('uv');
   const span=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
-  for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*span[f][0]/6,uv.getY(i)*span[f][1]/6);}
+  for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*span[f][0]/(kind==="brick"?14:10),uv.getY(i)*span[f][1]/(kind==="brick"?15:13));}
   const o=mesh(g,[skyMat[kind],skyMat[kind],roofMat,roofMat,skyMat[kind],skyMat[kind]],x,y0+h/2,z,p);return o;
  }
  const city=new T.Group();city.name='Lower Manhattan';group.add(city);
@@ -241,6 +242,10 @@ export function createBrooklyn(parent,{small=false}={}){
  crowns.count=ci;crowns.castShadow=true;group.add(crowns);
  for(let i=0;i<16;i++){const x=-80+i*10+rand()*4,h=10+rand()*16;tower(rand()<.6?'brick':'stone',8+rand()*4,h,10+rand()*6,x,0,48+rand()*18);}
 
+ cityBlocks(city);cityBlocks(group);
+ spectators(group,[[-6,-4.4,2,1.82,.35],[-5.24,-4.32,1,1.73,.19],[5.31,-4.6,0,1.91,-.25],[8.85,3.8,3,1.85,-1.25]]);
+ court.material.color.set('#666364');asphalt.color.set('#575859');
+ court.material.userData.tileScale='0.76,0.72';
  for(const parent of [group,city,bridge,pier])batchCourtBoxes(parent);
  courtFinish(court.material,small);
  crowns.receiveShadow=true;
