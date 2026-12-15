@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=53';
+import {createScene,T} from './scene.js?v=54';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
 import {pointsForBasket,threePointStations} from './court-paint.js?v=51';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
@@ -380,9 +380,12 @@ function boot(w){
  function syncLive(){const on=Math.abs(((offset%1440)+1440)%1440)<.5||Math.abs(((offset%1440)+1440)%1440-1440)<.5;liveBtn.setAttribute('aria-pressed',String(on));}
  function applyTime(force){const m=dayMin(), minute=String(Math.floor(m)), label=fmt(m);if(!dragging&&hourIn.value!==minute)hourIn.value=minute;if(clockOut.textContent!==label)clockOut.textContent=label;
   let d=Math.abs(m-applied);d=Math.min(d,1440-d);if(force||d>=.35){applied=m;w.setTime(m/60);}}
- hourIn.oninput=e=>{offset=Number(e.target.value)-nowMin();applyTime(true);syncLive();};
+ // The clock never jumps: a new hour (slider or LIVE) becomes a target and the day sweeps there like a timelapse.
+ let targetMin=null;
+ const wrapDelta=d=>d-1440*Math.round(d/1440);
+ hourIn.oninput=e=>{liveBtn.dataset.live='';targetMin=Number(e.target.value);};
  hourIn.addEventListener('pointerdown',()=>dragging=true);addEventListener('pointerup',()=>dragging=false);
- liveBtn.onclick=()=>{offset=0;lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');applyTime(true);syncLive();};
+ liveBtn.onclick=()=>{liveBtn.dataset.live='1';lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');targetMin=(nowMin()+1440)%1440;};
  applyTime(true);syncLive();
  // Keep the slider's own arrow keys and drags away from the game controls.
  hourIn.addEventListener('keydown',e=>e.stopPropagation());
@@ -531,6 +534,17 @@ function boot(w){
   wall=now;seconds+=dt;
   // Real time always flows; the timelapse adds a day every three minutes on top of it.
   if(lapseOn){offset+=dt*8;syncLive();}
+  if(targetMin!==null){
+   // Live follows the real clock while it sweeps, so LIVE lands exactly on the current time.
+   if(liveBtn.dataset.live==='1')targetMin=nowMin();
+   const diff=wrapDelta(targetMin-dayMin());
+   if(Math.abs(diff)<.4||reduced){offset+=diff;targetMin=null;liveBtn.dataset.live='';applyTime(true);}
+   else{
+    const step=Math.min(Math.abs(diff),Math.max(Math.abs(diff)*(1-Math.exp(-4*dt)),110*dt));
+    offset+=Math.sign(diff)*step;
+   }
+   syncLive();
+  }
   applyTime(false);
   w.tickSky(seconds);
   const inDialog=settings.open||results.open||editing;
@@ -699,5 +713,5 @@ function boot(w){
  }
  function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();resetQualityWindow();sampleStart=wall;ticks=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
+ changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')==='golden')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
 }
