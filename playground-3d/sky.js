@@ -305,7 +305,8 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
   return g;
  }
 
- function setTime(h){h=((h%24)+24)%24;let dh=h-state.hour;if(Math.abs(dh)<1e-4)return;dh-=24*Math.round(dh/24);domeU.clock.value+=dh;state.hour=h;dirty=true;}
+ let scrubAt=-Infinity;
+ function setTime(h){h=((h%24)+24)%24;let dh=h-state.hour;if(Math.abs(dh)<1e-4)return;dh-=24*Math.round(dh/24);domeU.clock.value+=dh;state.hour=h;dirty=true;scrubAt=performance.now();}
  function setWeather(name){if(!WEATHER[name])name='clear';if(name===state.weather)return;state.weather=name;dirty=true;}
  // Called every frame: re-bake on change, IBL throttled while the slider moves.
  function update(seconds){
@@ -318,7 +319,10 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
   }
   const now=performance.now();
   const hourGap=Math.abs(state.hour-skyHour);
-  if(skyWeather!==state.weather||(now-skyBakeAt>380&&Math.min(hourGap,1440/60-hourGap)>.055)){
+  // While the clock is being swept (slider, LIVE, timelapse) re-bake the clouds every frame so they flow;
+  // at a standstill the cheap 380 ms / 3 min throttle applies.
+  const scrubbing=now-scrubAt<140,gap=Math.min(hourGap,1440/60-hourGap);
+  if(skyWeather!==state.weather||(scrubbing?(now-skyBakeAt>14&&gap>.0006):(now-skyBakeAt>380&&gap>.055))){
    skyHour=state.hour;skyWeather=state.weather;skyBakeAt=now;
    const prev=renderer.getRenderTarget();
    renderer.setRenderTarget(panorama);quad.material=bakeMat;renderer.render(quad,quadCam);
