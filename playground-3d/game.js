@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=55';
+import {createScene,T} from './scene.js?v=56';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
 import {pointsForBasket,threePointStations} from './court-paint.js?v=51';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
@@ -12,9 +12,7 @@ function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
  const hit=new T.Vector3(),eye=new T.Vector3(),look=new T.Vector3(),ballAt=new T.Vector3(),right=new T.Vector3();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const focusPoint=new T.Vector3(),viewAxis=new T.Vector3();
  const singleBasket=[0];
- let focusDepth=0;
  let intro=true,editing=false,editAutoAfter=0;
  const editPose=new T.Quaternion(),editTurn=new T.Quaternion(),editAxis=new T.Vector3(),worldUp=new T.Vector3(0,1,0);
  const gameCanvasLabel=canvas.getAttribute('aria-label');
@@ -121,7 +119,7 @@ function boot(w){
  }
  function changeVenue(name){
   venueName=VENUES[name]?name:'urban';w.venue(venueName);
-  resetQualityWindow();focusDepth=0;
+  resetQualityWindow();
   $('venue').value=venueName;$('venueName').textContent=VENUES[venueName][0];
   $('venueLabel').textContent=VENUES[venueName][1];
   $('weather').value='clear';$('surface').value=isVenice()?'graphite':venueName==='brooklyn'?'clay':'blue';
@@ -148,7 +146,7 @@ function boot(w){
   if($('rack').textContent!==text)$('rack').textContent=text;
  }
  function reset(m){
-  focusDepth=0;intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
+  intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
@@ -396,7 +394,8 @@ function boot(w){
  adaptive.checked=new URLSearchParams(location.search).get('quality')!=='native';
  const gl=renderer.getContext();
  const bufferLimit=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
- const pixelBudget=matchMedia('(pointer:coarse)').matches?1550000:2850000;
+ // Ceiling is the display's native resolution (hard cap 8.3 MP); the controller below only steps down while frames are late.
+ const pixelBudget=matchMedia('(pointer:coarse)').matches?3600000:8300000;
  let maxDpr=1,minDpr=1;
  let qualitySeconds=0,qualityFrames=0,fastWindows=0,slowWindows=0;
  function resetQualityWindow(){qualitySeconds=qualityFrames=fastWindows=slowWindows=0;}
@@ -409,7 +408,7 @@ function boot(w){
   if(qualitySeconds<.68)return;
   const fps=qualityFrames/qualitySeconds,ratio=renderer.getPixelRatio();
   qualitySeconds=qualityFrames=0;
-  slowWindows=fps<54?slowWindows+1:0;
+  slowWindows=fps<54?slowWindows+(fps<40?2:1):0;
   fastWindows=fps>=58?fastWindows+1:0;
   if(slowWindows>=2&&ratio>minDpr+.01){
    renderer.setPixelRatio(Math.max(minDpr,ratio*.89));resetQualityWindow();
@@ -421,7 +420,7 @@ function boot(w){
   let width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
   const nativeDpr=Math.min(window.devicePixelRatio||1,bufferLimit/Math.max(width,height));
   maxDpr=adaptive.checked?Math.min(nativeDpr,Math.sqrt(pixelBudget/(width*height))):nativeDpr;
-  minDpr=Math.min(1, maxDpr);
+  minDpr=Math.min(.7, maxDpr);
   resetQualityWindow();
   const targetDpr=adaptive.checked?clamp(renderer.getPixelRatio(),minDpr,maxDpr):nativeDpr;
   if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
@@ -621,15 +620,6 @@ function boot(w){
   }else dribbleFinishing=false;
   if(!bouncing&&!finishBounce)dribbleWeight=Math.max(0,dribbleWeight-dt*(charge?7.8:4.7));
   setCamera(dt);
-  if(!intro&&!editing&&w.post.enabled){
-   const basket=visibleBasket(camera.position.x,camera.position.z,cameraYaw,isVenice()?undefined:singleBasket);
-   if(orbit)focusPoint.copy(hit);
-   else focusPoint.set(0,HOOP.y,basket??target);
-   viewAxis.set(0,0,-1).applyQuaternion(camera.quaternion);
-   const depth=Math.max(orbit?8:10,focusPoint.sub(camera.position).dot(viewAxis));
-   focusDepth=focusDepth?T.MathUtils.lerp(focusDepth,depth,1-Math.exp(-7*dt)):depth;
-   w.post.setFocus(focusDepth,orbit?.87:1);
-  }else w.post.setFocus(10,0);
   const o=origin(), toward=right.set(-forward.y,0,forward.x);
   ballAt.set(o.x,o.y,o.z);
   const carry=!dynamic?(1-ramp(0,.40,loadProgress())):0;

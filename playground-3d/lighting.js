@@ -230,7 +230,7 @@ uniform vec2 htexel,sunUV,pixel;uniform vec2 fogRange;uniform float useAO,rays,a
   shaftRT.setSize(Math.min(800,Math.ceil(w/4)),Math.min(450,Math.ceil(h/4)));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
   U.res.value.set(w,h);blurMat.uniforms.texel.value.set(1/hw,1/hh);compMat.uniforms.htexel.value.set(1/hw,1/hh);
  }
- const state={enabled,setFocus(distance,strength){optics.focus.value=distance;optics.intensity.value=strength;},ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};
+ const state={enabled,setFocus(){optics.intensity.value=0;},ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};
  const sunP=new T.Vector3(),fwd=new T.Vector3();
  function draw(mat,rt){quad.material=mat;renderer.setRenderTarget(rt);renderer.render(quad,quadCam);}
  function render(){
