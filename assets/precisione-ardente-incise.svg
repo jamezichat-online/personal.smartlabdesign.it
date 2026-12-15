@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>SmartLabDesign — Cerchio di fiamma aperto</title>
+<defs><mask id="pennino" x="0" y="0" width="64" height="64" maskUnits="userSpaceOnUse" style="mask-type:luminance">
+<rect width="64" height="64" fill="white"/>
+<g transform="translate(-15.36 -11.02) scale(1.48)">
+<path fill="black" d="M32 17c3.4 7 8.6 12 13 16.8L38.5 49h-13L19 33.8C23.4 29 28.6 24 32 17Z"/>
+<path stroke="white" stroke-width="2.0" d="M32 17v15"/><circle fill="white" cx="32" cy="33" r="3.9"/>
+</g></mask></defs>
+<path mask="url(#pennino)" fill="#ff6848" d="M5 33C5 28 7 23 10 20C8.5 24 9 28.5 12.5 29 C11.5 21.5 16 14.5 21 11 C19.5 16 20 21 23.2 23 C24.5 13.5 32 11 38 4 C35.5 10 41 14.5 44 18 C46 20.5 46.7 24 46.3 26 C49.5 23 50.6 18.5 49 14 C54.3 18.3 56 24 54.5 29.5 C57.3 28.4 58.2 25.9 58 23 C59 27 59 30 59 33A27 27 0 0 1 5 33Z"/>
+</svg>
