@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {ramp} from './shooting-motion.js?v=34';
+import {ramp} from './shooting-motion.js?v=36';
 
 // Jump-shot choreography rebuilt as a keypose timeline, matched to the reference
 // clip (24 fps, analysed at 8 fps): chest hold -> rise past the face -> set point
@@ -18,25 +18,25 @@ const P=(x,y,z)=>new T.Vector3(x,y,z);
 // Ball-contact keyposes, sampled by load u.            u    N (palm side)        Y (fingers)          pole (elbow)
 const HOLD={
  right:[
-  {u:0,  N:V(.90,.04,.43), Y:V(-.10,.96,.12), pole:V(.72,-.62,.30)},
-  {u:.45,N:V(.70,-.42,.58), Y:V(-.04,.84,-.54), pole:V(.55,-.80,-.05)},
-  {u:1,  N:V(.34,-.64,.69), Y:V(.06,.58,-.81),  pole:V(.34,-.80,-.42)},
+  {u:0,  N:V(.77,-.12,.62), Y:V(-.10,.96,.15), pole:V(.72,-.62,.30)},
+  {u:.45,N:V(.46,-.28,.84), Y:V(.04,.95,.30), pole:V(.31,-.85,-.43)},
+  {u:1,  N:V(.14,-.48,.87), Y:V(.05,.88,.48),  pole:V(.10,-.82,-.56)},
  ],
  left:[
-  {u:0,  N:V(-.90,.06,.43),Y:V(.10,.96,.08),  pole:V(-.78,-.58,.24)},
+  {u:0,  N:V(-.87,.04,.49),Y:V(.10,.96,.08),  pole:V(-.78,-.58,.24)},
   {u:.45,N:V(-.95,.00,.31), Y:V(.06,.94,-.33),  pole:V(-.74,-.64,.06)},
-  {u:1,  N:V(-.96,.05,.27), Y:V(.05,.90,-.43),  pole:V(-.66,-.70,-.20)},
+  {u:1,  N:V(-.94,.05,.34), Y:V(.05,.90,-.43),  pole:V(-.66,-.70,-.20)},
  ],
 };
 // Post-release targets (absolute, camera space).
-const EXTEND={right:P(.225,.070,-.520),left:P(-.160,.060,-.522)};
-const HOLD_DRIFT={right:P(.228,.046,-.512),left:P(-.168,.030,-.510)};
+const EXTEND={right:P(.177,.192,-.444),left:P(-.124,.016,-.424)};
+const HOLD_DRIFT={right:P(.174,.161,-.448),left:P(-.136,-.005,-.421)};
 const REST={right:P(.27,-.66,-.22),left:P(-.27,-.67,-.23)};
-const GUIDE_N=V(-.50,.10,.86), GUIDE_Y=V(.14,.98,-.14);
+const GUIDE_N=V(-.41,.31,.86), GUIDE_Y=V(.50,.86,-.06);
 const REST_N={right:V(.55,.25,.80),left:V(-.55,.25,.80)}, REST_Y={right:V(.12,-.45,-.88),left:V(-.12,-.45,-.88)};
 
 // Timing (seconds after release).
-export const SHOT_TIMING={extend:.11,snap:[.015,.13],hold:.95,recover:1.55};
+export const SHOT_TIMING={extend:.11,snap:[.036,.176],hold:.95,recover:1.55};
 
 const a1=new T.Vector3(),a2=new T.Vector3(),tangent=new T.Vector3(),transverse=new T.Vector3(),dorsal=new T.Vector3(),hinge=new T.Vector3(),fingers=new T.Vector3();
 const mat=new T.Matrix4(),holdQ=new T.Quaternion(),postQ=new T.Quaternion(),fromUnit=new T.Quaternion(),identity=new T.Quaternion();
@@ -59,26 +59,27 @@ export function shapeShotPose(out,sign,ball,lift,drive,seconds,radius,dribble,po
  out.held=held;
  sampleHold(HOLD[side],u,out);
  // Palm sits on the ball; the wrist is behind the palm centre along -Y.
- out.wrist.copy(ball).addScaledVector(out.normal,radius+.032).addScaledVector(out.up,-.067);
+ out.wrist.copy(ball).addScaledVector(out.normal,radius+.025).addScaledVector(out.up,-.067);
  if(held){
-  // Final push of the drive: both wrists load slightly under the ball (dip before the shot).
-  out.wrist.y-=.012*drive;
+  // The guide hand peels away without adding force to the shot.
+  if(!right)out.wrist.x-=.024*ramp(.35,1,drive);
   out.lift=u;out.grip=1;out.release=0;out.free=0;out.recover=0;
   out.flex=right?-.55*u:0;out.droop=0;out.spread=.55+.10*u;
  }else{
   const t=SHOT_TIMING;
-  const free=ramp(0,.045,seconds);                      // hands leave the ball
+  const free=ramp(0,right?.105:.16,seconds);                      // hands leave the ball
   const ext=ramp(0,t.extend,seconds);                    // arms reach full extension
   const recover=ramp(t.hold,t.recover,seconds)**1.6;     // slow lowering, eases out of frame
   out.free=free;out.release=ext;out.recover=recover;
   out.lift=1-recover;
   out.grip=1-ramp(0,.05,seconds);
   // Wrist snap: from cocked back (-0.55 rad) to a full gooseneck (1.15 rad), then relaxes.
-  out.flex=right?(-.55+1.70*ramp(t.snap[0],t.snap[1],seconds))*(1-.55*recover):-.18*(1-recover);
+  out.flex=right?(-.48+1.79*ramp(t.snap[0],t.snap[1],seconds))*(1-.55*recover):-.18*(1-recover);
   out.droop=right?ramp(.05,.22,seconds)*(1-.4*recover):0;
-  out.spread=right?.20:.55*(1-recover);
+  out.spread=right?.18:.23*(1-recover);
   a1.copy(EXTEND[side]).lerp(HOLD_DRIFT[side],ramp(t.extend,t.hold,seconds));
   if(portrait)a1.x*=.82;
+  if(!right)out.wrist.x-=.024;
   out.wrist.lerp(a1,free).lerp(REST[side],recover);
   out.pole.lerp(right?a2.set(.08,-.86,.50):a2.set(-.20,-.85,.48),ext).normalize();
   if(!right){
@@ -95,7 +96,7 @@ export function shapeShotPose(out,sign,ball,lift,drive,seconds,radius,dribble,po
    // at catch height over the bounce point and meets the ball on the way up.
    a2.set(.06,.96,.26).applyAxisAngle(X,dribble.tilt??0).normalize();a1.set(-.03,.20,-.98).applyAxisAngle(X,dribble.tilt??0);a1.addScaledVector(a2,-a2.dot(a1)).normalize();
    out.up.lerp(a1,w).normalize();out.normal.lerp(a2,w).normalize();
-   tangent.set(ball.x,Math.max(ball.y,dribble.catchY??ball.y),ball.z).addScaledVector(a2,radius+.032).addScaledVector(a1,-.067);
+   tangent.set(ball.x,Math.max(ball.y,dribble.catchY??ball.y),ball.z).addScaledVector(a2,radius+.025).addScaledVector(a1,-.067);
    out.wrist.lerp(tangent,w);
    // Elbow out and back at wrist height, so the forearm reaches down over the ball.
    out.pole.lerp(a1.set(.78,.10,.62).applyAxisAngle(X,dribble.tilt??0),w).normalize();
@@ -122,9 +123,10 @@ function basis(Y,N,q){
 // gooseneck fingers point at the rim instead of folding sideways.
 const AIM=new T.Vector3(0,-.30,-.95).normalize();
 export function shootingHandBasis(fore,flex,out){
- hinge.crossVectors(AIM,fore);
- if(hinge.lengthSq()>.0004)hinge.normalize();else hinge.copy(X).addScaledVector(fore,-fore.dot(X)).normalize();
- if(hinge.lengthSq()<.001)hinge.set(0,1,0).addScaledVector(fore,-fore.y).normalize();
+ // Keep the hinge lateral even as the arm passes through the aim direction.
+ hinge.copy(X).addScaledVector(fore,-fore.x);
+ if(hinge.lengthSq()<.001)hinge.set(0,0,1).addScaledVector(fore,-fore.z);
+ hinge.normalize();
  fingers.copy(fore).applyAxisAngle(hinge,-flex);
  // Back of the hand faces up and toward the eye, palm down over the rim.
  transverse.copy(hinge);
@@ -134,7 +136,7 @@ export function shootingHandBasis(fore,flex,out){
 export function orientShotHand(pose,fore,right,out){
  // Contact frame, with the wrist limited to an anatomical cone around the forearm.
  tangent.copy(pose.up).addScaledVector(pose.normal,-pose.up.dot(pose.normal)).normalize();
- const allowed=pose.gather>.10?1.27:1.10,angle=fore.angleTo(tangent);
+ const allowed=pose.gather>.10?1.27:1.32,angle=fore.angleTo(tangent);
  if(angle>allowed){
   fromUnit.setFromUnitVectors(fore,tangent).slerp(identity,1-allowed/angle);
   tangent.copy(fore).applyQuaternion(fromUnit);
@@ -143,29 +145,22 @@ export function orientShotHand(pose,fore,right,out){
  if(!right||pose.held)return out.copy(holdQ);
  // Shooting hand: hand the frame over to the forearm-driven flexion as it leaves the ball.
  shootingHandBasis(fore,pose.flex,postQ);
- return out.copy(holdQ).slerp(postQ,ramp(0,.8,pose.free)*(1-pose.recover*.6));
+ return out.copy(holdQ).slerp(postQ,ramp(0,1,pose.free)*(1-pose.recover*.6));
 }
 export function shootFingers(joint,side,index,pose){
  const {grip,droop,gather,tap,lift,spread}=pose;
  const g=grip*(1-.25*gather)*.62; // open hand: less finger curl than the original procedural hand
  if(joint.thumb){
-  joint.base.rotation.set(-.15-.27*g+.05*droop,.30*side,joint.spread*(1-.18*droop));
-  joint.pivots[1].rotation.x=-.19-.26*g-.10*droop;return;
+  joint.base.rotation.set(-.04-.16*g+.05*droop,.30*side,joint.spread*(1-.18*droop));
+  joint.pivots[1].rotation.x=-.12-.20*g-.10*droop;return;
  }
  // Pinky curls most in a relaxed hand; the index stays longest on the ball.
  const loosen=[.78,.92,1.05,1.20][index];
- joint.base.rotation.set(-.045-.024*index-.27*g-.30*droop*loosen-.08*gather*(1-tap),0,joint.spread*(.90+.50*spread*(1-gather)));
- joint.pivots[1].rotation.x=-.07-.23*g-.42*droop*loosen;
+ joint.base.rotation.set(-.045-.024*index-.27*g-.38*droop*loosen-.08*gather*(1-tap),0,joint.spread*(1.28+.76*spread*(1-gather)));
+ joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen;
  joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen;
  if(!pose.held&&side<0){
   // Guide hand: fingers extended and fanned, held vertical.
   joint.base.rotation.x*=.55;joint.pivots[1].rotation.x*=.5;joint.pivots[2].rotation.x*=.5;
  }
- // Living hand: a little extra wrap on the phalanges, per-finger asymmetry and a slow micro-tremor, so the grip is not a rigid cast.
- const t=performance.now()*.001,ph=index*1.7+(side>0?0:2.3),n=0;
- const wrap=0;
- joint.base.rotation.x+=n*.6-.012*index*wrap;
- joint.pivots[1].rotation.x+=-.11*g*wrap+n;
- joint.pivots[2].rotation.x+=-.15*g*wrap+n*.8;
- joint.base.rotation.z+=(index-1.5)*.012*wrap;
 }

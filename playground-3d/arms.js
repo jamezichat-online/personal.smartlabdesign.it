@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=36';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=37';
 import {R} from './physics.js?v=36';
-import {loadArmAsset,armGeometry,armMaterial,armSkin,armSampler} from './arm-asset.js?v=36';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,armSampler} from './arm-asset.js?v=37';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -168,29 +168,40 @@ export function createArms(parent){
   }
   return min;
  }
+ function curl(d,x){
+  d.extra=x;
+  d.base.rotation.x=d.baseX-x*(d.thumb?.72:.46);
+  d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.28:.34);
+  if(!d.thumb)d.pivots[2].rotation.x=d.p2X-x*.20;
+ }
  function update(ball,load,elapsed,dt,visible,instant=false,eyeAspect=1.77,drive=0,dribble=null,airBall=null){
   root.visible=visible;
-  if(!visible){wasActive=false;return;}
+  if(!visible){if(wasActive)for(const p of handContact)p.set(0,-99,0,0);wasActive=false;return;}
   const first=!wasActive||instant, time=Math.min(.05,dt), held=elapsed<0;
   if(held||!wasActive||elapsed<.05)savedBase.copy(ball);
   for(const a of sideData){
    const right=a.sign>0,pose=a.pose,weight=dribble?.weight??0;
-   const radius=R*(1+.05*(1-weight));
+   const radius=R;
+   if(a.surface){
+    const center=held?ball:airBall;
+    if(center)a.surface.set(center.x,center.y,center.z,R);
+    else a.surface.set(0,0,10,0);
+   }
    shapeShotPose(pose,a.sign,savedBase,load,drive,elapsed,radius,dribble,eyeAspect<.85);
-   a.shoulder.y=-.363+.096*pose.lift+.022*weight;
-   a.shoulder.z=.050-.042*pose.lift-.022*weight;
+   a.shoulder.y=-.344+.144*pose.lift+.022*weight;
+   a.shoulder.z=.026-.065*pose.lift-.022*weight;
    // The head tips down while dribbling but the torso does not: counter-rotate the shoulders.
    if(dribble?.tilt)a.shoulder.applyAxisAngle(XAXIS,dribble.tilt);
    a.prev.copy(a.wrist);
    if(held||first){
     // In the hands the wrist tracks the ball contact tightly; its velocity is kept
     // so the release spring starts from the real motion, not from rest.
-    a.wrist.lerp(pose.wrist,first?1:1-Math.exp(-45*time));
+    a.wrist.lerp(pose.wrist,first||weight<.01?1:1-Math.exp(-45*time));
     if(first)a.vel.set(0,0,0);else a.vel.subVectors(a.wrist,a.prev).divideScalar(Math.max(.001,time));
    }else{
     // Damped spring (w=24 rad/s, zeta=.62): acceleration out of the set point and
     // a small overshoot at full extension, like the arm locking out.
-    const steps=Math.ceil(time/.004),h=time/steps,w0=right?24:21,z=.62;
+    const steps=Math.ceil(time/.004),h=time/steps,w0=right?24:21,z=.84;
     for(let s=0;s<steps;s++){
      nudge.subVectors(pose.wrist,a.wrist).multiplyScalar(w0*w0).addScaledVector(a.vel,-2*z*w0);
      a.vel.addScaledVector(nudge,h);a.wrist.addScaledVector(a.vel,h);
@@ -199,59 +210,67 @@ export function createArms(parent){
    solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
    for(let i=0;i<a.digits.length;i++){
     const dg=a.digits[i];shootFingers(dg,a.sign,i,pose);
-    if(i>3)continue;
-    dg.baseX=dg.base.rotation.x;dg.p1X=dg.pivots[1].rotation.x;dg.p2X=dg.pivots[2].rotation.x;
-    if(!held||!a.sampler)dg.extra=0;
-    else{dg.extra??=0;dg.base.rotation.x=dg.baseX-.22*dg.extra;dg.pivots[1].rotation.x=dg.p1X-.42*dg.extra;dg.pivots[2].rotation.x=dg.p2X-.36*dg.extra;}
+    if(!a.sampler)continue;
+    dg.baseX=dg.base.rotation.x;dg.p1X=dg.pivots[1].rotation.x;dg.p2X=dg.pivots[2]?.rotation.x;
+    if(first)dg.extra=0;
+    if(!held||weight>.57)dg.extra*=Math.exp(-time*(right&&i<2?17:28));
+    curl(dg,dg.extra);
    }
    fore.subVectors(a.wrist,a.elbow).normalize();
    orientShotHand(pose,fore,right,currentOrientation);
    if(!held&&!first){
-    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-32*time)));
+    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-23*time)));
    }
    dorsal.set(0,0,1).applyQuaternion(currentOrientation);
    const obstacle=held?(weight>.57?null:ball):airBall;
    if(obstacle&&a.wrist.distanceToSquared(obstacle)<.083){
-    // Collision correction is in contact space; the GPU still deforms the arms.
+    const fit=held&&a.sampler;
+    const gripWeight=right?1:1-T.MathUtils.smoothstep(drive,.35,1);
     if(a.sampler)a.sampler.update();
-    for(let i=0;i<5;i++){
-     const gap=gapToSkin(a,obstacle,held?radius:R);
-     if(gap>=.0013)break;
-     nudge.copy(dorsal).multiplyScalar(.68).addScaledVector(axes.copy(a.wrist).sub(obstacle).normalize(),.53);
-     nudge.z+=i>=2?.46:.12;
-     a.wrist.addScaledVector(nudge.normalize(),Math.max(.0015,(.002-gap)*1.13));
+    if(fit&&gripWeight>0){
+     // Locate the palm first. Do not let a single bent finger push the whole hand away.
+     const gap=a.sampler.dist(handPointFor(a,obstacle),-1)-radius;
+     a.wrist.addScaledVector(dorsal,gripWeight*T.MathUtils.clamp(.004-gap,-.032,.024));
      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
-    }
-    // The choreography offsets were authored for the old procedural hand: close any remaining gap so palm and fingers sit on the leather.
-    if(held&&a.sampler){
-     for(let i=0;i<6;i++){
-      const gap=gapToSkin(a,obstacle,radius);
-      if(gap<.0022)break;
-      a.wrist.addScaledVector(axes.copy(obstacle).sub(a.wrist).normalize(),Math.min(gap-.0012,.007));
-      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
-     }
-     // Wrap each finger onto the leather: curl it until its own skin touches the ball (never past a natural limit), uncurl if it sinks in.
-     for(let di=0;di<4;di++){
+     handPointFor(a,obstacle);
+     for(let di=0;di<5;di++){
       const dg=a.digits[di];
-      for(let it=0;it<9;it++){
-       a.sampler.update();
-       const gap=a.sampler.dist(handPointFor(a,obstacle),di)-radius;
-       if(gap>.0022&&dg.extra<.62){dg.extra+=.07;}
-       else if(gap<.0004&&dg.extra>0){dg.extra=Math.max(0,dg.extra-.05);}
-       else break;
-       dg.base.rotation.x=dg.baseX-.22*dg.extra;dg.pivots[1].rotation.x=dg.p1X-.42*dg.extra;dg.pivots[2].rotation.x=dg.p2X-.36*dg.extra;
+      for(let it=0;it<4;it++){
+       const error=a.sampler.dist(handPoint,di)-radius-.001;
+       if(gripWeight<1&&error>0)break;
+       if(Math.abs(error)<.00045)break;
+       const next=T.MathUtils.clamp(dg.extra+error*(di===4?17:14),di===4?-.5:-.48,di===4?.65:.92);
+       if(next===dg.extra)break;
+       curl(dg,next);a.sampler.update();
       }
      }
-     if(window.__dbg)(window.__gap??=[0,0])[right?0:1]=gapToSkin(a,obstacle,radius);
     }
+    for(let i=0;i<3;i++){
+     const gap=gapToSkin(a,obstacle,radius);
+     if(gap>=.00035)break;
+     nudge.copy(a.wrist).sub(obstacle).normalize().add(dorsal).normalize();
+     a.wrist.addScaledVector(nudge,.001-gap);
+     solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
+    }
+    if(held&&!first)a.vel.subVectors(a.wrist,a.prev).divideScalar(Math.max(.001,time)).clampLength(0,2.4);
    }
    dir.subVectors(a.elbow,a.shoulder).normalize();
    fore.subVectors(a.wrist,a.elbow).normalize();
-   a.clavicle.position.copy(a.shoulder);a.clavicle.quaternion.setFromUnitVectors(UP,dir);
-   q.setFromUnitVectors(UP,fore);
+   // Carry hand roll down the forearm. Parallel transport across the elbow
+   // avoids the two independent shortest arcs pinching the skin at the joints.
+   watchX.copy(XAXIS).applyQuaternion(currentOrientation);
+   watchX.addScaledVector(fore,-watchX.dot(fore));
+   if(watchX.lengthSq()<1e-5)watchX.crossVectors(fore,dorsal);
+   watchX.normalize();watchZ.crossVectors(watchX,fore).normalize();
+   q.setFromRotationMatrix(watchM.makeBasis(watchX,fore,watchZ));
+   a.clavicle.position.copy(a.shoulder);
+   a.clavicle.quaternion.setFromUnitVectors(fore,dir).multiply(q);
    a.hinge.quaternion.copy(a.clavicle.quaternion).invert().multiply(q);
    a.hand.position.copy(a.wrist);a.hand.quaternion.copy(currentOrientation);
-   if(a.watchRig){
+   if(a.watchRig&&a.sampler){
+    a.watchRig.quaternion.copy(q);
+    a.watchRig.position.copy(a.wrist).addScaledVector(fore,-.015);
+   }else if(a.watchRig){
     // Forearm frame: Y along the forearm, Z = back of the hand projected off that axis.
     watchZ.set(0,0,1).applyQuaternion(currentOrientation).addScaledVector(fore,-watchZ.dot(fore));
     if(watchZ.lengthSq()<1e-4)watchZ.set(0,0,1);watchZ.normalize();watchX.crossVectors(fore,watchZ).normalize();
@@ -265,7 +284,7 @@ export function createArms(parent){
    root.updateMatrixWorld(true);let k=0;
    for(const a of sideData)for(const d of a.digits){
     const r=d.wide*.95;
-    for(let j=0;j<d.pivots.length&&k<31;j++){p3.setFromMatrixPosition(d.pivots[j].matrixWorld);handContact[k++].set(p3.x,p3.y,p3.z,r);}
+    for(let j=d.thumb?0:1;j<d.pivots.length;j++){p3.setFromMatrixPosition(d.pivots[j].matrixWorld);handContact[k++].set(p3.x,p3.y,p3.z,r);}
     const last=d.pivots[d.pivots.length-1];p3.set(0,d.lens[d.lens.length-1],0).applyMatrix4(last.matrixWorld);if(k<32)handContact[k++].set(p3.x,p3.y,p3.z,r*.8);
    }
    while(k<32)handContact[k++].set(0,-99,0,0);
@@ -276,8 +295,13 @@ export function createArms(parent){
  const ready=armAssetPromise.then(asset=>{
   for(const a of sideData){
    const mesh=new T.SkinnedMesh(armGeometry(asset,a.sign),armMaterial(asset));mesh.name=a.sign>0?'Braccio destro (mesh)':'Braccio sinistro (mesh)';mesh.frustumCulled=false;root.add(mesh);
+   a.surface=mesh.material.userData.contactBall;
    const digits=armSkin(asset,a.sign,a.clavicle,a.hinge,a.wristBone,mesh);
-   if(a.watchRig)a.watchRig.visible=false; // old watch was sized for the procedural forearm; a new one is built for the mesh
+   if(a.watchRig){
+    a.watchRig.scale.set(1.19,1.08,1.28);
+    a.watchRig.children[0].position.z=.004;
+    for(const part of a.watchRig.children.slice(1))part.position.z+=.006;
+   }
    a.arm.visible=false;for(const d of a.digits)d.base.parent.visible=false;
    a.digits=digits;a.sampler=armSampler(asset,a.sign,digits);
   }

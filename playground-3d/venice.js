@@ -46,7 +46,7 @@ export function createVenice(parent){
  sandGround.rotation.x=-Math.PI/2;sandGround.receiveShadow=true;
  const beach=place(worldUV(new T.PlaneGeometry(230,76),230,76,3.2),sand,0,-.017,-39);
  beach.rotation.x=-Math.PI/2;beach.receiveShadow=true;
- const walk=M('#a48f79');
+ const walk=M('#bcae9f',.88);
  const prom=box(walk,70,.024,3.8,0,-.009,-6.32);prom.receiveShadow=true;
  const trim=M('#877765'),rail=M('#66635a',.54,{metalness:.40});
  const seats=M('#aaa193',.54,{metalness:.57}), cotton=['#969990','#89653d','#7c3528','#324852','#c6b3a5','#c6a24e','#353a56'].map(c=>M(c));
@@ -197,10 +197,29 @@ export function createVenice(parent){
   }
  }
  const leafGeo=new T.BufferGeometry();leafGeo.setAttribute('position',new T.Float32BufferAttribute(leafP,3));leafGeo.setAttribute('color',new T.Float32BufferAttribute(leafC,3));leafGeo.computeVertexNormals();
- const palms=place(leafGeo,M('#ffffff',.87,{vertexColors:true,side:T.DoubleSide}),0,0,0);palms.castShadow=true;
+ const palms=place(leafGeo,M('#ffffff',.87,{vertexColors:true,side:T.DoubleSide}),0,0,0);palms.castShadow=true;palms.receiveShadow=true;
  for(const {geo,mat,list} of batches.values()){
   const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((v,i)=>m.setMatrixAt(i,v));
-  m.castShadow=true;group.add(m);
+  m.castShadow=true;m.receiveShadow=true;group.add(m);
+ }
+ // Static boxes share a unit cube and keep their original local transform and shadow flags.
+ const cubes=new Map(),unit=new T.BoxGeometry();
+ for(const o of group.children){
+  if(o.geometry?.type!=='BoxGeometry')continue;
+  const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow;
+  if(!cubes.has(key))cubes.set(key,[]);
+  cubes.get(key).push(o);
+ }
+ for(const items of cubes.values()){
+  if(items.length<3)continue;
+  const first=items[0],batch=new T.InstancedMesh(unit,first.material,items.length);
+  batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
+  items.forEach((o,i)=>{
+   const {width,height,depth}=o.geometry.parameters;
+   o.updateMatrix();batch.setMatrixAt(i,o.matrix.scale(A.set(width,height,depth)));
+   group.remove(o);o.geometry.dispose();
+  });
+  group.add(batch);
  }
  function setSky(S){
   seaUniforms.sun.value.copy(S.sunUp?S.sunDir:S.moonDir);

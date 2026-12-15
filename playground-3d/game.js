@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=36';
+import {createScene,T} from './scene.js?v=37';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
@@ -331,7 +331,7 @@ function boot(w){
  $('practice').onclick=()=>reset('practice');$('contest').onclick=()=>reset('contest');$('again').onclick=()=>reset('contest');$('free').onclick=()=>reset('practice');
  results.addEventListener('cancel',e=>{e.preventDefault();reset('practice');});
  $('introPlay').onclick=()=>reset('contest');$('introPractice').onclick=()=>reset('practice');
- $('introVenice').onclick=()=>{changeVenue('venice');reset('practice');};
+ $('introVenice').onclick=()=>{changeVenue('venice');goldenHour();reset('practice');};
  $('introBrooklyn').onclick=()=>{changeVenue('brooklyn');reset('practice');};
  $('venue').onchange=e=>{changeVenue(e.target.value);reset(mode);};
  // Court switch in the main HUD: same as the settings select, one click away.
@@ -364,6 +364,10 @@ function boot(w){
  // Live clock: the sky follows the device's local time, 1 s = 1 s. Scrubbing or the timelapse only
  // add an offset, so time keeps flowing from wherever the user leaves it; LIVE drops the offset.
  const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;};
+ function goldenHour(){
+  offset=18*60+20-nowMin();lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');
+  applyTime(true);syncLive();
+ }
  const liveBtn=$('live');let offset=0,applied=-1,dragging=false;
  const dayMin=()=>(((nowMin()+offset)%1440)+1440)%1440;
  function syncLive(){const on=Math.abs(((offset%1440)+1440)%1440)<.5||Math.abs(((offset%1440)+1440)%1440-1440)<.5;liveBtn.setAttribute('aria-pressed',String(on));}
@@ -452,6 +456,7 @@ function boot(w){
    const old=looseBalls.shift();old.mesh.visible=false;loosePool.push(old);
   }
  }
+ const maxDpr=renderer.getPixelRatio();let stable=0;
  let raf=0,lastPaint=0,lastHz=0,frames=0;
  function frame(now){
   raf=requestAnimationFrame(frame);
@@ -568,11 +573,11 @@ function boot(w){
    const inHand=held.visible?held:heldBonus;
    wheelPitch+=(wheelTarget-wheelPitch)*(reduced?1:1-Math.exp(-22*dt));
    inHand.position.copy(ballAt);
-   inHand.rotation.set(.16+.48*dribbleWeight*dribbleClock,.3+seconds*.045,-.42+.18*dribbleWeight*Math.sin(gait));
+   inHand.rotation.set(.16+.48*dribbleWeight*dribbleClock,.3,-.42+.18*dribbleWeight*Math.sin(gait));
    manualAxis.copy(toward);
    manualTurn.setFromAxisAngle(manualAxis,wheelPitch);
    inHand.quaternion.premultiply(manualTurn);
-   inHand.scale.setScalar(1+.05*(1-dribbleWeight));
+   inHand.scale.setScalar(1);
   }
   {
    camera.updateMatrixWorld(true);
@@ -600,9 +605,14 @@ function boot(w){
   if(!reduced)for(let i=0;i<w.mist.length;i++){const s=w.mist[i];s.position.x=s.userData.x+Math.sin(seconds*.23+i)*.37;}
   w.rain.material.uniforms.time.value=reduced?0:seconds;
   // Bound GPU work after repeated heavy frames; keep native antialiasing and full use of WebGL.
-  if(frames===110&&!document.hidden){
+  if(frames>=110&&!document.hidden){
    frames=0;const rate=1/Math.max(.0001,(now-lastHz)/110);lastHz=now;
-   const p=renderer.getPixelRatio();if(rate<43&&p>1.1){renderer.setPixelRatio(Math.max(1,p-.17));resize();}
+   const p=renderer.getPixelRatio();
+   stable=rate>57?stable+1:0;
+   if(rate<46&&p>1){renderer.setPixelRatio(Math.max(1,p-.15));resize();}
+   else if(stable>=4&&p<maxDpr&&!charge&&!dynamic){
+    renderer.setPixelRatio(Math.min(maxDpr,p+.075));resize();stable=0;
+   }
   }
   if(!lull||now-lastPaint>250){
    if(editing){
@@ -621,5 +631,5 @@ function boot(w){
  }
  function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();lastHz=wall;frames=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);faceHoop();lastHz=wall;game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
+ changeVenue(venueName);if(isVenice())goldenHour();faceHoop();lastHz=wall;game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
 }
