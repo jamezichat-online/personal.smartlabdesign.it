@@ -124,9 +124,38 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    }
    gl_FragColor=vec4(min(sum/float(STEPS),vec3(.32))*vec3(1.,.86,.68),1.);
   }`});
- const compMat=new T.ShaderMaterial({uniforms:{shafts:{value:shaftRT.texture},tDiffuse:{value:target.texture},pixel:{value:new T.Vector2()},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
-  cNear:U.cNear,cFar:U.cFar,htexel:{value:new T.Vector2()},useAO:{value:1},fogColor:{value:new T.Color()},fogDensity:{value:0},sunUV:{value:new T.Vector2(.5,.7)},rays:{value:0},aspect:{value:1},gSh:{value:new T.Vector3()},gHi:{value:new T.Vector3(1,1,1)},gSat:{value:1},gCon:{value:1},gLift:{value:0},gGrain:{value:0},gTime:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:common+`
- uniform sampler2D tDiffuse,tAO,shafts;uniform vec2 htexel,sunUV,pixel;uniform float useAO,fogDensity,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
+ // Bottega optical kernel on the existing HDR color and depth. Only active during camera travel.
+ const lensRT=new T.WebGLRenderTarget(1,1,half);
+ const optics={focus:{value:6},intensity:{value:0},opticalPixel:{value:new T.Vector2()}};
+ const lensPass=new T.ShaderMaterial({
+  uniforms:{...U,...optics,radiance:{value:target.texture}},vertexShader:VS,
+  depthTest:false,depthWrite:false,fragmentShader:common+`
+   #define OPTICAL_TAPS ${touch?6:9}
+   uniform sampler2D radiance;
+   uniform float focus,intensity;
+   uniform vec2 opticalPixel;
+   varying vec2 vUv;
+   float zAt(vec2 uv){return vz(uv);}
+ float cocAt(float z){float gap=z-focus;float n=abs(gap)/max(.85,focus*.31);return smoothstep(.100,1.95,n)*(gap<0.? .78:1.0);}
+   void main(){
+    vec2 v=vUv;
+    float d=zAt(v),coc=cocAt(d)*intensity;
+    vec3 col=texture2D(radiance,v).rgb;
+    if(coc>.046){
+    vec3 sum=col;float w=1.0;float r= .57+coc*6.9;
+    for(int j=0;j<OPTICAL_TAPS;j++){float k=float(j)+.5;float t=k*2.399963;vec2 p=v+vec2(cos(t),sin(t))*sqrt(k/float(OPTICAL_TAPS))*opticalPixel*r;
+    float dz=zAt(p);float pc=cocAt(dz);
+    float ok=smoothstep(.035,.18,pc)*exp(-abs(dz-d)*.09);sum+=texture2D(radiance,p).rgb*ok;w+=ok;}
+    col=mix(col,sum/w,clamp(coc*2.7,.0,1.0));
+    }
+    gl_FragColor=vec4(col,d);
+   }`
+ });
+ const compMat=new T.ShaderMaterial({uniforms:{lensTex:{value:lensRT.texture},focus:optics.focus,lensStrength:optics.intensity,shafts:{value:shaftRT.texture},tDiffuse:{value:target.texture},pixel:{value:new T.Vector2()},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
+  cNear:U.cNear,cFar:U.cFar,htexel:{value:new T.Vector2()},useAO:{value:1},fogColor:{value:new T.Color()},fogRange:{value:new T.Vector2(0,0)},sunUV:{value:new T.Vector2(.5,.7)},rays:{value:0},aspect:{value:1},gSh:{value:new T.Vector3()},gHi:{value:new T.Vector3(1,1,1)},gSat:{value:1},gCon:{value:1},gLift:{value:0},gGrain:{value:0},gTime:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:common+`
+ uniform sampler2D tDiffuse,tAO,shafts,lensTex;uniform float focus,lensStrength;
+ float cocAt(float z){float gap=z-focus;float n=abs(gap)/max(.85,focus*.31);return smoothstep(.100,1.95,n)*(gap<0.? .78:1.0);}
+uniform vec2 htexel,sunUV,pixel;uniform vec2 fogRange;uniform float useAO,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
  float gHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 
  void main(){
@@ -140,9 +169,19 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    vec3 neighbours=texture2D(tDiffuse,vUv-axis).rgb+texture2D(tDiffuse,vUv+axis).rgb;
    c.rgb=mix(c.rgb,.5*neighbours,.58);
   }
+  float depth=texture2D(tDepth,vUv).x;
+  float z=-perspectiveDepthToViewZ(depth,cNear,cFar);
+  if(lensStrength>.001){
+   float d=z,coc=cocAt(d)*lensStrength;
+   if(coc>.046){
+    vec4 blur=texture2D(lensTex,vUv);
+    float coherence=1.-smoothstep(.16,.42,abs(d-blur.w)/max(1.,d));
+    c.rgb=mix(c.rgb,blur.rgb,clamp(coc*2.7,0.,1.)*coherence);
+   }
+  }
   float ao=1.;
   if(useAO>.5){
-   float z=vz(vUv),best=1e9;
+   float best=1e9;
    for(int i=0;i<4;i++){
     vec2 o=vec2(i==1||i==3?.5:-.5,i>=2?.5:-.5)*htexel;
     vec2 t=texture2D(tAO,vUv+o).rg;float dz=abs(t.y-z);
@@ -153,16 +192,17 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
   }
   // Composite shafts using full-resolution receiver depth to protect the ball and hands.
   if(rays>.001){
-   float air=smoothstep(1.2,14.,vz(vUv));
+   float air=smoothstep(1.2,14.,z);
    c.rgb+=texture2D(shafts,vUv).rgb*rays*air;
   }
   // Subtle vignette and filmic lift, before the ACES curve.
   vec2 q=vUv-.5;c.rgb*=ao*(1.-.22*dot(q,q)*1.6);
+  if(fogRange.y>0.&&depth<1.){
+   c.rgb=mix(c.rgb,fogColor,smoothstep(fogRange.x,fogRange.y,z));
+  }
   gl_FragColor=vec4(c.rgb,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  // Deferred exp2 fog, mixed after the output transform exactly like three's forward fog_fragment.
-  if(fogDensity>0.&&texture2D(tDepth,vUv).x<1.){float z=vz(vUv);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*z*z));}
   // Cinematic grade in display space: saturation, filmic S-curve, split toning
   // (tinted toe in the shadows, warm/cool roll-off in the highlights), lifted blacks, fine grain.
   vec3 g=gl_FragColor.rgb;const vec3 LW=vec3(.2126,.7152,.0722);
@@ -181,10 +221,14 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
   const effectScale=Math.min(.5,Math.sqrt(600000/(w*h)));
   const hw=Math.ceil(w*effectScale),hh=Math.ceil(h*effectScale);
   compMat.uniforms.pixel.value.set(1/w,1/h);
+  if(optics.intensity.value>.001){
+   lensRT.setSize(Math.ceil(w/2),Math.ceil(h/2));
+   optics.opticalPixel.value.set(1.35/w,1.35/h);
+  }
   shaftRT.setSize(Math.min(800,Math.ceil(w/4)),Math.min(450,Math.ceil(h/4)));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
   U.res.value.set(w,h);blurMat.uniforms.texel.value.set(1/hw,1/hh);compMat.uniforms.htexel.value.set(1/hw,1/hh);
  }
- const state={enabled,ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};
+ const state={enabled,setFocus(distance,strength){optics.focus.value=distance;optics.intensity.value=strength;},ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};
  const sunP=new T.Vector3(),fwd=new T.Vector3();
  function draw(mat,rt){quad.material=mat;renderer.setRenderTarget(rt);renderer.render(quad,quadCam);}
  function render(){
@@ -194,7 +238,9 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
   U.cNear.value=camera.near;U.cFar.value=camera.far;
   renderer.setRenderTarget(target);renderer.render(scene,camera);
   compMat.uniforms.useAO.value=state.ao?1:0;
-  const f=state.fog;compMat.uniforms.fogDensity.value=f?f.density:0;if(f)compMat.uniforms.fogColor.value.copy(f.color);
+  const f=state.fog;
+  compMat.uniforms.fogRange.value.set(f?.near??0,f?.far??0);
+  if(f)compMat.uniforms.fogColor.value.copy(f.color);
   // Sun on screen: fade the shafts in as the view turns toward it and out as it leaves the frame.
   let r=0;
   if(state.sun&&state.rays>0&&!query.includes('norays')){
@@ -213,6 +259,13 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    beam.uniforms.sun.value.copy(cu.sunUV.value);
    beam.uniforms.ev.value=renderer.toneMappingExposure;
    draw(beam,shaftRT);
+  }
+  if(optics.intensity.value>.001){
+   const w=Math.ceil(size.x/2),h=Math.ceil(size.y/2);
+   if(w!==lensRT.width||h!==lensRT.height){
+    lensRT.setSize(w,h);optics.opticalPixel.value.set(1.35/size.x,1.35/size.y);
+   }
+   draw(lensPass,lensRT);
   }
   if(state.ao){draw(aoMat,aoRT);draw(blurMat,blurRT);}
   draw(compMat,null);

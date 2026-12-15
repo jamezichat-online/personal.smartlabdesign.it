@@ -189,7 +189,47 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- const mesh=new T.Mesh(new T.BoxGeometry(2,2,2),domeMat);mesh.frustumCulled=false;mesh.renderOrder=90;mesh.name='Sky dome';
+ // Cache the existing cloud shader in a sky panorama. Keep the sun/moon discs
+ // analytic so their HDR profiles are sharp across camera moves and zooms.
+ const panorama=new T.WebGLRenderTarget(touch?640:1280,touch?320:640,{
+  type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,
+  wrapS:T.RepeatWrapping,wrapT:T.ClampToEdgeWrapping,generateMipmaps:false
+ });
+ const discs=domeMat.fragmentShader.slice(domeMat.fragmentShader.indexOf('  float mu='),domeMat.fragmentShader.indexOf('  // Clouds:'));
+ const bakeMat=new T.ShaderMaterial({
+  uniforms:domeU,depthWrite:false,depthTest:false,toneMapped:false,
+  vertexShader:lutMat.vertexShader,
+  fragmentShader:domeMat.fragmentShader
+   .replace('varying vec3 vDir;', 'varying vec2 vUv;')
+   .replace('vec3 d=normalize(vDir);',`
+    float az=(vUv.x-.5)*6.2831853;
+    float t=vUv.y*2.-1.,y=sign(t)*t*t;
+    float r=sqrt(max(0.,1.-y*y));
+    vec3 d=vec3(r*cos(az),y,r*sin(az));
+   `)
+   .replace(discs,'  float mu=dot(d,sun);')
+   .replace('#include <tonemapping_fragment>', '')
+   .replace('#include <colorspace_fragment>', '')
+ });
+ const skyDisplay=new T.ShaderMaterial({
+  uniforms:{...domeU,panorama:{value:panorama.texture}},vertexShader:domeMat.vertexShader,
+  side:T.BackSide,depthWrite:false,depthTest:true,fog:false,
+  fragmentShader:`
+   uniform sampler2D panorama;uniform vec3 sun,moon,sunDisc;
+   uniform float moonDisc;varying vec3 vDir;
+   void main(){
+    vec3 d=normalize(vDir);
+    float t=sign(d.y)*sqrt(abs(d.y));
+    vec3 col=texture2D(panorama,vec2(atan(d.z,d.x)/6.2831853+.5,t*.5+.5)).rgb;
+    float up=smoothstep(-.02,.06,d.y);
+    ${discs}
+    gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ });
+ let skyHour=-Infinity,skyWeather=null,skyBakeAt=-Infinity;
+ const mesh=new T.Mesh(new T.BoxGeometry(2,2,2),skyDisplay);mesh.frustumCulled=false;mesh.renderOrder=90;mesh.name='Sky dome';
 
  // IBL from the same dome.
  const pmrem=new T.PMREMGenerator(renderer);const envScene=new T.Scene();const envDome=new T.Mesh(mesh.geometry,domeMat);envDome.frustumCulled=false;envScene.add(envDome);
@@ -275,6 +315,13 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
    envDirty=true;
   }
   const now=performance.now();
+  const hourGap=Math.abs(state.hour-skyHour);
+  if(skyWeather!==state.weather||(now-skyBakeAt>380&&Math.min(hourGap,1440/60-hourGap)>.055)){
+   skyHour=state.hour;skyWeather=state.weather;skyBakeAt=now;
+   const prev=renderer.getRenderTarget();
+   renderer.setRenderTarget(panorama);quad.material=bakeMat;renderer.render(quad,quadCam);
+   quad.material=lutMat;renderer.setRenderTarget(prev);
+  }
   // Keep the solar disc live while reusing the environment probe between changes.
   if(envDirty&&(envWeather!==state.weather||(now-envAt>850&&Math.abs(state.hour-envHour)>.08))){
    envWeather=state.weather;envHour=state.hour;

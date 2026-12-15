@@ -166,9 +166,13 @@ export function shootFingers(joint,side,index,pose){
  const loosen=[.78,.92,1.05,1.20][index];
  const fan=joint.spread*(1.28+.76*spread*(1-gather));
  const closedFan=[-.092,-.020,.046,.110][index];
- joint.base.rotation.set(-.045-.024*index-.27*g-.32*droop*loosen-.08*gather*(1-tap),0,T.MathUtils.lerp(fan,closedFan,finish));
- joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen-.07*finish;
- joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen;
+ // The proximal phalanx approaches the ball almost straight. Let the more
+ // distal joints conform to the sphere so the knuckle doesn't form a hook.
+ const ballGrip=pose.held?1-gather:0;
+ const baseFlex=T.MathUtils.lerp(-.045-.024*index-.27*g,-.022-.010*index-.13*g,ballGrip);
+ joint.base.rotation.set(baseFlex-.32*droop*loosen-.08*gather*(1-tap),0,T.MathUtils.lerp(fan,closedFan,finish));
+ joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen-.07*finish+ballGrip*(.025+.055*g);
+ joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen-ballGrip*.046;
  if(!pose.held&&side<0){
   // Guide hand: fingers extended and fanned, held vertical.
   joint.base.rotation.x*=.55;joint.pivots[1].rotation.x*=.5;joint.pivots[2].rotation.x*=.5;

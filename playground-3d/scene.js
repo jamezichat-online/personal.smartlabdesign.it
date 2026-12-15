@@ -6,9 +6,9 @@ import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
 import {createVenice,beachAsphalt} from './venice.js?v=40';
 import {createBrooklyn} from './brooklyn.js?v=40';
-import {createArms,handContact} from './arms.js?v=42';
-import {installPCSS,createPost} from './lighting.js?v=42';
-import {createSky} from './sky.js?v=40';
+import {createArms,handContact} from './arms.js?v=45';
+import {installPCSS,createPost} from './lighting.js?v=45';
+import {createSky} from './sky.js?v=45';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -327,8 +327,13 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   fog:{urban:.054,beach:.021,brooklyn:.011,rough:.84,mist:.83,rain:false},
   rain:{urban:.042,beach:.014,brooklyn:.0075,rough:.54,mist:.74,rain:true}
  };
- const aces=x=>Math.min(1,Math.max(0,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));
- const toDisplay=x=>{x=aces(x);return x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055;};
+ // The active court stays clear. Each backdrop merges with a local air color before the far clip.
+ const visibility={
+  urban:{near:16,far:65,clip:80,tint:0xb6bac2},
+  venice:{near:23,far:108,clip:135,tint:0xe9eff0},
+  brooklyn:{near:26,far:181,clip:205,tint:0xacbfd4}
+ };
+ const airTint=new T.Color(),courtHaze={color:new T.Color(),near:16,far:65};
  function applySky(){
   const S=sky.state,beachOnly=venueName==='venice',onBeach=venueName!=='urban',wk=WEATHER[lastWeather]??WEATHER.clear;
   sunlight.target.position.set(0,0,beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
@@ -342,10 +347,13 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   if(S.env)scene.environment=S.env;scene.environmentRotation.set(0,0,0);scene.environmentIntensity=S.envIntensity;
   const exposure=(onBeach?1.0:1.08*(1-.32*S.night))*S.exposure; renderer.toneMappingExposure=exposure; // walled urban court: no open sky to fill the eye at night
   fog.density=venueName==='brooklyn'?wk.brooklyn:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
-  // Beach fog is forward (linear HDR, before the curve): the horizon radiance itself.
-  // Urban fog is deferred after the curve: hand it the horizon as it will be displayed.
-  if(onBeach||!post.enabled)fog.color.copy(S.horizon);
-  else fog.color.setRGB(...[S.horizon.r,S.horizon.g,S.horizon.b].map(v=>toDisplay(v*exposure)));
+  const air=visibility[venueName]??visibility.urban;
+  const scale=lastWeather==='fog'?.64:lastWeather==='rain'?.80:1;
+  courtHaze.near=air.near*scale;
+  courtHaze.far=air.far*scale;
+  airTint.setHex(air.tint);
+  courtHaze.color.copy(S.horizon).multiply(airTint).lerp(S.horizon,.62);
+  fog.color.copy(courtHaze.color);
   post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.36:onBeach?.29:.23)*S.rays;post.grade=S.grade;
   const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
   lamps.forEach((l,i)=>{const sx=i?-1:1;
@@ -373,8 +381,9 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  function tickSky(seconds){if(refreshShadows())renderer.shadowMap.needsUpdate=true;if(sky.update(seconds))applySky();}
  function venue(name){
   venueName=name;const beach=name==='venice',bk=name==='brooklyn',open=beach||bk;
-  // Urban fog is dense: defer it to the composite so it mixes after tone mapping, as the forward renderer does.
-  if(post.enabled){scene.fog=open?fog:null;post.fog=open?null:fog;}
+  if(post.enabled){scene.fog=null;post.fog=courtHaze;}
+  camera.far=(visibility[name]??visibility.urban).clip;
+  camera.updateProjectionMatrix();
   urban.visible=urbanSupport.visible=!open;
   skyline.visible=!open&&cityEnabled;
   if(bk&&!brooklyn){

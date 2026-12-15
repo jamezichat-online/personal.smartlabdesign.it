@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=42';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=45';
 import {R} from './physics.js?v=36';
 import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=42';
 const UP=new T.Vector3(0,1,0);
@@ -177,9 +177,10 @@ export function createArms(parent){
  }
  function curl(d,x){
   d.extra=x;
-  d.base.rotation.x=d.baseX-x*(d.thumb?.48:.46);
-  d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.32:.34);
-  if(d.pivots[2])d.pivots[2].rotation.x=d.p2X-x*.20;
+  const grip=d.thumb?0:d.ballGrip;
+  d.base.rotation.x=d.baseX-x*(d.thumb?.48:T.MathUtils.lerp(.46,.13,grip));
+  d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.32:T.MathUtils.lerp(.34,.35,grip));
+  if(d.pivots[2])d.pivots[2].rotation.x=d.p2X-x*T.MathUtils.lerp(.20,.52,grip);
  }
  function update(ball,load,elapsed,dt,visible,instant=false,eyeAspect=1.77,drive=0,dribble=null,airBall=null){
   root.visible=visible;
@@ -226,6 +227,7 @@ export function createArms(parent){
    for(let i=0;i<a.digits.length;i++){
     const dg=a.digits[i];shootFingers(dg,a.sign,i,pose);
     if(!a.sampler)continue;
+    dg.ballGrip=held?1-weight:0;
     dg.baseX=dg.base.rotation.x;dg.p1X=dg.pivots[1].rotation.x;dg.p2X=dg.pivots[2]?.rotation.x;
     if(first||dg.extra==null)dg.extra=0;
     if(!held||weight>.57)dg.extra*=Math.exp(-time*(right&&i<2?17:28));

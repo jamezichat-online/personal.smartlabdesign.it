@@ -91,3 +91,9 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 .sm-track b{position:absolute;left:55.26%;top:-5px;width:2px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 8px #ffffffa0}
 .shootMeter output{font:800 21px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right;color:#fff;letter-spacing:.02em}
 @media(max-width:630px){.shootMeter{width:190px;min-height:50px;gap:10px;padding:0 14px}.sm-label{display:none}.shootMeter output{font-size:17px}.daytime{top:max(8px,env(safe-area-inset-top))}}
+
+/* The title screen is built on top of the live court. During the rail, let the lens set the depth of field. */
+.cinematic-actions{display:flex;justify-content:center;position:absolute;inset-inline:12px;bottom:calc(18px + env(safe-area-inset-bottom))}
+.cinematic-actions button{background:#101319da;border:1px solid #ffffff47;border-radius:6px;color:#fafaf7;padding:0 12px}
+.cinematic #intro{background:none;backdrop-filter:none}
+.cinematic #intro::before,.cinematic .introBody{visibility:hidden}
