@@ -89,7 +89,7 @@ export function courtFinish(material,small){
  for(const tex of [aggregate,material.map,material.normalMap]){
   if(!tex)continue;
   tex.minFilter=T.LinearMipmapLinearFilter;
-  if(tex.anisotropy!==anisotropy){tex.anisotropy=anisotropy;tex.needsUpdate=true;}
+  if(tex.anisotropy!==anisotropy){tex.anisotropy=anisotropy;if(tex.image)tex.needsUpdate=true;}
  }
  material.onBeforeCompile=shader=>{
   shader.uniforms.aggregate={value:aggregate};

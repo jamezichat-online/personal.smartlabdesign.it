@@ -1,4 +1,4 @@
-import {batchCourtBoxes,courtFinish,cityBlocks,photo,spectators} from './court-detail.js?v=49';
+import {batchCourtBoxes,courtFinish,cityBlocks,photo,spectators} from './court-detail.js?v=50';
 import * as T from './vendor/three.module.min.js';
 import {courtPaint} from './court-paint.js?v=34';
 
@@ -231,15 +231,48 @@ export function createBrooklyn(parent,{small=false}={}){
  const lampSpots=[new T.Vector3(-8.3,8.2,4.6),new T.Vector3(8.3,8.2,4.6)];
 
  // ---------- Brooklyn side behind the player: trees and low-rise ----------
- const leaf=M('#5f7d45',.9),trunk=M('#5c4b3c',.9);
- const crownGeo=new T.IcosahedronGeometry(1,1);
- const crowns=new T.InstancedMesh(crownGeo,leaf,26*3);let ci=0;
+ const treeAtlas=photo('brooklyn-trees');
+ const treeMaterial=new T.MeshLambertMaterial({map:treeAtlas,alphaTest:.39,side:T.DoubleSide});
+ const treeTime={value:0};
+ treeMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.treeTime=treeTime;
+  shader.vertexShader='uniform float treeTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float gust=sin(treeTime*1.25+instanceMatrix[3].x*.66);
+   transformed.x+=.018*gust*position.y*position.y;
+  `);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   normal=normalize(normal*.36+mat3(viewMatrix)*vec3(0.,.75,0.));
+  `);
+ };
+ const treeRows=[[],[],[]];
  for(let i=0;i<26;i++){
-  const x=-30+i*2.6+(rand()-.5),z=19+rand()*4;if(x>10&&x<14)continue;
-  const h=3.2+rand()*1.6;const t=mesh(new T.CylinderGeometry(.08,.14,h,7),trunk,x,h/2,z);t.castShadow=true;
-  for(let k=0;k<3;k++){dm.position.set(x+(rand()-.5)*1.4,h+.4+rand()*1.2,z+(rand()-.5)*1.4);dm.scale.setScalar(1.2+rand()*.9);dm.rotation.set(rand()*TAU,rand()*TAU,0);dm.updateMatrix();crowns.setMatrixAt(ci++,dm.matrix);}
+  const x=-30+i*2.6+(rand()-.5),z=19+rand()*4;
+  if(x>10&&x<14)continue;
+  const h=4.4+rand()*1.8;
+  treeRows[i%treeRows.length].push({x,z,h,yaw:rand()*Math.PI,width:.91+rand()*.18});
  }
- crowns.count=ci;crowns.castShadow=true;group.add(crowns);
+ treeRows.forEach((trees,species)=>{
+  const geometry=new T.PlaneGeometry(384/512,1,1,5);
+  geometry.translate(0,.5,0);
+  const uv=geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setX(i,(species+uv.getX(i))/treeRows.length);
+  const batch=new T.InstancedMesh(geometry,treeMaterial,trees.length*2);
+  batch.name='Brooklyn park · image trees';
+  batch.castShadow=true;
+  const transform=new T.Object3D();
+  trees.forEach(({x,z,h,yaw,width},i)=>{
+   transform.position.set(x,-.01,z);
+   transform.scale.set(h*width,h,1);
+   for(let panel=0;panel<2;panel++){
+    transform.rotation.y=yaw+panel*Math.PI/2;
+    transform.updateMatrix();
+    batch.setMatrixAt(i*2+panel,transform.matrix);
+   }
+  });
+  group.add(batch);
+ });
  for(let i=0;i<16;i++){const x=-80+i*10+rand()*4,h=10+rand()*16;tower(rand()<.6?'brick':'stone',8+rand()*4,h,10+rand()*6,x,0,48+rand()*18);}
 
  cityBlocks(city);cityBlocks(group);
@@ -248,7 +281,6 @@ export function createBrooklyn(parent,{small=false}={}){
  court.material.userData.tileScale='0.76,0.72';
  for(const parent of [group,city,bridge,pier])batchCourtBoxes(parent);
  courtFinish(court.material,small);
- crowns.receiveShadow=true;
  function surfaceWeather(rain){
   asphalt.roughness=rain?.61:.90;
   court.material.roughness=rain?.51:.86;
@@ -268,6 +300,7 @@ export function createBrooklyn(parent,{small=false}={}){
   cableLines.material.color.setRGB(.18+dusk*.25,.17+dusk*.2,.16+dusk*.1);
  }
  function update(t){
+  treeTime.value=t;
   ripple.offset.set(t*.006,t*.011);
   const blink=(Math.sin(t*2.2)>.6?1:.15);for(const b of beacons)b.visible=blink>.5||nightK<.2;
  }

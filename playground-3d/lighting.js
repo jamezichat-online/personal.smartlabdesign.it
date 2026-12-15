@@ -126,14 +126,14 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
   }`});
  // Defocus only behind the playable area, using the existing HDR color and depth buffers.
  const farCoc=`float cocAt(float z){
-  return smoothstep(focus+2.6,focus+max(13.,focus*.83),z);
+  return smoothstep(focus+3.1,focus+max(17.,focus*.90),z);
  }`;
  const lensRT=new T.WebGLRenderTarget(1,1,half);
  const optics={focus:{value:6},intensity:{value:0},opticalPixel:{value:new T.Vector2()}};
  const lensPass=new T.ShaderMaterial({
   uniforms:{...U,...optics,radiance:{value:target.texture}},vertexShader:VS,
   depthTest:false,depthWrite:false,fragmentShader:common+`
-   #define OPTICAL_TAPS ${touch?6:8}
+   #define OPTICAL_TAPS 6
    uniform sampler2D radiance;
    uniform float focus,intensity;
    uniform vec2 opticalPixel;
@@ -145,10 +145,10 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
     float d=zAt(v),coc=cocAt(d)*intensity;
     vec3 col=texture2D(radiance,v).rgb;
     if(coc>.046){
-    vec3 sum=col;float w=1.0;float r= .57+coc*10.8;
+    vec3 sum=col;float w=1.0;float r= .57+coc*8.6;
     for(int j=0;j<OPTICAL_TAPS;j++){float k=float(j)+.5;float t=k*2.399963;vec2 p=v+vec2(cos(t),sin(t))*sqrt(k/float(OPTICAL_TAPS))*opticalPixel*r;
     float dz=zAt(p);float pc=cocAt(dz);
-    float ok=smoothstep(.035,.23,pc);sum+=texture2D(radiance,p).rgb*ok;w+=ok;}
+    float ok=smoothstep(.035,.23,pc)*(1.-.52*smoothstep(.18,.78,abs(dz-d)/max(d,1.)));sum+=texture2D(radiance,p).rgb*ok;w+=ok;}
     col=mix(col,sum/w,clamp(coc*2.7,.0,1.0));
     }
     gl_FragColor=vec4(col,d);
@@ -224,9 +224,9 @@ uniform vec2 htexel,sunUV,pixel;uniform vec2 fogRange;uniform float useAO,rays,a
   const effectScale=Math.min(.5,Math.sqrt(600000/(w*h)));
   const hw=Math.ceil(w*effectScale),hh=Math.ceil(h*effectScale);
   compMat.uniforms.pixel.value.set(1/w,1/h);
-  const opticalScale=Math.min(.40,Math.sqrt(360000/(w*h)));
+  const opticalScale=Math.min(.32,Math.sqrt(235000/(w*h)));
   lensRT.setSize(Math.ceil(w*opticalScale),Math.ceil(h*opticalScale));
-  optics.opticalPixel.value.set(2.25/w,2.25/h);
+  optics.opticalPixel.value.set(2.05/w,2.05/h);
   shaftRT.setSize(Math.min(800,Math.ceil(w/4)),Math.min(450,Math.ceil(h/4)));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
   U.res.value.set(w,h);blurMat.uniforms.texel.value.set(1/hw,1/hh);compMat.uniforms.htexel.value.set(1/hw,1/hh);
  }
