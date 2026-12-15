@@ -13,21 +13,29 @@ const query=typeof location!=='undefined'?location.search:'';
 export function installPCSS({touch=false,width=34,depth=64,sunTan=.03}={}){
  if(query.includes('nopcss'))return false;
  const K=(depth*sunTan/width).toFixed(5),SEARCH=(1.3/width).toFixed(5);
+ const writeDisk=count=>Array.from({length:count},(_,i)=>{
+  const radius=Math.sqrt((i+.5)/count),angle=i*2.39996323;
+  return `vec2(${(radius*Math.cos(angle)).toFixed(6)},${(radius*Math.sin(angle)).toFixed(6)})`;
+ }).join(',');
+ const blockerSamples=touch?4:6,filterSamples=touch?7:10;
  const code=`
- #define PCSS_BS ${touch?4:8}
- #define PCSS_FS ${touch?8:14}
+ #define PCSS_BS ${blockerSamples}
+ #define PCSS_FS ${filterSamples}
  float pcssIGN(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
- vec2 pcssVogel(int i,int n,float phi){float r=sqrt((float(i)+.5)/float(n));float th=float(i)*2.39996323+phi;return r*vec2(cos(th),sin(th));}
+ const vec2 blockerDisk[PCSS_BS]=vec2[PCSS_BS](${writeDisk(blockerSamples)});
+ const vec2 filterDisk[PCSS_FS]=vec2[PCSS_FS](${writeDisk(filterSamples)});
  float PCSS(sampler2D sm,vec4 sc,vec2 size){
   float phi=pcssIGN(gl_FragCoord.xy)*6.2831853,bsum=0.,bn=0.;
+  float cs=cos(phi),sn=sin(phi);
+  mat2 rotation=mat2(cs,sn,-sn,cs);
   for(int i=0;i<PCSS_BS;i++){
-   float d=unpackRGBAToDepth(texture2D(sm,sc.xy+pcssVogel(i,PCSS_BS,phi)*${SEARCH}));
+   float d=unpackRGBAToDepth(texture2D(sm,sc.xy+(rotation*blockerDisk[i])*${SEARCH}));
    if(d<sc.z){bsum+=d;bn+=1.;}
   }
   if(bn<.5)return 1.;
   float pen=clamp((sc.z-bsum/bn)*${K},1.5/size.x,${SEARCH});
   float s=0.;
-  for(int i=0;i<PCSS_FS;i++)s+=texture2DCompare(sm,sc.xy+pcssVogel(i,PCSS_FS,phi+1.7)*pen,sc.z);
+  for(int i=0;i<PCSS_FS;i++)s+=texture2DCompare(sm,sc.xy+(rotation*filterDisk[i])*pen,sc.z);
   return s/float(PCSS_FS);
  }
  `;
@@ -43,7 +51,7 @@ const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.
 export function createPost(renderer,scene,camera,{touch=false}={}){
  const enabled=!query.includes('nopost');
  const size=new T.Vector2();
- const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:touch?0:2});
+ const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:0});
  target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
  const half={type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};
  const aoRT=new T.WebGLRenderTarget(1,1,half),blurRT=new T.WebGLRenderTarget(1,1,half);
@@ -116,13 +124,22 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    }
    gl_FragColor=vec4(min(sum/float(STEPS),vec3(.32))*vec3(1.,.86,.68),1.);
   }`});
- const compMat=new T.ShaderMaterial({uniforms:{shafts:{value:shaftRT.texture},tDiffuse:{value:target.texture},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
+ const compMat=new T.ShaderMaterial({uniforms:{shafts:{value:shaftRT.texture},tDiffuse:{value:target.texture},pixel:{value:new T.Vector2()},tAO:{value:blurRT.texture},tDepth:U.tDepth,projInv:U.projInv,
   cNear:U.cNear,cFar:U.cFar,htexel:{value:new T.Vector2()},useAO:{value:1},fogColor:{value:new T.Color()},fogDensity:{value:0},sunUV:{value:new T.Vector2(.5,.7)},rays:{value:0},aspect:{value:1},gSh:{value:new T.Vector3()},gHi:{value:new T.Vector3(1,1,1)},gSat:{value:1},gCon:{value:1},gLift:{value:0},gGrain:{value:0},gTime:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:common+`
- uniform sampler2D tDiffuse,tAO,shafts;uniform vec2 htexel,sunUV;uniform float useAO,fogDensity,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
+ uniform sampler2D tDiffuse,tAO,shafts;uniform vec2 htexel,sunUV,pixel;uniform float useAO,fogDensity,rays,aspect,gSat,gCon,gLift,gGrain,gTime;uniform vec3 fogColor,gSh,gHi;varying vec2 vUv;
  float gHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 
  void main(){
   vec4 c=texture2D(tDiffuse,vUv);
+  // Smooth subpixel contours at native resolution without a multisampled HDR/depth resolve.
+  float lum=dot(c.rgb,vec3(.2126,.7152,.0722));
+  vec2 slope=vec2(dFdx(lum),dFdy(lum));
+  float contrast=length(slope);
+  if(contrast>max(.055,lum*.19)){
+   vec2 axis=normalize(slope)*pixel*.60;
+   vec3 neighbours=texture2D(tDiffuse,vUv-axis).rgb+texture2D(tDiffuse,vUv+axis).rgb;
+   c.rgb=mix(c.rgb,.5*neighbours,.58);
+  }
   float ao=1.;
   if(useAO>.5){
    float z=vz(vUv),best=1e9;
@@ -160,8 +177,11 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
  }`});
  function setSize(){
   renderer.getDrawingBufferSize(size);
-  const w=Math.max(1,size.x),h=Math.max(1,size.y),hw=Math.ceil(w/2),hh=Math.ceil(h/2);
-  shaftRT.setSize(Math.ceil(w/4),Math.ceil(h/4));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
+  const w=Math.max(1,size.x),h=Math.max(1,size.y);
+  const effectScale=Math.min(.5,Math.sqrt(600000/(w*h)));
+  const hw=Math.ceil(w*effectScale),hh=Math.ceil(h*effectScale);
+  compMat.uniforms.pixel.value.set(1/w,1/h);
+  shaftRT.setSize(Math.min(800,Math.ceil(w/4)),Math.min(450,Math.ceil(h/4)));target.setSize(w,h);aoRT.setSize(hw,hh);blurRT.setSize(hw,hh);
   U.res.value.set(w,h);blurMat.uniforms.texel.value.set(1/hw,1/hh);compMat.uniforms.htexel.value.set(1/hw,1/hh);
  }
  const state={enabled,ao:!touch,fog:null,sun:null,rays:1.6,grade:null,render,setSize,target};

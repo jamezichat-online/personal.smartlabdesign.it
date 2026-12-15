@@ -149,12 +149,13 @@ export function orientShotHand(pose,fore,right,out){
 }
 export function shootFingers(joint,side,index,pose){
  const {grip,droop,gather,tap,lift,spread}=pose;
+ const finish=side>0&&!pose.held?ramp(.15,.98,pose.free)*(1-pose.recover):0;
  const g=grip*(1-.25*gather)*.62; // open hand: less finger curl than the original procedural hand
  if(joint.thumb){
   if(joint.pivots.length===3){
    // Oppose the first metacarpal gradually. Keep flexion at MCP and IP separate.
-   joint.base.rotation.set(-.09-.13*g,.16*side,joint.spread*(1-.14*droop));
-   joint.pivots[1].rotation.set(-.08-.19*g-.10*droop,0,.068*side);
+   joint.base.rotation.set(-.09-.13*g,.16*side,T.MathUtils.lerp(joint.spread*(1-.14*droop),.39,finish));
+   joint.pivots[1].rotation.set(-.08-.19*g-.10*droop-.14*finish,0,.068*side);
    joint.pivots[2].rotation.set(-.045-.12*g-.11*droop,0,-.035*side);
    return;
   }
@@ -163,8 +164,10 @@ export function shootFingers(joint,side,index,pose){
  }
  // Pinky curls most in a relaxed hand; the index stays longest on the ball.
  const loosen=[.78,.92,1.05,1.20][index];
- joint.base.rotation.set(-.045-.024*index-.27*g-.32*droop*loosen-.08*gather*(1-tap),0,joint.spread*(1.28+.76*spread*(1-gather)));
- joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen;
+ const fan=joint.spread*(1.28+.76*spread*(1-gather));
+ const closedFan=[-.092,-.020,.046,.110][index];
+ joint.base.rotation.set(-.045-.024*index-.27*g-.32*droop*loosen-.08*gather*(1-tap),0,T.MathUtils.lerp(fan,closedFan,finish));
+ joint.pivots[1].rotation.x=-.07-.23*g-.49*droop*loosen-.07*finish;
  joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen;
  if(!pose.held&&side<0){
   // Guide hand: fingers extended and fanned, held vertical.

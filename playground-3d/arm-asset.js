@@ -50,8 +50,8 @@ export function armGeometry(a,sign){
  g.setIndex(new T.BufferAttribute(idx,1));return g;
 }
 export function armMaterial(a,opts={}){
- const material=new T.MeshStandardMaterial({roughnessMap:a.rm,map:a.albedo,normalMap:a.normal,normalScale:new T.Vector2(opts.normal??.66,opts.normal??.66),
-  roughness:opts.roughness??.77,metalness:0,...(opts.extra||{})});
+ const material=new T.MeshStandardMaterial({roughnessMap:a.rm,map:a.albedo,normalMap:a.normal,normalScale:new T.Vector2(opts.normal??.44,opts.normal??.44),
+  roughness:opts.roughness??.80,metalness:0,...(opts.extra||{})});
  // Remap the baked green channel so highlights stay broad even on low-roughness texels.
  material.userData.contactBall=new T.Vector4(0,0,10,0);
  material.onBeforeCompile=shader=>{
@@ -60,7 +60,7 @@ export function armMaterial(a,opts={}){
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    // Warm grazing response from the existing irradiance, without emissive skin at night.
    float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-   outgoingLight+=reflectedLight.indirectDiffuse*edge*vec3(.46,.19,.085);
+   outgoingLight+=reflectedLight.indirectDiffuse*edge*vec3(.51,.25,.13);
    vec3 toBall=contactBall.xyz+vViewPosition;
    float gap=length(toBall)-contactBall.w;
    float facingBall=max(0.,dot(normal,toBall)/max(.001,length(toBall)));
@@ -126,14 +126,19 @@ export function armSampler(a,sign,digits,arc){
  for(let i=0;i<m;i++)groups[sd[i]+1].push(i);
  const NB=18,rel=Array.from({length:NB},()=>new T.Matrix4()),loc=new T.Matrix4(),one=new T.Vector3(1,1,1);
  
- const compose=()=>{for(let d=0;d<digits.length;d++){let parent=null;for(let j=0;j<digits[d].pivots.length;j++){
+ const compose=(digit=-1)=>{for(let d=digit<0?0:digit;d<(digit<0?digits.length:digit+1);d++){let parent=null;for(let j=0;j<digits[d].pivots.length;j++){
    const bone=digits[d].pivots[j];loc.compose(bone.position,bone.quaternion,one);
    const idx=d<4?3+3*d+j:15+j,M=rel[idx];if(parent)M.multiplyMatrices(parent,loc);else M.copy(loc);parent=M;}}};
  compose();const bindInv=rel.map(x=>x.clone().invert());
  const S=Array.from({length:NB},()=>new T.Matrix4()),SE=S.map(x=>x.elements);
  SE[1]=arc.matrices[0].elements;
  for(let i=1;i<WRIST_STEPS;i++)SE[17+i]=arc.matrices[i].elements;
- const update=()=>{compose();for(let b=0;b<3;b++)S[b].identity();for(let b=3;b<NB;b++)S[b].multiplyMatrices(rel[b],bindInv[b]);};
+ const update=(digit=-1)=>{
+  compose(digit);
+  const start=digit<0?3:3+digit*3;
+  const end=digit<0?NB:start+digits[digit].pivots.length;
+  for(let b=start;b<end;b++)S[b].multiplyMatrices(rel[b],bindInv[b]);
+ };
 
  const dist=(p,only=-2)=>{let best=1e9;
   const group=groups[only+1],end=group?group.length:m;

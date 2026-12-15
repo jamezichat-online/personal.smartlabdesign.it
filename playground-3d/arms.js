@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=41';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=42';
 import {R} from './physics.js?v=36';
-import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=41';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=42';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -208,7 +208,7 @@ export function createArms(parent){
    }else{
     // Damped spring (w=24 rad/s, zeta=.62): acceleration out of the set point and
     // a small overshoot at full extension, like the arm locking out.
-    const steps=Math.ceil(time/.004),h=time/steps,w0=right?42:36,z=.93;
+    const steps=Math.ceil(time/.004),h=time/steps,w0=right?36:32,z=1.02;
     for(let s=0;s<steps;s++){
      nudge.subVectors(pose.wrist,a.wrist).multiplyScalar(w0*w0).addScaledVector(a.vel,-2*z*w0);
      a.vel.addScaledVector(nudge,h);a.wrist.addScaledVector(a.vel,h);
@@ -234,7 +234,7 @@ export function createArms(parent){
    fore.subVectors(a.wrist,a.elbow).normalize();
    orientShotHand(pose,fore,right,currentOrientation);
    if(!held&&!first){
-    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-23*time)));
+    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-18*time)));
    }
    dorsal.set(0,0,1).applyQuaternion(currentOrientation);
    const obstacle=held?(weight>.57?null:ball):airBall;
@@ -258,7 +258,7 @@ export function createArms(parent){
        if(Math.abs(error)<.00045)break;
        const next=T.MathUtils.clamp(dg.extra+error*(di===4?17:14),di===4?-.5:-.48,di===4?.65:.92);
        if(next===dg.extra)break;
-       curl(dg,next);a.sampler.update();
+       curl(dg,next);a.sampler.update(di);
       }
      }
     }
