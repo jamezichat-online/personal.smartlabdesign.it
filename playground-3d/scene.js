@@ -1,11 +1,11 @@
-import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} from './court-detail.js?v=50';
+import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} from './court-detail.js?v=51';
 import * as T from './vendor/three.module.min.js';
-import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=36';
+import {R,VENICE_RETURN_Z} from './physics.js?v=36';
 import {createAimGuide} from './aim-guide.js?v=36';
 import {createHoop} from './hoop.js?v=36';
-import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
-import {createVenice,beachAsphalt} from './venice.js?v=50';
-import {createBrooklyn} from './brooklyn.js?v=50';
+import {drawCourtPaint,drawBeachPaint,beachPaint,threePointStations} from './court-paint.js?v=51';
+import {createVenice,beachAsphalt} from './venice.js?v=51';
+import {createBrooklyn} from './brooklyn.js?v=51';
 import {createArms,handContact} from './arms.js?v=48';
 import {installPCSS,createPost} from './lighting.js?v=50';
 import {createSky} from './sky.js?v=46';
@@ -279,8 +279,8 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  const shadeMat=new T.MeshBasicMaterial({map:sphereShadow,transparent:true,depthWrite:false});
  const shadow=add(scene,new T.PlaneGeometry(.76,.76),shadeMat,0,.001,4);shadow.rotation.x=-Math.PI/2;shadow.visible=false;
  const racks=[],rackModels=[];
- for(let i=0;i<STATIONS.length;i++){
-  const [x,z]=STATIONS[i], d=Math.hypot(x,z);
+ for(let i=0;i<threePointStations.length;i++){
+  const [x,z]=threePointStations[i], d=Math.hypot(x,z);
   const rack=new T.Group();scene.add(rack);rack.position.set(x-x/d*1.38+z/d*1.19,0,z-z/d*1.38-x/d*1.19);rackModels.push(rack);rack.rotation.y=Math.atan2(-x,-z)+Math.PI/2;
   for(const dx of [-.69,.69])for(const dz of [-.167,.167])box(rack,black,.048,.87,.047,dx,.435,dz).castShadow=true;
   for(const dz of [-.167,.167])for(const y of [.15,.85])box(rack,black,1.42,.049,.048,0,y,dz).castShadow=true;

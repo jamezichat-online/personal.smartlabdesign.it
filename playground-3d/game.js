@@ -1,5 +1,6 @@
-import {createScene,T} from './scene.js?v=50';
-import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
+import {createScene,T} from './scene.js?v=51';
+import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
+import {pointsForBasket,threePointStations} from './court-paint.js?v=51';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
@@ -35,6 +36,7 @@ function boot(w){
   if(!movement.size)moveBasis.copy(forward);
   movement.add(key);
  }
+ const scoreRecordKey='urban-playground-best-v2';
  const game=$('game');
  const VENUES={urban:['CAMPO URBANO','CAMPO URBANO / 01'],venice:['VENICE BEACH','VENICE BEACH / 02'],brooklyn:['BROOKLYN BRIDGE PARK','BROOKLYN BRIDGE PARK / 03']};
  let venueName=VENUES[new URLSearchParams(location.search).get('campo')]?new URLSearchParams(location.search).get('campo'):'urban';
@@ -43,10 +45,10 @@ function boot(w){
  let releaseAt=-Infinity,target=0,cameraYaw=Math.PI,dribbleWeight=0,dribbleClock=0,lastDribbleBeat=-1,gait=0,dribbleFinishing=false;
  const DRIBBLE_TILT=0,dribbleRig={weight:0,touch:0,swing:0,catchY:-.6,tilt:0},catchLocal=new T.Vector3();
  const isVenice=()=>venueName==='venice';
- const place=()=>mode==='contest'?STATIONS[station]:[moveX,moveZ];
+ const place=()=>mode==='contest'?threePointStations[station]:[moveX,moveZ];
  const editControl=()=>({bounce:$('previewBounce').checked,spin:$('previewRotate').checked});
  let station=3,mode='practice',score=0,attempts=0,baskets=0,taken=0,countdown=0,timeLeft=60,roundDone=false,best=0;
- try{best=Number(localStorage.getItem('urban-playground-best'))||0}catch{}
+ try{best=Number(localStorage.getItem(scoreRecordKey))||0}catch{}
  let charge=null,dynamic=null,shotBonus=false,resetAt=0,acc=0,roundEndAt=0;
  const looseBalls=[],loosePool=[];
  let orbit=false, orbitDrag=null,azimuth=0,elevation=0,zoom=8.7,ax=0,ay=0;
@@ -150,7 +152,7 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=0;station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?STATIONS[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=0;station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
@@ -161,7 +163,7 @@ function boot(w){
  function gameOver(){
   if(roundDone)return;roundDone=true;charge=null;hints.visible=false;
   const record=score>best;
-  if(record){best=score;try{localStorage.setItem('urban-playground-best',String(best))}catch{}}
+  if(record){best=score;try{localStorage.setItem(scoreRecordKey,String(best))}catch{}}
   $('total').textContent=score+(score===1?' punto':' punti');
   $('resultText').textContent=baskets+' canestri su '+attempts+' tiri. '+(record?'Nuovo record!':'Record: '+best+' punti.');
   if(settings.open)settings.close();
@@ -197,6 +199,7 @@ function boot(w){
  }
  function release(power){
   dynamic=makeShot(power);
+  [dynamic.shooterX,dynamic.shooterZ]=place();
   releasePoint.set(dynamic.p.x,dynamic.p.y,dynamic.p.z);
   releaseAt=wall;charge=null;
   shotBonus=mode==='contest'&&taken===4;
@@ -472,8 +475,8 @@ function boot(w){
   floor:strength=>{if(wall-lastBounce>145){lastBounce=wall;sound('floor',strength);}}
  };
  const liveContact={...looseContact,
-  basket:()=>{
-   const p=mode==='contest'?(shotBonus?2:1):3;
+  basket:(_downwardSpeed,basketZ)=>{
+   const p=pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
    score+=p;baskets++;
    message('CANESTRO  +'+p);sound('basket',4);hud();
   },

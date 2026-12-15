@@ -116,7 +116,7 @@ function floorContact(ball,dt,c){
   v.x=v.z=w.x=w.y=w.z=0;ball.sleeping=true;
  }
 }
-function hoopContact(ball,px,py,pz,dt,c){
+function hoopContact(ball,px,py,pz,dt,c,basketZ){
  const {p,v}=ball;
  // Torus: closest point on the centerline of the cylindrical metal rim.
  if(Math.abs(p.y-HOOP.y)<R+WIRE && Math.abs(p.x)<RIM+R+WIRE && Math.abs(p.z)<RIM+R+WIRE){
@@ -144,7 +144,7 @@ function hoopContact(ball,px,py,pz,dt,c){
  if(!ball.resolved&&py>=HOOP.y&&p.y<HOOP.y&&v.y<0){
   const k=(py-HOOP.y)/(py-p.y);
   if(Math.hypot(px+(p.x-px)*k,pz+(p.z-pz)*k)<RIM-R+.008){
-   ball.made=true;ball.resolved=true;c.basket?.(-v.y);
+   ball.made=true;ball.resolved=true;c.basket?.(-v.y,basketZ);
   }
  }
  if(ball.made&&p.y<3.01&&p.y>2.59&&Math.hypot(p.x,p.z)<.24&&v.y<0){
@@ -159,11 +159,11 @@ export function step(ball,dt,c={}){
  const {p,v,w}=ball,py=p.y,pz=p.z,px=p.x;
  advanceAir(p,v,w,dt);
  const decay=Math.exp(-AIR_SPIN*dt);w.x*=decay;w.y*=decay;w.z*=decay;
- hoopContact(ball,px,py,pz,dt,c);
+ hoopContact(ball,px,py,pz,dt,c,HOOP.z);
  if(ball.openCourt&&ball.twin!==false&&p.z>VENICE_RETURN_Z-1.6){
   // The other assembly is this same geometry turned 180° about Y.
   p.x=-p.x;p.z=VENICE_RETURN_Z-p.z;v.x=-v.x;v.z=-v.z;w.x=-w.x;w.z=-w.z;
-  hoopContact(ball,-px,py,VENICE_RETURN_Z-pz,dt,c);
+  hoopContact(ball,-px,py,VENICE_RETURN_Z-pz,dt,c,VENICE_RETURN_Z);
   p.x=-p.x;p.z=VENICE_RETURN_Z-p.z;v.x=-v.x;v.z=-v.z;w.x=-w.x;w.z=-w.z;
  }
  if(!ball.openCourt&&p.y<4.43+R){

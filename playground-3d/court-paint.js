@@ -9,6 +9,20 @@ export const courtPaint={
  free:{x:0,z:freeZ,r:1.8},
  three:{x:HOOP.x,z:HOOP.z,r,side,start:cut,end:Math.PI-cut,join:HOOP.z+r*Math.sin(cut)}
 };
+const threePointLineHalfWidth=.032;
+const cornerStation=side+.16,wingStation=(r+.16)*Math.SQRT1_2;
+export const threePointStations=[
+ [-cornerStation,.66],[-wingStation,wingStation],[0,r+.16],[wingStation,wingStation],[cornerStation,.66],
+];
+
+// The arc and the straight corner segments share their dimensions with the painted markings.
+export function pointsForBasket(x,z,basketZ=HOOP.z){
+ const {three}=courtPaint;
+ const dx=Math.abs(x-three.x),dz=basketZ===HOOP.z?z-three.z:basketZ-z;
+ const limit=threePointLineHalfWidth;
+ const onOrInside=dz<=three.join-three.z?dx<=three.side+limit:Math.hypot(dx,dz)<=three.r+limit;
+ return onOrInside?2:3;
+}
 export function drawCourtPaint(c,w,h){
  const {bounds,lane,free,three}=courtPaint;
  const X=x=>(x+7.5)*w/15,Z=z=>(z+2.9)*h/15.9;

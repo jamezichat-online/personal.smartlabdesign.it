@@ -69,18 +69,18 @@ export function cityBlocks(parent){
 }
 
 // Distant spectators only. Keep the playable volume, basket and benches 3D.
-export function spectators(parent,locations){
+export function spectators(parent,locations,{asset='crowd',aspect=.5,name='Sideline',receiveShadow=true}={}){
  const positions=[],uv=[],indices=[];
- for(const [x,z,id,h,angle=0] of locations){
-  const w=h*.25,dx=Math.cos(angle)*w,dz=-Math.sin(angle)*w,i=positions.length/3;
-  const a=id*.25+.003,b=a+.244,y=-.012;
+ for(const [x,z,id,h,angle=0,y=-.012] of locations){
+  const w=h*aspect*.5,dx=Math.cos(angle)*w,dz=-Math.sin(angle)*w,i=positions.length/3;
+  const a=id*.25+.003,b=a+.244;
   positions.push(x-dx,y,z-dz,x+dx,y,z+dz,x+dx,y+h,z+dz,x-dx,y+h,z-dz);
   uv.push(a,.012,b,.012,b,.998,a,.998);indices.push(i,i+1,i+2,i,i+2,i+3);
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
- const m=new T.MeshLambertMaterial({map:photo('crowd'),alphaTest:.46,side:T.DoubleSide});
- const people=new T.Mesh(g,m);people.name='Sideline';people.castShadow=people.receiveShadow=true;parent.add(people);
+ const m=new T.MeshLambertMaterial({map:photo(asset),alphaTest:.46,side:T.DoubleSide});
+ const people=new T.Mesh(g,m);people.name=name;people.castShadow=true;people.receiveShadow=receiveShadow;parent.add(people);
 }
 
 export function courtFinish(material,small){
