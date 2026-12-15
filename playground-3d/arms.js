@@ -212,7 +212,7 @@ export function createArms(parent){
     const dg=a.digits[i];shootFingers(dg,a.sign,i,pose);
     if(!a.sampler)continue;
     dg.baseX=dg.base.rotation.x;dg.p1X=dg.pivots[1].rotation.x;dg.p2X=dg.pivots[2]?.rotation.x;
-    if(first)dg.extra=0;
+    if(first||dg.extra==null)dg.extra=0;
     if(!held||weight>.57)dg.extra*=Math.exp(-time*(right&&i<2?17:28));
     curl(dg,dg.extra);
    }
