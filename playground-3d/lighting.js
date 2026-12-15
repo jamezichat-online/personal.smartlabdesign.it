@@ -140,20 +140,27 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
    vec3 neighbours=texture2D(tDiffuse,vUv-axis).rgb+texture2D(tDiffuse,vUv+axis).rgb;
    c.rgb=mix(c.rgb,.5*neighbours,.58);
   }
+  float depth=texture2D(tDepth,vUv).x;
+  float z=-perspectiveDepthToViewZ(depth,cNear,cFar);
   float ao=1.;
-  if(useAO>.5){
-   float z=vz(vUv),best=1e9;
-   for(int i=0;i<4;i++){
-    vec2 o=vec2(i==1||i==3?.5:-.5,i>=2?.5:-.5)*htexel;
-    vec2 t=texture2D(tAO,vUv+o).rg;float dz=abs(t.y-z);
-    if(dz<best){best=dz;ao=t.x;}
+  // The AO pass already fades to white beyond 55 m. Skip sky and distant scenery.
+  if(useAO>.5&&z<55.){
+   vec2 tap=texture2D(tAO,vUv).rg;
+   ao=tap.x;
+   float best=abs(tap.y-z);
+   // Bilinear reconstruction is sufficient on continuous surfaces.
+   // Preserve the full depth-aware search at silhouettes and contact edges.
+   if(best>max(.004,z*.006)){
+    for(int i=0;i<4;i++){
+     vec2 o=vec2(i==1||i==3?.5:-.5,i>=2?.5:-.5)*htexel;
+     vec2 t=texture2D(tAO,vUv+o).rg;float dz=abs(t.y-z);
+     if(dz<best){best=dz;ao=t.x;}
+    }
    }
-   float l=dot(c.rgb,vec3(.2126,.7152,.0722));
-   ao=mix(ao,1.,smoothstep(2.,5.,l));
+   ao=mix(ao,1.,smoothstep(2.,5.,lum));
   }
-  // Composite shafts using full-resolution receiver depth to protect the ball and hands.
   if(rays>.001){
-   float air=smoothstep(1.2,14.,vz(vUv));
+   float air=smoothstep(1.2,14.,z);
    c.rgb+=texture2D(shafts,vUv).rgb*rays*air;
   }
   // Subtle vignette and filmic lift, before the ACES curve.
@@ -162,7 +169,7 @@ export function createPost(renderer,scene,camera,{touch=false}={}){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   // Deferred exp2 fog, mixed after the output transform exactly like three's forward fog_fragment.
-  if(fogDensity>0.&&texture2D(tDepth,vUv).x<1.){float z=vz(vUv);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*z*z));}
+  if(fogDensity>0.&&depth<1.){gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*z*z));}
   // Cinematic grade in display space: saturation, filmic S-curve, split toning
   // (tinted toe in the shadows, warm/cool roll-off in the highlights), lifted blacks, fine grain.
   vec3 g=gl_FragColor.rgb;const vec3 LW=vec3(.2126,.7152,.0722);
