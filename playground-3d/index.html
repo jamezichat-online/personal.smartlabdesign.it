@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172835">
-<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=47">
+<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
 <main id="game" aria-label="Campi da basket in 3D">
@@ -51,6 +51,7 @@
  <section id="intro" aria-label="Menu di avvio">
   <div class="introBody"><h1>PLAYGROUND</h1><p>Una lettera d’amore al basket.</p><div class="introActions"><button id="introPlay" class="primary">GIOCA</button><button id="introPractice">ALLENAMENTO</button><button id="introVenice">VENICE BEACH</button><button id="introBrooklyn">BROOKLYN</button></div></div>
  </section>
+ <button id="skipTour" type="button" hidden aria-label="Salta la camera cinematica">Salta ›</button>
  <output hidden id="perfReadout" style="position:absolute;z-index:5;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));white-space:nowrap;color:#fafaf7;background:#0b0d12b8;border-radius:6px;padding:5px 9px;font:11px ui-monospace,monospace"></output>
  <dialog id="settings">
   <div class="panel-top"><span id="venueLabel" class="overline">CAMPO URBANO / 01</span><button class="square" id="close" aria-label="Chiudi impostazioni">×</button></div>
@@ -66,6 +67,7 @@
    <label>Pallone<select id="ballColor"><option value="orange">Arancio</option><option value="cream">Avorio</option><option value="slate">Ardesia</option></select></label>
    
    <label class="switch">Città<input id="city" type="checkbox" checked></label>
+   <label class="switch">Camera cinematica<input id="cinematicCam" type="checkbox" checked></label>
    <label class="switch">Suoni<input id="sound" type="checkbox" checked></label>
    <label class="switch">Risoluzione adattiva<input id="adaptiveResolution" type="checkbox" checked></label>
    <label class="switch">FPS e GPU<input id="perfToggle" type="checkbox"></label>
@@ -86,7 +88,7 @@
  <dialog id="results"><span class="overline">GARA DA TRE / FINALE</span><h2 id="total">0 punti</h2><p id="resultText"></p><div class="resultActions"><button id="again" class="primary">RIPROVA</button><button id="free">ALLENAMENTO</button></div></dialog>
  <div id="unsupported" hidden><h2>WebGL 2 non disponibile</h2><p>Apri il gioco in un browser con accelerazione grafica attiva.</p></div>
 </main>
-<script type="module" src="game.js?v=52"></script>
+<script type="module" src="game.js?v=53"></script>
 <!-- SFX in ./sfx, gli stessi del diorama Venice Beach Court. Registrazioni CC0 da Freesound (https://creativecommons.org/publicdomain/zero/1.0/):
   kyles — basketball ext dribble bounce hard surface — https://freesound.org/s/453757/
   reedhos — basketball.wav — https://freesound.org/s/244348/

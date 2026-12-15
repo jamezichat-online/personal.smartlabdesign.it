@@ -91,3 +91,7 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 .sm-track b{position:absolute;left:55.26%;top:-5px;width:2px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 8px #ffffffa0}
 .shootMeter output{font:800 21px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right;color:#fff;letter-spacing:.02em}
 @media(max-width:630px){.shootMeter{width:190px;min-height:50px;gap:10px;padding:0 14px}.sm-label{display:none}.shootMeter output{font-size:17px}.daytime{top:max(8px,env(safe-area-inset-top))}}
+
+/* Cinematic rail: the title overlay steps aside and a skip control sits above the shot meter. */
+#skipTour{position:absolute;z-index:6;right:max(14px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));background:#101319da;border:1px solid #ffffff47;border-radius:6px;color:#fafaf7;padding:0 14px;min-height:38px;font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+.cinematic .hud,.cinematic footer,.cinematic .daytime,.cinematic .courts{opacity:0;pointer-events:none;transition:opacity .25s}
