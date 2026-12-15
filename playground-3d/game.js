@@ -51,6 +51,9 @@ function boot(w){
  const looseBalls=[],loosePool=[];
  let orbit=false, orbitDrag=null,azimuth=0,elevation=0,zoom=8.7,ax=0,ay=0;
  let wall=performance.now(),seconds=0,lull=false,feedbackEnd=0;
+ // Camera trauma (game-feel): impacts add to it, it decays linearly, and the shake scales with trauma².
+ let trauma=0;
+ const addTrauma=amount=>{trauma=Math.min(1,trauma+amount);};
  const readout=$('number'),bar=$('fill');
  let clockText='';
  function paintClock(){
@@ -432,6 +435,7 @@ function boot(w){
  adaptive.onchange=resize;
  window.addEventListener('resize',resize,{passive:true});resize();
  function setCamera(dt,instant=false){
+  trauma=Math.max(0,trauma-dt*1.8);
   const [x,z]=place(),d=Math.hypot(x,z);
   const k=instant||reduced?1:1-Math.exp(-7.3*dt);
   // First-person rig on both courts (it used to be Venice-only).
@@ -457,7 +461,12 @@ function boot(w){
    // Uncouple yaw and pitch from the selected target and shot origin.
    // Crossing midfield changes neither the camera heading nor elevation.
    look.set(camera.position.x+fx*9,camera.position.y+Math.tan(pitch)*9,camera.position.z+fz*9);
-   camera.lookAt(look);hit.copy(look);
+   hit.copy(look);
+   // Shake rotates the view only: aim (hit) and the camera position stay exact, so nothing accumulates.
+   if(trauma>0&&!reduced){
+    const s=trauma*trauma*.4,t=wall*.001;
+    camera.lookAt(look.x+s*Math.sin(t*37.1),look.y+s*.7*Math.sin(t*29.7+1.3),look.z);
+   }else camera.lookAt(look);
    const lens=camera.aspect<.82?76:73; // always wide-angle in first person, moving or standing
    if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
    return;
@@ -473,13 +482,14 @@ function boot(w){
   mesh.quaternion.premultiply(ballTurn).normalize();
  }
  const looseContact={
-  rim:strength=>sound('rim',strength),
-  floor:strength=>{if(wall-lastBounce>145){lastBounce=wall;sound('floor',strength);}}
+  rim:strength=>{addTrauma(clamp(strength*.07,0,.5));sound('rim',strength);},
+  floor:strength=>{addTrauma(clamp(strength*.04,0,.25));if(wall-lastBounce>145){lastBounce=wall;sound('floor',strength);}}
  };
  const liveContact={...looseContact,
   basket:(_downwardSpeed,basketZ)=>{
    const p=pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
    score+=p;baskets++;
+   addTrauma(.35);
    message('CANESTRO  +'+p);sound('basket',4);hud();
   },
   miss:()=>message('FUORI',680)
