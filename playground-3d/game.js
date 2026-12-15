@@ -1,6 +1,7 @@
 import {createScene,T} from './scene.js?v=56';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
-import {pointsForBasket,threePointStations} from './court-paint.js?v=51';
+import {pointsForBasket,threePointStations,courtPaint,beachPaint} from './court-paint.js?v=51';
+import {createArcadeFx} from './arcade-fx.js?v=1';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
@@ -10,6 +11,7 @@ catch(error){console.error(error);$('unsupported').hidden=false;document.querySe
 if(world)boot(world);
 function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
+ const arcade=createArcadeFx(scene);
  const hit=new T.Vector3(),eye=new T.Vector3(),look=new T.Vector3(),ballAt=new T.Vector3(),right=new T.Vector3();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const singleBasket=[0];
@@ -57,7 +59,7 @@ function boot(w){
  // Arcade layer: presentation only. Points, physics and contest rules are untouched.
  let streak=0;
  // Running: Shift sprints in practice mode; runAmt eases the lateral and vertical stride sway in first person.
- let sprintHeld=false,runAmt=0;
+ let sprintHeld=false,runAmt=0,shownScore=0,scoreFxEnd=0;
  const punch=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
  const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';};
  const readout=$('number'),bar=$('fill');
@@ -139,7 +141,7 @@ function boot(w){
 
  function message(text,duration=1100){$('feedback').textContent=text;feedbackEnd=wall+duration}
  function hud(){
-  paintPosition();$('score').textContent=String(score);
+  paintPosition();
   paintClock();
   $('modeName').textContent=mode==='contest'?'GARA DA TRE':'ALLENAMENTO';
   $('practice').setAttribute('aria-pressed',mode==='practice');$('contest').setAttribute('aria-pressed',mode==='contest');
@@ -159,7 +161,7 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;shownScore=0;$('score').textContent='0';$('score').classList.remove('long');showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
@@ -500,7 +502,14 @@ function boot(w){
    score+=p;baskets++;
    addTrauma(.35);
    streak++;showStreak();punch($('score'),'pop');punch($('feedback'),'hot');
-   message('CANESTRO  +'+p);sound('basket',4);hud();
+   // Long range = shooter in the far half, measured from the hoop being scored on.
+   const depth=basketZ===HOOP.z?dynamic.shooterZ:basketZ-dynamic.shooterZ;
+   const midDepth=isVenice()?beachPaint.midpoint:(courtPaint.bounds.near+courtPaint.bounds.far)/2;
+   const long=depth>midDepth;
+   $('score').classList.toggle('long',long);
+   if(long){scoreFxEnd=wall+1400;if(!reduced){arcade.burst(0,HOOP.y+.05,basketZ,260,1.5);punch($('arcadeFlash'),'on');}}
+   else if(!reduced)arcade.burst(0,HOOP.y+.05,basketZ,34,.8);
+   message((long?'DA METÀ CAMPO!  +':'CANESTRO  +')+p);sound('basket',4);hud();
   },
   miss:()=>{streak=0;showStreak();$('feedback').classList.remove('hot');message('FUORI',680);}
  };
@@ -551,6 +560,10 @@ function boot(w){
   const realDt=Math.max(0,(now-wall)/1000);
   const dt=Math.min(.05,realDt);
   wall=now;seconds+=dt;
+  arcade.update(dt);
+  // Scoreboard roll: the counter climbs toward the real score instead of snapping.
+  if(shownScore!==score){const gap=score-shownScore;shownScore+=Math.sign(gap)*Math.max(1,Math.ceil(Math.abs(gap)*Math.min(1,dt*9)));$('score').textContent=String(shownScore);}
+  if(scoreFxEnd&&wall>scoreFxEnd){scoreFxEnd=0;$('score').classList.remove('long');}
   // Real time always flows; the timelapse adds a day every three minutes on top of it.
   if(lapseOn){offset+=dt*8;syncLive();}
   if(targetMin!==null){
