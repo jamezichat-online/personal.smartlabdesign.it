@@ -1,5 +1,4 @@
 import {createScene,T} from './scene.js?v=53';
-import {createCinematicRail} from './cinematic-camera.js?v=53';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
 import {pointsForBasket,threePointStations} from './court-paint.js?v=51';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
@@ -12,35 +11,11 @@ if(world)boot(world);
 function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
  const hit=new T.Vector3(),eye=new T.Vector3(),look=new T.Vector3(),ballAt=new T.Vector3(),right=new T.Vector3();
- const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
- const reduced=motionPreference.matches;
- // Cinematic rail: a short fly-in that ends exactly on the first-person camera. Optional, remembered per browser.
- const rail=createCinematicRail(camera);
- const cinematicSwitch=$('cinematicCam'),skipTour=$('skipTour');
- let cinematicOn=true;
- try{cinematicOn=localStorage.getItem('playground.cinematic')!=='off';}catch{}
- cinematicSwitch.checked=cinematicOn;
- function endCinematic(){
-  if(!rail.active&&skipTour.hidden)return;
-  rail.stop();skipTour.hidden=true;game.classList.remove('cinematic');focusDepth=0;
- }
- function startCinematic(){
-  if(!cinematicOn||motionPreference.matches)return;
-  setCamera(1,true);
-  rail.start(venueName,performance.now());
-  skipTour.hidden=false;game.classList.add('cinematic');
- }
- cinematicSwitch.onchange=e=>{
-  cinematicOn=e.target.checked;
-  try{localStorage.setItem('playground.cinematic',cinematicOn?'on':'off');}catch{}
-  if(!cinematicOn&&rail.active){endCinematic();setCamera(1,true);}
- };
- skipTour.onclick=()=>{endCinematic();setCamera(1,true);};
- addEventListener('keydown',e=>{if(rail.active&&e.key==='Escape'){e.preventDefault();skipTour.click();}},true);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const focusPoint=new T.Vector3(),viewAxis=new T.Vector3();
  const singleBasket=[0];
  let focusDepth=0;
- let intro=true,editing=false,editAutoAfter=0,startCinematicAfterReset=false;
+ let intro=true,editing=false,editAutoAfter=0;
  const editPose=new T.Quaternion(),editTurn=new T.Quaternion(),editAxis=new T.Vector3(),worldUp=new T.Vector3(0,1,0);
  const gameCanvasLabel=canvas.getAttribute('aria-label');
  function rotateEditor(dx,dy){
@@ -173,7 +148,7 @@ function boot(w){
   if($('rack').textContent!==text)$('rack').textContent=text;
  }
  function reset(m){
-  endCinematic();focusDepth=0;intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
+  focusDepth=0;intro=false;$('intro').hidden=true;game.classList.remove('opening');movement.clear();
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
@@ -182,7 +157,6 @@ function boot(w){
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
   hud();target=courtTarget(moveZ,isVenice());faceHoop();
-  startCinematicAfterReset=true;
   dribbleClock=dribbleWeight=gait=0;lastDribbleBeat=-1;dribbleFinishing=false;w.secondNet?.reset();
   setCamera(1,true);canvas.focus({preventScroll:true});
  }
@@ -202,7 +176,7 @@ function boot(w){
   station=((i%5)+5)%5;[moveX,moveZ]=STATIONS[station];target=0;faceHoop();dribbleWeight=0;ax=ay=0;sound('move',2);hud();
  }
  function start(source,p=null){
-  if(intro||editing||orbit||rail.active||settings.open||results.open||roundDone||roundEndAt||charge||dynamic||countdown>0||resetAt>wall)return;
+  if(intro||editing||orbit||settings.open||results.open||roundDone||roundEndAt||charge||dynamic||countdown>0||resetAt>wall)return;
   wakeAudio();charge={source,start:performance.now(),x:p?.clientX??0,y:p?.clientY??0};
   charge.yaw=cameraYaw;charge.pitch=cameraPitch;
   if(dribbleWeight>.2){
@@ -424,7 +398,7 @@ function boot(w){
  let qualitySeconds=0,qualityFrames=0,fastWindows=0,slowWindows=0;
  function resetQualityWindow(){qualitySeconds=qualityFrames=fastWindows=slowWindows=0;}
  function updateQuality(dt){
-  if(!adaptive.checked||charge||dynamic||rail.active||dt>.26){
+  if(!adaptive.checked||charge||dynamic||dt>.26){
    resetQualityWindow();
    return;
   }
@@ -449,7 +423,7 @@ function boot(w){
   const targetDpr=adaptive.checked?clamp(renderer.getPixelRatio(),minDpr,maxDpr):nativeDpr;
   if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
   camera.aspect=width/height;
-  if(!rail.active)camera.fov=camera.aspect<.82?64:53;
+  camera.fov=camera.aspect<.82?64:53;
   w.ballCamera.aspect=camera.aspect;w.ballCamera.updateProjectionMatrix();
   camera.updateProjectionMatrix();hints.setViewport(width,height);renderer.setSize(width,height,false);
  }
@@ -609,7 +583,7 @@ function boot(w){
    }
   }else if(!dynamic&&!looseBalls.length)acc=0;
   let travel=0;
-  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro&&!rail.active){
+  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro){
    const f=Number(movement.has('KeyW'))-Number(movement.has('KeyS'));
    const h=Number(movement.has('KeyD'))-Number(movement.has('KeyA'));
    const distance=dt*3.8/Math.max(1,Math.hypot(f,h));
@@ -632,14 +606,8 @@ function boot(w){
    }
   }else dribbleFinishing=false;
   if(!bouncing&&!finishBounce)dribbleWeight=Math.max(0,dribbleWeight-dt*(charge?7.8:4.7));
-  if(startCinematicAfterReset){startCinematicAfterReset=false;startCinematic();}
-  if(rail.active){
-   const optics=rail.update(now,dt);
-   w.post.setFocus(optics.distance,optics.strength);
-   if(!rail.active)endCinematic();
-  }else setCamera(dt);
-  if(rail.active){}
-  else if(!intro&&!editing&&w.post.enabled){
+  setCamera(dt);
+  if(!intro&&!editing&&w.post.enabled){
    const basket=visibleBasket(camera.position.x,camera.position.z,cameraYaw,isVenice()?undefined:singleBasket);
    if(orbit)focusPoint.copy(hit);
    else focusPoint.set(0,HOOP.y,basket??target);
@@ -674,8 +642,8 @@ function boot(w){
    dribbleRig.weight=ramp(0,1,dribbleWeight);dribbleRig.tilt=charge?0:DRIBBLE_TILT*dribbleRig.weight;dribbleRig.touch=d.touch;dribbleRig.swing=Math.sin(gait);
   }else{dribbleRig.weight=0;dribbleRig.touch=1;dribbleRig.swing=0;}
   // Idle carry is a two-hand chest hold (reference keypose), not the one-hand dribble pocket.
-  held.visible=!intro&&!rail.active&&!dynamic&&!orbit&&!roundDone&&!(mode==='contest'&&taken===4);
-  heldBonus.visible=!intro&&!rail.active&&!dynamic&&!orbit&&!roundDone&&mode==='contest'&&taken===4;
+  held.visible=!intro&&!dynamic&&!orbit&&!roundDone&&!(mode==='contest'&&taken===4);
+  heldBonus.visible=!intro&&!dynamic&&!orbit&&!roundDone&&mode==='contest'&&taken===4;
   if(held.visible||heldBonus.visible){
    const inHand=held.visible?held:heldBonus;
    wheelPitch+=(wheelTarget-wheelPitch)*(reduced?1:1-Math.exp(-22*dt));
@@ -695,7 +663,7 @@ function boot(w){
    if(dynamic&&elapsed<.215){
     projectileLocal.set(dynamic.p.x,dynamic.p.y,dynamic.p.z);camera.worldToLocal(projectileLocal);movingBall=projectileLocal;
    }
-   w.arms.update(armBall,dynamic?1:loadProgress(),elapsed,dt,!intro&&!orbit&&!rail.active&&!inDialog&&!roundDone,reduced,camera.aspect,dynamic?1:driveProgress(),dribbleRig.weight>.001&&!dynamic?dribbleRig:null,movingBall);
+   w.arms.update(armBall,dynamic?1:loadProgress(),elapsed,dt,!intro&&!orbit&&!inDialog&&!roundDone,reduced,camera.aspect,dynamic?1:driveProgress(),dribbleRig.weight>.001&&!dynamic?dribbleRig:null,movingBall);
    if(isVenice()){w.venice.update(reduced?0:seconds);ambience();}
    else if(venueName==='brooklyn')w.brooklyn?.update(reduced?0:seconds);
   }

@@ -116,7 +116,7 @@ export function createVenice(parent){
  const cornice=M('#353537',.78), wall=M('#25272b',1);
  const muralTex=new T.TextureLoader().load('./venice/mamba-wall.webp?v=34');muralTex.colorSpace=T.SRGBColorSpace;muralTex.anisotropy=4;
  const mural = M('#dddddc',1,{map:muralTex});
- const muralWall=new T.Group();muralWall.position.set(-10.14,0,.9);muralWall.rotation.y=1.31;group.add(muralWall);
+ const muralWall=new T.Group();muralWall.position.set(-10.17,0,10.16);muralWall.rotation.y=Math.PI/2;group.add(muralWall);
  const muralPart=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);muralWall.add(o);return o;};
  const panel=muralPart(new T.BoxGeometry(9.90,3.61,2.33),wall,0,1.80,0);panel.castShadow=true;panel.receiveShadow=true;
  muralPart(new T.BoxGeometry(10.03,.22,2.48),cornice,0,3.65,0).castShadow=true;
