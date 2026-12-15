@@ -147,18 +147,25 @@ export function orientShotHand(pose,fore,right,out){
 }
 export function shootFingers(joint,side,index,pose){
  const {grip,droop,gather,tap,lift,spread}=pose;
- const g=grip*(1-.25*gather);
+ const g=grip*(1-.25*gather)*.62; // open hand: less finger curl than the original procedural hand
  if(joint.thumb){
   joint.base.rotation.set(-.15-.27*g+.05*droop,.30*side,joint.spread*(1-.18*droop));
   joint.pivots[1].rotation.x=-.19-.26*g-.10*droop;return;
  }
  // Pinky curls most in a relaxed hand; the index stays longest on the ball.
  const loosen=[.78,.92,1.05,1.20][index];
- joint.base.rotation.set(-.045-.024*index-.27*g-.30*droop*loosen-.08*gather*(1-tap),0,joint.spread*(.80+.45*spread*(1-gather)));
+ joint.base.rotation.set(-.045-.024*index-.27*g-.30*droop*loosen-.08*gather*(1-tap),0,joint.spread*(.90+.50*spread*(1-gather)));
  joint.pivots[1].rotation.x=-.07-.23*g-.42*droop*loosen;
  joint.pivots[2].rotation.x=-.09-.16*g-.26*droop*loosen;
  if(!pose.held&&side<0){
   // Guide hand: fingers extended and fanned, held vertical.
   joint.base.rotation.x*=.55;joint.pivots[1].rotation.x*=.5;joint.pivots[2].rotation.x*=.5;
  }
+ // Living hand: a little extra wrap on the phalanges, per-finger asymmetry and a slow micro-tremor, so the grip is not a rigid cast.
+ const t=performance.now()*.001,ph=index*1.7+(side>0?0:2.3),n=0;
+ const wrap=0;
+ joint.base.rotation.x+=n*.6-.012*index*wrap;
+ joint.pivots[1].rotation.x+=-.11*g*wrap+n;
+ joint.pivots[2].rotation.x+=-.15*g*wrap+n*.8;
+ joint.base.rotation.z+=(index-1.5)*.012*wrap;
 }

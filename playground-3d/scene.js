@@ -1,13 +1,13 @@
 import * as T from './vendor/three.module.min.js';
-import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=34';
-import {createAimGuide} from './aim-guide.js?v=34';
-import {createHoop} from './hoop.js?v=34';
-import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=34';
-import {createVenice,beachAsphalt} from './venice.js?v=34';
-import {createBrooklyn} from './brooklyn.js?v=34';
-import {createArms} from './arms.js?v=34';
-import {installPCSS,createPost} from './lighting.js?v=34';
-import {createSky} from './sky.js?v=34';
+import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=36';
+import {createAimGuide} from './aim-guide.js?v=36';
+import {createHoop} from './hoop.js?v=36';
+import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
+import {createVenice,beachAsphalt} from './venice.js?v=36';
+import {createBrooklyn} from './brooklyn.js?v=36';
+import {createArms,handContact} from './arms.js?v=36';
+import {installPCSS,createPost} from './lighting.js?v=36';
+import {createSky} from './sky.js?v=36';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -226,8 +226,10 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    else {color.value.set(value);override.value=1;}
   };
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.uPigment=color;shader.uniforms.uPigmentOverride=override;
-   shader.fragmentShader='uniform vec3 uPigment; uniform float uPigmentOverride;\n'+shader.fragmentShader;
+   shader.uniforms.uPigment=color;shader.uniforms.uPigmentOverride=override;shader.uniforms.uHand={value:handContact};
+   shader.vertexShader='varying vec3 vContactW;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvContactW=(modelMatrix*vec4(transformed,1.)).xyz;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`float cAO=1.;for(int i=0;i<32;i++){vec4 c=uHand[i];cAO*=1.-.55*(1.-smoothstep(0.,.042,distance(vContactW,c.xyz)-c.w))*step(.0001,c.w);}outgoingLight*=max(cAO,.3);\n#include <opaque_fragment>`);
+   shader.fragmentShader='uniform vec3 uPigment; uniform float uPigmentOverride; uniform vec4 uHand[32]; varying vec3 vContactW;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
      vec4 skin = texture2D(map, vMapUv);
@@ -281,7 +283,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  for(let j=0;j<rainArray.length;j+=6){rainArray[j]=(rand()-.5)*30;rainArray[j+1]=rand()*13;rainArray[j+2]=(rand()-.5)*34+5;rainArray[j+3]=rainArray[j]+.13;rainArray[j+4]=rainArray[j+1]+.55;rainArray[j+5]=rainArray[j+2];}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainArray,3));
  const rain=new T.LineSegments(rainGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0}},vertexShader:`uniform float time;void main(){vec3 p=position;p.y=mod(p.y-time*6.,13.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.83,.91,1.,.26);}`}));scene.add(rain);rain.visible=false;
- const arms=createArms(camera);let venice=null,brooklyn=null,brooklynSupport=null;
+ const arms=createArms(camera);arms.warm(renderer,scene,camera);let venice=null,brooklyn=null,brooklynSupport=null;
  const post=createPost(renderer,scene,camera,{touch:small});
  let venueName="urban",lastWeather="fog",cityEnabled=true;
  // Time-of-day sky: one atmosphere model drives the dome, sun/moon light, ambient, IBL, fog, exposure and grade.
@@ -349,7 +351,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    venice=createVenice(scene);
    // Court surface from ChatGPT (sun-faded acrylic over asphalt), made seamless offline, one tile every 2.4 m.
    const tl=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(17.64/2.4,28.8/2.4);t.anisotropy=8;return t;};
-   const wet=material('#71625b',.72,{map:tl('./venice/court-acrylic.webp?v=34',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=34',false),normalScale:new T.Vector2(.55,.55)});
+   const wet=material('#71625b',.72,{map:tl('./venice/court-acrylic.webp?v=36',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=34',false),normalScale:new T.Vector2(.55,.55)});
    beachFloor=add(scene,new T.PlaneGeometry(17.64,28.8),wet,0,-.012,beachPaint.midpoint);
    beachFloor.rotation.x=-Math.PI/2;beachFloor.receiveShadow=true;
    const beachMat=paintMat.clone();beachMat.map=paintTexture(drawBeachPaint,1024,1760);

@@ -1,6 +1,6 @@
-import {createScene,T} from './scene.js?v=34';
-import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=34';
-import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=34';
+import {createScene,T} from './scene.js?v=36';
+import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
+import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
 let world;
@@ -64,7 +64,7 @@ function boot(w){
    if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=.7;master.connect(audio.destination);}
    if(audio.state==='suspended')audio.resume().catch(()=>{});
    clips??=Promise.all(Object.entries(CLIPS).map(async([k,n])=>[k,await Promise.all(Array.from({length:n},(_,i)=>
-    fetch(`./sfx/${k}_${i}.mp3?v=34`).then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))))]))
+    fetch(`./sfx/${k}_${i}.mp3?v=36`).then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))))]))
     .then(e=>{clips=Object.fromEntries(e);return clips;}).catch(()=>{clips=null;});
   }catch{}
  }
@@ -512,7 +512,7 @@ function boot(w){
    }
   }else if(!dynamic&&!looseBalls.length)acc=0;
   let travel=0;
-  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro&&!dynamic){
+  if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro){
    const f=Number(movement.has('KeyW'))-Number(movement.has('KeyS'));
    const h=Number(movement.has('KeyD'))-Number(movement.has('KeyA'));
    const distance=dt*3.8/Math.max(1,Math.hypot(f,h));

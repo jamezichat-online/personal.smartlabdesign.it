@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=34';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=34';
-import {R} from './physics.js?v=34';
+import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=36';
+import {R} from './physics.js?v=36';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,armSampler} from './arm-asset.js?v=36';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -53,6 +54,10 @@ function makeSleeveGeo(profile,wristSign=0){
  }
  return g;
 }
+// Fetch + decode the baked arm during module evaluation, in parallel with the scene build.
+const armAssetPromise=loadArmAsset();armAssetPromise.catch(()=>{});
+// World-space finger joints (xyz) + radius (w): the ball shader darkens itself near them (contact occlusion).
+export const handContact=Array.from({length:32},()=>new T.Vector4(0,-99,0,0));
 export function createArms(parent){
  const root=new T.Group();root.name='First-person shooting rig';parent.add(root);
  const pores=skinMap();
@@ -129,20 +134,22 @@ export function createArms(parent){
   }
   for(let i=0;i<4;i++)digit(sign*(-.027+i*.018),[.089,.099,.094,.081][i],.000,lengths[i],widths[i],sign*(.09-i*.056));
   digit(sign*-.034,.031,-.006,[.036,.025],.0139,sign*.70,true);
-  sideData.push({sign,clavicle,hinge,wristBone,hand,shoulder:new T.Vector3(sign*.248,-.422,.082),pose:makeShotPose(),
+  sideData.push({arm,sign,clavicle,hinge,wristBone,hand,shoulder:new T.Vector3(sign*.248,-.422,.082),pose:makeShotPose(),
    elbow:new T.Vector3(),wrist:new T.Vector3(),vel:new T.Vector3(),prev:new T.Vector3(),digits,watchRig});
  }
  const watchX=new T.Vector3(),watchZ=new T.Vector3(),watchM=new T.Matrix4(),XAXIS=new T.Vector3(1,0,0),dir=new T.Vector3(),fore=new T.Vector3(),dorsal=new T.Vector3(),from=new T.Vector3(),nudge=new T.Vector3(),axes=new T.Vector3();
  const q=new T.Quaternion(),savedBase=new T.Vector3(),currentOrientation=new T.Quaternion(),filteredOrientation=new T.Quaternion();
  const handPoint=new T.Vector3(),capsuleFrom=new T.Vector3(),capsuleTo=new T.Vector3(),segment=new T.Vector3(),contact=new T.Vector3(),jointPose=new T.Quaternion(),basisInverse=new T.Quaternion();
- const palmSamples=[[.021,.031,.023],[.042,.039,.022],[.064,.042,.020],[.084,.041,.018],[.099,.028,.012]].flatMap(([y,x,z])=>Array.from({length:8},(_,k)=>new T.Vector3(Math.cos(k*Math.PI/4)*x,y,Math.sin(k*Math.PI/4)*z)));
+ const palmSamples=[[.021,.031,.023],[.042,.039,.022],[.064,.042,.020],[.084,.041,.018],[.099,.028,.012]].flatMap(([y,x,z])=>Array.from({length:8},(_,k)=>new T.Vector3(Math.cos(k*Math.PI/4)*x,y,Math.sin(k*Math.PI/4)*z).multiplyScalar(.9)));
  let wasActive=false;
  function capsuleDistance(p,start,end,r){
   segment.subVectors(end,start);contact.subVectors(p,start);
   const u=T.MathUtils.clamp(contact.dot(segment)/Math.max(.0000001,segment.lengthSq()),0,1);
   return start.addScaledVector(segment,u).distanceTo(p)-r;
  }
+ function handPointFor(a,ball){basisInverse.copy(currentOrientation).invert();return handPoint.copy(ball).sub(a.wrist).applyQuaternion(basisInverse);}
  function gapToSkin(a,ball,radius){
+  if(a.sampler){basisInverse.copy(currentOrientation).invert();handPoint.copy(ball).sub(a.wrist).applyQuaternion(basisInverse);return a.sampler.dist(handPoint)-radius;}
   basisInverse.copy(currentOrientation).invert();
   handPoint.copy(ball).sub(a.wrist).applyQuaternion(basisInverse);
   let min=Infinity;
@@ -190,7 +197,13 @@ export function createArms(parent){
     }
    }
    solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
-   for(let i=0;i<a.digits.length;i++)shootFingers(a.digits[i],a.sign,i,pose);
+   for(let i=0;i<a.digits.length;i++){
+    const dg=a.digits[i];shootFingers(dg,a.sign,i,pose);
+    if(i>3)continue;
+    dg.baseX=dg.base.rotation.x;dg.p1X=dg.pivots[1].rotation.x;dg.p2X=dg.pivots[2].rotation.x;
+    if(!held||!a.sampler)dg.extra=0;
+    else{dg.extra??=0;dg.base.rotation.x=dg.baseX-.22*dg.extra;dg.pivots[1].rotation.x=dg.p1X-.42*dg.extra;dg.pivots[2].rotation.x=dg.p2X-.36*dg.extra;}
+   }
    fore.subVectors(a.wrist,a.elbow).normalize();
    orientShotHand(pose,fore,right,currentOrientation);
    if(!held&&!first){
@@ -200,6 +213,7 @@ export function createArms(parent){
    const obstacle=held?(weight>.57?null:ball):airBall;
    if(obstacle&&a.wrist.distanceToSquared(obstacle)<.083){
     // Collision correction is in contact space; the GPU still deforms the arms.
+    if(a.sampler)a.sampler.update();
     for(let i=0;i<5;i++){
      const gap=gapToSkin(a,obstacle,held?radius:R);
      if(gap>=.0013)break;
@@ -207,6 +221,28 @@ export function createArms(parent){
      nudge.z+=i>=2?.46:.12;
      a.wrist.addScaledVector(nudge.normalize(),Math.max(.0015,(.002-gap)*1.13));
      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
+    }
+    // The choreography offsets were authored for the old procedural hand: close any remaining gap so palm and fingers sit on the leather.
+    if(held&&a.sampler){
+     for(let i=0;i<6;i++){
+      const gap=gapToSkin(a,obstacle,radius);
+      if(gap<.0022)break;
+      a.wrist.addScaledVector(axes.copy(obstacle).sub(a.wrist).normalize(),Math.min(gap-.0012,.007));
+      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
+     }
+     // Wrap each finger onto the leather: curl it until its own skin touches the ball (never past a natural limit), uncurl if it sinks in.
+     for(let di=0;di<4;di++){
+      const dg=a.digits[di];
+      for(let it=0;it<9;it++){
+       a.sampler.update();
+       const gap=a.sampler.dist(handPointFor(a,obstacle),di)-radius;
+       if(gap>.0022&&dg.extra<.62){dg.extra+=.07;}
+       else if(gap<.0004&&dg.extra>0){dg.extra=Math.max(0,dg.extra-.05);}
+       else break;
+       dg.base.rotation.x=dg.baseX-.22*dg.extra;dg.pivots[1].rotation.x=dg.p1X-.42*dg.extra;dg.pivots[2].rotation.x=dg.p2X-.36*dg.extra;
+      }
+     }
+     if(window.__dbg)(window.__gap??=[0,0])[right?0:1]=gapToSkin(a,obstacle,radius);
     }
    }
    dir.subVectors(a.elbow,a.shoulder).normalize();
@@ -225,7 +261,34 @@ export function createArms(parent){
    a.wristBone.quaternion.copy(q).invert().multiply(currentOrientation);
   }
   wasActive=true;
+  if(armsReady){
+   root.updateMatrixWorld(true);let k=0;
+   for(const a of sideData)for(const d of a.digits){
+    const r=d.wide*.95;
+    for(let j=0;j<d.pivots.length&&k<31;j++){p3.setFromMatrixPosition(d.pivots[j].matrixWorld);handContact[k++].set(p3.x,p3.y,p3.z,r);}
+    const last=d.pivots[d.pivots.length-1];p3.set(0,d.lens[d.lens.length-1],0).applyMatrix4(last.matrixWorld);if(k<32)handContact[k++].set(p3.x,p3.y,p3.z,r*.8);
+   }
+   while(k<32)handContact[k++].set(0,-99,0,0);
+  }
  }
+ // Realistic forearm/hand (baked mesh, normal-mapped): replaces the procedural forearm, hand and fingers once loaded.
+ let armsReady=false;const p3=new T.Vector3();
+ const ready=armAssetPromise.then(asset=>{
+  for(const a of sideData){
+   const mesh=new T.SkinnedMesh(armGeometry(asset,a.sign),armMaterial(asset));mesh.name=a.sign>0?'Braccio destro (mesh)':'Braccio sinistro (mesh)';mesh.frustumCulled=false;root.add(mesh);
+   const digits=armSkin(asset,a.sign,a.clavicle,a.hinge,a.wristBone,mesh);
+   if(a.watchRig)a.watchRig.visible=false; // old watch was sized for the procedural forearm; a new one is built for the mesh
+   a.arm.visible=false;for(const d of a.digits)d.base.parent.visible=false;
+   a.digits=digits;a.sampler=armSampler(asset,a.sign,digits);
+  }
+  armsReady=true;return asset;
+ }).catch(e=>console.warn('arm mesh not loaded, procedural arms kept',e));
+ // Upload textures and compile the skinned-mesh program before the first visible frame (otherwise it hitches when the game starts).
+ const warm=(renderer,scene,camera)=>ready.then(asset=>{
+  if(!asset)return;const v=root.visible;root.visible=true;
+  try{for(const t of [asset.albedo,asset.normal,asset.rm])renderer.initTexture(t);renderer.compile(scene,camera);}catch(e){console.warn('arm warm-up skipped',e)}
+  root.visible=v;
+ });
  root.visible=false;
- return {root,update,reset(){wasActive=false;},sides:sideData};
+ return {root,update,reset(){wasActive=false;},sides:sideData,ready,warm};
 }
