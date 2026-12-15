@@ -1,3 +1,4 @@
+import {batchCourtBoxes} from './court-detail.js?v=38';
 import * as T from './vendor/three.module.min.js';
 
 const TAU=2*Math.PI;
@@ -202,25 +203,7 @@ export function createVenice(parent){
   const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((v,i)=>m.setMatrixAt(i,v));
   m.castShadow=true;m.receiveShadow=true;group.add(m);
  }
- // Static boxes share a unit cube and keep their original local transform and shadow flags.
- const cubes=new Map(),unit=new T.BoxGeometry();
- for(const o of group.children){
-  if(o.geometry?.type!=='BoxGeometry')continue;
-  const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow;
-  if(!cubes.has(key))cubes.set(key,[]);
-  cubes.get(key).push(o);
- }
- for(const items of cubes.values()){
-  if(items.length<3)continue;
-  const first=items[0],batch=new T.InstancedMesh(unit,first.material,items.length);
-  batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
-  items.forEach((o,i)=>{
-   const {width,height,depth}=o.geometry.parameters;
-   o.updateMatrix();batch.setMatrixAt(i,o.matrix.scale(A.set(width,height,depth)));
-   group.remove(o);o.geometry.dispose();
-  });
-  group.add(batch);
- }
+ batchCourtBoxes(group);
  function setSky(S){
   seaUniforms.sun.value.copy(S.sunUp?S.sunDir:S.moonDir);
   const k=S.sunUp?1:.05;seaUniforms.sunCol.value.copy(S.lightColor).multiplyScalar(Math.min(1.4,S.lightIntensity/4.4)*k+.0001);

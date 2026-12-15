@@ -1,10 +1,11 @@
+import {batchCourtBoxes,courtFinish} from './court-detail.js?v=38';
 import * as T from './vendor/three.module.min.js';
 import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=36';
 import {createAimGuide} from './aim-guide.js?v=36';
 import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
-import {createVenice,beachAsphalt} from './venice.js?v=37';
-import {createBrooklyn} from './brooklyn.js?v=36';
+import {createVenice,beachAsphalt} from './venice.js?v=38';
+import {createBrooklyn} from './brooklyn.js?v=38';
 import {createArms,handContact} from './arms.js?v=37';
 import {installPCSS,createPost} from './lighting.js?v=36';
 import {createSky} from './sky.js?v=36';
@@ -55,6 +56,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  const grain=asph(512,512,'grain');grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(10,11);
  const concrete=asph(512,512,'concrete');concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(8,8);
  const courtMat=material('#57758d',.87,{map:grain});
+ courtFinish(courtMat,small);
  const walkway=material('#666e76',.9,{map:concrete});
  const floor=add(scene,new T.PlaneGeometry(85,85),walkway,0,-.025,3);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
  const arena=add(scene,new T.PlaneGeometry(15,15.9),courtMat,0,-.012,5.05);arena.rotation.x=-Math.PI/2;arena.receiveShadow=true;
@@ -197,12 +199,15 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    leafMesh.setMatrixAt(leafIndex++,dummy.matrix);
   }
  }
+ leafMesh.receiveShadow=true;leafMesh.castShadow=!small;
  urban.add(leafMesh);
+ const fixtures=material('#adb5b1',.55,{emissive:'#ffe4bf',emissiveIntensity:0});
  for(const [x,z] of [[-7.8,-3.15],[7.8,-3.15],[-7.8,12.8],[7.8,12.8]]){
   box(urban,black,.075,6.3,.075,x,3.15,z);
   box(urban,black,.63,.1,.23,x,6.29,z);
-  box(urban,material('#adb5b1',.55,{emissive:'#cdd8dd',emissiveIntensity:.6}),.51,.028,.16,x,6.22,z+.03);
+  box(urban,fixtures,.51,.028,.16,x,6.22,z+.03);
  }
+ batchCourtBoxes(urban);batchCourtBoxes(skyline);
  const vapor=texture(256,96,(g,w,h)=>{
  
   g.scale(1,h/w);g.fillStyle=g.createRadialGradient(w/2,w/2,1,w/2,w/2,w*.5);
@@ -306,8 +311,8 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   sunlight.target.position.set(0,0,beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
   sunlight.position.copy(sunlight.target.position).addScaledVector(S.lightDir,beachOnly?40:25);
   sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(onBeach?1:.92);
-  if(beachOnly&&S.sunUp&&lastWeather==='clear'){
-   const low=1-T.MathUtils.smoothstep(S.elev,12,32);
+  if(S.sunUp&&lastWeather==='clear'){
+   const low=(1-T.MathUtils.smoothstep(S.elev,12,32))*(beachOnly?1:onBeach?.62:.80);
    sunlight.color.g*=1-.055*low;sunlight.color.b*=1-.13*low;
   }
   ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(onBeach?.82:1.35)*S.ambient;
@@ -318,13 +323,20 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   // Urban fog is deferred after the curve: hand it the horizon as it will be displayed.
   if(onBeach||!post.enabled)fog.color.copy(S.horizon);
   else fog.color.setRGB(...[S.horizon.r,S.horizon.g,S.horizon.b].map(v=>toDisplay(v*exposure)));
-  post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.56:.8)*S.rays;post.grade=S.grade;
+  post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.56:onBeach?.50:.42)*S.rays;post.grade=S.grade;
   const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
   lamps.forEach((l,i)=>{const sx=i?-1:1;
    if(venueName==='brooklyn'&&brooklyn){l.position.copy(brooklyn.lampSpots[i]);l.intensity=on*150;}
    else{l.position.set(sx*(beachOnly?9.9:7.5),8.3,beachOnly?beachPaint.midpoint:0);l.intensity=on*(beachOnly?190:95);}});
+  fixtures.emissiveIntensity=on*5;
   headMat.emissiveIntensity=on*6;lampPoles.visible=beachOnly;
-  courtMat.roughness=wk.rough;if(beachFloor)beachFloor.material.roughness=lastWeather==='rain'?.53:.69;rain.visible=wk.rain;
+  courtMat.roughness=wk.rough;walkway.roughness=wk.rain?.63:.90;
+  paintMat.roughness=wk.rain?.50:.87;
+  if(beachFloor){
+   beachFloor.material.roughness=wk.rain?.53:.69;
+   beachMarkings.material.roughness=wk.rain?.49:.84;
+  }
+  brooklyn?.surfaceWeather(wk.rain);rain.visible=wk.rain;
   // Mist sprites are unlit: tint them with the horizon radiance so they dim with the hour instead of glowing at night.
   for(const v of mist){v.material.opacity=wk.mist;v.material.color.copy(S.horizon).multiplyScalar(1.15);}
   venice?.setSky(S);brooklyn?.setSky(S);renderer.shadowMap.needsUpdate=true;
@@ -356,17 +368,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    // Court surface from ChatGPT (sun-faded acrylic over asphalt), made seamless offline, one tile every 2.4 m.
    const tl=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(17.64/2.4,28.8/2.4);t.anisotropy=8;return t;};
    const wet=material('#857971',.76,{map:tl('./venice/court-acrylic.webp?v=36',true),normalMap:tl('./venice/court-acrylic-normal.webp?v=34',false),normalScale:new T.Vector2(.46,.46)});
-   // Break up the acrylic tile with broad, world-scale wear. Keep painted lines crisp.
-   wet.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-     #include <map_fragment>
-     vec3 wear=texture2D(map,vMapUv*.237+vec2(.31,.18)).rgb;
-     diffuseColor.rgb*=clamp(.89+.28*wear,.89,1.14);
-    `).replace('#include <roughnessmap_fragment>',`
-     #include <roughnessmap_fragment>
-     roughnessFactor=clamp(roughnessFactor+.17*(wear.g-.42),.40,.91);
-    `);
-   };
+   courtFinish(wet,small);
    beachFloor=add(scene,new T.PlaneGeometry(17.64,28.8),wet,0,-.012,beachPaint.midpoint);
    beachFloor.rotation.x=-Math.PI/2;beachFloor.receiveShadow=true;
    const beachMat=paintMat.clone();beachMat.map=paintTexture(drawBeachPaint,1024,1760);

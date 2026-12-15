@@ -1,3 +1,4 @@
+import {batchCourtBoxes,courtFinish} from './court-detail.js?v=38';
 import * as T from './vendor/three.module.min.js';
 import {courtPaint} from './court-paint.js?v=34';
 
@@ -123,8 +124,9 @@ export function createBrooklyn(parent,{small=false}={}){
  // Far shore: seawall, FDR Drive viaduct, piers.
  const shoreMat=M('#8d8a84',.9);
  box(shoreMat,520,2.4,8,0,.1,-124,city);
- box(M('#55585b',.8),520,.9,5,0,6.2,-122.5,city);
- for(let x=-250;x<=250;x+=9)box(M('#55585b',.8),.7,5.6,.7,x,3,-122.5,city);
+ const quay=M('#55585b',.8);
+ box(quay,520,.9,5,0,6.2,-122.5,city);
+ for(let x=-250;x<=250;x+=9)box(quay,.7,5.6,.7,x,3,-122.5,city);
  for(const x of [-70,-38,8,52])box(shoreMat,9,1.4,16,x,.1,-113,city);
  // Dense downtown massing: taller toward the Financial District, lower toward the edges.
  for(let i=0;i<120;i++){
@@ -239,6 +241,16 @@ export function createBrooklyn(parent,{small=false}={}){
  crowns.count=ci;crowns.castShadow=true;group.add(crowns);
  for(let i=0;i<16;i++){const x=-80+i*10+rand()*4,h=10+rand()*16;tower(rand()<.6?'brick':'stone',8+rand()*4,h,10+rand()*6,x,0,48+rand()*18);}
 
+ for(const parent of [group,city,bridge,pier])batchCourtBoxes(parent);
+ courtFinish(court.material,small);
+ crowns.receiveShadow=true;
+ function surfaceWeather(rain){
+  asphalt.roughness=rain?.61:.90;
+  court.material.roughness=rain?.51:.86;
+  pierFloor.material.roughness=rain?.66:.88;
+  keyMat.roughness=rain?.48:.82;
+  lines.material.roughness=rain?.53:.80;
+ }
  // ---------- Animation and time-of-day ----------
  let nightK=0;
  function setSky(S){
@@ -254,5 +266,5 @@ export function createBrooklyn(parent,{small=false}={}){
   ripple.offset.set(t*.006,t*.011);
   const blink=(Math.sin(t*2.2)>.6?1:.15);for(const b of beacons)b.visible=blink>.5||nightK<.2;
  }
- return {group,setSky,update,lampSpots,keyMaterial:keyMat};
+ return {group,setSky,surfaceWeather,update,lampSpots,keyMaterial:keyMat};
 }

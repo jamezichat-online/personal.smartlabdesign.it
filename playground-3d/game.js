@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=37';
+import {createScene,T} from './scene.js?v=38';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
@@ -331,7 +331,7 @@ function boot(w){
  $('practice').onclick=()=>reset('practice');$('contest').onclick=()=>reset('contest');$('again').onclick=()=>reset('contest');$('free').onclick=()=>reset('practice');
  results.addEventListener('cancel',e=>{e.preventDefault();reset('practice');});
  $('introPlay').onclick=()=>reset('contest');$('introPractice').onclick=()=>reset('practice');
- $('introVenice').onclick=()=>{changeVenue('venice');goldenHour();reset('practice');};
+ $('introVenice').onclick=()=>{changeVenue('venice');reset('practice');};
  $('introBrooklyn').onclick=()=>{changeVenue('brooklyn');reset('practice');};
  $('venue').onchange=e=>{changeVenue(e.target.value);reset(mode);};
  // Court switch in the main HUD: same as the settings select, one click away.
@@ -631,5 +631,5 @@ function boot(w){
  }
  function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();lastHz=wall;frames=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);if(isVenice())goldenHour();faceHoop();lastHz=wall;game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
+ changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();lastHz=wall;game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
 }
