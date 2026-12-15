@@ -6,7 +6,7 @@ import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
 import {createVenice,beachAsphalt} from './venice.js?v=38';
 import {createBrooklyn} from './brooklyn.js?v=38';
-import {createArms,handContact} from './arms.js?v=37';
+import {createArms,handContact} from './arms.js?v=39';
 import {installPCSS,createPost} from './lighting.js?v=36';
 import {createSky} from './sky.js?v=36';
 export {T};

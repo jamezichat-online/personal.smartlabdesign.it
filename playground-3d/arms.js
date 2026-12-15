@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
 import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=37';
 import {R} from './physics.js?v=36';
-import {loadArmAsset,armGeometry,armMaterial,armSkin,armSampler} from './arm-asset.js?v=37';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=39';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -226,12 +226,14 @@ export function createArms(parent){
    if(obstacle&&a.wrist.distanceToSquared(obstacle)<.083){
     const fit=held&&a.sampler;
     const gripWeight=right?1:1-T.MathUtils.smoothstep(drive,.35,1);
+    a.arc?.update(fore,currentOrientation);
     if(a.sampler)a.sampler.update();
     if(fit&&gripWeight>0){
      // Locate the palm first. Do not let a single bent finger push the whole hand away.
      const gap=a.sampler.dist(handPointFor(a,obstacle),-1)-radius;
      a.wrist.addScaledVector(dorsal,gripWeight*T.MathUtils.clamp(.004-gap,-.032,.024));
      solveArm(a.shoulder,a.wrist,pose.pole,a.elbow);
+     a.arc.update(fore.subVectors(a.wrist,a.elbow).normalize(),currentOrientation);
      handPointFor(a,obstacle);
      for(let di=0;di<5;di++){
       const dg=a.digits[di];
@@ -246,6 +248,7 @@ export function createArms(parent){
      }
     }
     for(let i=0;i<3;i++){
+     a.arc?.update(fore.subVectors(a.wrist,a.elbow).normalize(),currentOrientation);
      const gap=gapToSkin(a,obstacle,radius);
      if(gap>=.00035)break;
      nudge.copy(a.wrist).sub(obstacle).normalize().add(dorsal).normalize();
@@ -258,11 +261,10 @@ export function createArms(parent){
    fore.subVectors(a.wrist,a.elbow).normalize();
    // Carry hand roll down the forearm. Parallel transport across the elbow
    // avoids the two independent shortest arcs pinching the skin at the joints.
-   watchX.copy(XAXIS).applyQuaternion(currentOrientation);
-   watchX.addScaledVector(fore,-watchX.dot(fore));
-   if(watchX.lengthSq()<1e-5)watchX.crossVectors(fore,dorsal);
-   watchX.normalize();watchZ.crossVectors(watchX,fore).normalize();
-   q.setFromRotationMatrix(watchM.makeBasis(watchX,fore,watchZ));
+   // Minimal swing leaves no residual roll concentrated at the wrist.
+   watchX.copy(UP).applyQuaternion(currentOrientation);
+   q.setFromUnitVectors(watchX,fore).multiply(currentOrientation);
+   a.arc?.update(fore,currentOrientation);
    a.clavicle.position.copy(a.shoulder);
    a.clavicle.quaternion.setFromUnitVectors(fore,dir).multiply(q);
    a.hinge.quaternion.copy(a.clavicle.quaternion).invert().multiply(q);
@@ -296,14 +298,15 @@ export function createArms(parent){
   for(const a of sideData){
    const mesh=new T.SkinnedMesh(armGeometry(asset,a.sign),armMaterial(asset));mesh.name=a.sign>0?'Braccio destro (mesh)':'Braccio sinistro (mesh)';mesh.frustumCulled=false;root.add(mesh);
    a.surface=mesh.material.userData.contactBall;
-   const digits=armSkin(asset,a.sign,a.clavicle,a.hinge,a.wristBone,mesh);
+   a.arc=wristArc(a.wristBone);
+   const digits=armSkin(asset,a.sign,a.clavicle,a.hinge,a.wristBone,mesh,a.arc);
    if(a.watchRig){
     a.watchRig.scale.set(1.19,1.08,1.28);
     a.watchRig.children[0].position.z=.004;
     for(const part of a.watchRig.children.slice(1))part.position.z+=.006;
    }
    a.arm.visible=false;for(const d of a.digits)d.base.parent.visible=false;
-   a.digits=digits;a.sampler=armSampler(asset,a.sign,digits);
+   a.digits=digits;a.sampler=armSampler(asset,a.sign,digits,a.arc);
   }
   armsReady=true;return asset;
  }).catch(e=>console.warn('arm mesh not loaded, procedural arms kept',e));
