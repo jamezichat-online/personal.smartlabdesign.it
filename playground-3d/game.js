@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=45';
+import {createScene,T} from './scene.js?v=46';
 import {createCinematicRail} from './cinematic-camera.js?v=45';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
@@ -146,6 +146,7 @@ function boot(w){
  }
  function changeVenue(name){
   venueName=VENUES[name]?name:'urban';w.venue(venueName);
+  resetQualityWindow();
   $('venue').value=venueName;$('venueName').textContent=VENUES[venueName][0];
   $('venueLabel').textContent=VENUES[venueName][1];
   $('weather').value='clear';$('surface').value=isVenice()?'graphite':venueName==='brooklyn'?'clay':'blue';
@@ -418,12 +419,32 @@ function boot(w){
  const gl=renderer.getContext();
  const bufferLimit=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
  const pixelBudget=matchMedia('(pointer:coarse)').matches?1550000:2850000;
- let maxDpr=1,minDpr=.8;
+ let maxDpr=1,minDpr=1;
+ let qualitySeconds=0,qualityFrames=0,fastWindows=0,slowWindows=0;
+ function resetQualityWindow(){qualitySeconds=qualityFrames=fastWindows=slowWindows=0;}
+ function updateQuality(dt){
+  if(!adaptive.checked||charge||dynamic||rail.active||dt>.26){
+   resetQualityWindow();
+   return;
+  }
+  qualitySeconds+=dt;qualityFrames++;
+  if(qualitySeconds<.68)return;
+  const fps=qualityFrames/qualitySeconds,ratio=renderer.getPixelRatio();
+  qualitySeconds=qualityFrames=0;
+  slowWindows=fps<54?slowWindows+1:0;
+  fastWindows=fps>=58?fastWindows+1:0;
+  if(slowWindows>=2&&ratio>minDpr+.01){
+   renderer.setPixelRatio(Math.max(minDpr,ratio*.89));resetQualityWindow();
+  }else if(fastWindows>=3&&ratio<maxDpr-.01){
+   renderer.setPixelRatio(Math.min(maxDpr,ratio+.09));resetQualityWindow();
+  }
+ }
  function resize(){
   let width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
   const nativeDpr=Math.min(window.devicePixelRatio||1,bufferLimit/Math.max(width,height));
   maxDpr=adaptive.checked?Math.min(nativeDpr,Math.sqrt(pixelBudget/(width*height))):nativeDpr;
-  minDpr=Math.min(.85,maxDpr*.82);
+  minDpr=Math.min(1, maxDpr);
+  resetQualityWindow();
   const targetDpr=adaptive.checked?clamp(renderer.getPixelRatio(),minDpr,maxDpr):nativeDpr;
   if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
   camera.aspect=width/height;
@@ -431,7 +452,7 @@ function boot(w){
   w.ballCamera.aspect=camera.aspect;w.ballCamera.updateProjectionMatrix();
   camera.updateProjectionMatrix();hints.setViewport(width,height);renderer.setSize(width,height,false);
  }
- adaptive.onchange=()=>{frames=stable=0;lastHz=performance.now();resize()};
+ adaptive.onchange=resize;
  window.addEventListener('resize',resize,{passive:true});resize();
  function setCamera(dt,instant=false){
   const [x,z]=place(),d=Math.hypot(x,z);
@@ -527,14 +548,12 @@ function boot(w){
   gl.beginQuery(timing.TIME_ELAPSED_EXT,pending);return true;
  }
 
- let stable=0;
- let raf=0,lastHz=0,frames=0;
  function frame(now){
-  raf=requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
   if(lull)return;
   const realDt=Math.max(0,(now-wall)/1000);
   const dt=Math.min(.05,realDt);
-  wall=now;seconds+=dt;frames++;
+  wall=now;seconds+=dt;
   // Real time always flows; the timelapse adds a day every three minutes on top of it.
   if(lapseOn){offset+=dt*8;syncLive();}
   applyTime(false);
@@ -693,18 +712,7 @@ function boot(w){
   if(!inDialog){net.update(dt,dynamic,looseBalls);if(isVenice())w.secondNet?.update(dt,dynamic,looseBalls);}
   if(!reduced)for(let i=0;i<w.mist.length;i++){const s=w.mist[i];s.position.x=s.userData.x+Math.sin(seconds*.23+i)*.37;}
   w.rain.material.uniforms.time.value=reduced?0:seconds;
-  // Bound GPU work after repeated heavy frames; keep native antialiasing and full use of WebGL.
-  if(adaptive.checked&&frames>=55&&!document.hidden){
-   const framesInWindow=frames;frames=0;const rate=1/Math.max(.0001,(now-lastHz)/framesInWindow);lastHz=now;
-   const p=renderer.getPixelRatio();
-   stable=rate>57?stable+1:0;
-   if(rate<55&&p>minDpr+.01&&!charge&&!dynamic){
-    renderer.setPixelRatio(Math.max(minDpr,p*.9));
-   }
-   else if(stable>=6&&p<maxDpr&&!charge&&!dynamic){
-    renderer.setPixelRatio(Math.min(maxDpr,p+.065));stable=0;
-   }
-  }
+  updateQuality(realDt);
   {
    const sampling=beginSample(now);
    if(editing){
@@ -722,7 +730,7 @@ function boot(w){
 
   }
  }
- function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();lastHz=wall;frames=0;sampleStart=wall;ticks=0;}}
+ function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();resetQualityWindow();sampleStart=wall;ticks=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();lastHz=wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);startCinematic();renderer.shadowMap.needsUpdate=true;raf=requestAnimationFrame(frame);
+ changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')!=='live')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);startCinematic();renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
 }

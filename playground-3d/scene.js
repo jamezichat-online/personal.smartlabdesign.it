@@ -8,7 +8,7 @@ import {createVenice,beachAsphalt} from './venice.js?v=40';
 import {createBrooklyn} from './brooklyn.js?v=40';
 import {createArms,handContact} from './arms.js?v=45';
 import {installPCSS,createPost} from './lighting.js?v=45';
-import {createSky} from './sky.js?v=45';
+import {createSky} from './sky.js?v=46';
 export {T};
 const TAU=Math.PI*2;
 let seed=132991;
@@ -330,7 +330,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  // The active court stays clear. Each backdrop merges with a local air color before the far clip.
  const visibility={
   urban:{near:16,far:65,clip:80,tint:0xb6bac2},
-  venice:{near:23,far:108,clip:135,tint:0xe9eff0},
+  venice:{near:29,far:108,clip:135,tint:0xe9eff0},
   brooklyn:{near:26,far:181,clip:205,tint:0xacbfd4}
  };
  const airTint=new T.Color(),courtHaze={color:new T.Color(),near:16,far:65};
@@ -349,11 +349,12 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   fog.density=venueName==='brooklyn'?wk.brooklyn:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
   const air=visibility[venueName]??visibility.urban;
   const scale=lastWeather==='fog'?.64:lastWeather==='rain'?.80:1;
-  courtHaze.near=air.near*scale;
+  courtHaze.near=air.near;
   courtHaze.far=air.far*scale;
   airTint.setHex(air.tint);
   courtHaze.color.copy(S.horizon).multiply(airTint).lerp(S.horizon,.62);
   fog.color.copy(courtHaze.color);
+  sky.setHorizonHaze(courtHaze.color);
   post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.36:onBeach?.29:.23)*S.rays;post.grade=S.grade;
   const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
   lamps.forEach((l,i)=>{const sx=i?-1:1;

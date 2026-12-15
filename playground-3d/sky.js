@@ -212,15 +212,17 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
    .replace('#include <colorspace_fragment>', '')
  });
  const skyDisplay=new T.ShaderMaterial({
-  uniforms:{...domeU,panorama:{value:panorama.texture}},vertexShader:domeMat.vertexShader,
+  uniforms:{...domeU,panorama:{value:panorama.texture},horizonHaze:{value:new T.Color()}},vertexShader:domeMat.vertexShader,
   side:T.BackSide,depthWrite:false,depthTest:true,fog:false,
   fragmentShader:`
-   uniform sampler2D panorama;uniform vec3 sun,moon,sunDisc;
+   uniform sampler2D panorama;uniform vec3 sun,moon,sunDisc,horizonHaze;
    uniform float moonDisc;varying vec3 vDir;
    void main(){
     vec3 d=normalize(vDir);
     float t=sign(d.y)*sqrt(abs(d.y));
     vec3 col=texture2D(panorama,vec2(atan(d.z,d.x)/6.2831853+.5,t*.5+.5)).rgb;
+    // Match the distant geometry to the horizon even when the sea plane reaches the clip limit.
+    col=mix(horizonHaze,col,smoothstep(0.,.062,d.y));
     float up=smoothstep(-.02,.06,d.y);
     ${discs}
     gl_FragColor=vec4(col,1.);
@@ -333,5 +335,5 @@ export function createSky(renderer,{touch=false,westward=new T.Vector3(-22,0,-33
   return changed;
  }
  domeU.clock.value=state.hour;solve();
- return {mesh,state,setTime,setWeather,update,solve,get hour(){return state.hour;}};
+ return {mesh,state,setTime,setWeather,update,solve,setHorizonHaze(color){skyDisplay.uniforms.horizonHaze.value.copy(color);},get hour(){return state.hour;}};
 }
