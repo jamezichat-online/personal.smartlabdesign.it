@@ -151,6 +151,13 @@ export function shootFingers(joint,side,index,pose){
  const {grip,droop,gather,tap,lift,spread}=pose;
  const g=grip*(1-.25*gather)*.62; // open hand: less finger curl than the original procedural hand
  if(joint.thumb){
+  if(joint.pivots.length===3){
+   // Oppose the first metacarpal gradually. Keep flexion at MCP and IP separate.
+   joint.base.rotation.set(-.09-.13*g,.16*side,joint.spread*(1-.14*droop));
+   joint.pivots[1].rotation.set(-.08-.19*g-.10*droop,0,.068*side);
+   joint.pivots[2].rotation.set(-.045-.12*g-.11*droop,0,-.035*side);
+   return;
+  }
   joint.base.rotation.set(-.04-.16*g+.05*droop,.30*side,joint.spread*(1-.18*droop));
   joint.pivots[1].rotation.x=-.12-.20*g-.10*droop;return;
  }

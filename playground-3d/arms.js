@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=40';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=41';
 import {R} from './physics.js?v=36';
-import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=40';
+import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=41';
 const UP=new T.Vector3(0,1,0);
 const jointSpan=ARM_UPPER+ARM_LOWER;
 
@@ -92,15 +92,14 @@ export function createArms(parent){
   const skeleton=new T.Skeleton([clavicle,hinge,wristBone]);arm.bind(skeleton);arm.frustumCulled=false;
   // Sleeve cuff follows the upper arm, with a folded seam and radial garment folds.
   function layer(g,mat){const o=new T.SkinnedMesh(g,mat);root.add(o);o.bind(skeleton,arm.bindMatrix);o.frustumCulled=false;return o;}
-  // The scanned sleeve starts 21 cm from the shoulder and is offset
-  // dorsally from the bone. Overlap into its solid section with a rolled edge.
+  // The scanned sleeve starts 17 cm from the shoulder and is centred
+  // on the bone. Overlap into its solid section with a rolled edge.
   layer(makeSleeveGeo([
-   [-.073,.089,.092,.03,0],[.045,.084,.085,.044,.004],
-   [.118,.082,.080,.045,.009],[.158,.081,.078,.050,.014],
-   [.179,.080,.076,.042,.019],[.191,.082,.078,.033,.021],
-   [.201,.081,.077,.037,.023],[.212,.080,.076,.031,.024],
-   [.219,.078,.075,.022,.025],[.224,.073,.069,.015,.025],
-   [.225,.060,.054,0,.025],[.224,.001,.001,0,.025]
+   [-.073,.089,.092,.03,0],[.045,.079,.077,.044,0],
+   [.118,.074,.072,.045,0],[.151,.070,.067,.042,0],
+   [.167,.068,.064,.033,0],[.177,.070,.065,.028,0],
+   [.184,.069,.064,.022,0],[.187,.063,.061,.014,0],
+   [.188,.051,.048,0,0],[.188,.001,.001,0,0]
   ]),dark);
   const hand=new T.Group();root.add(hand);
   let watchRig=null;
@@ -178,9 +177,9 @@ export function createArms(parent){
  }
  function curl(d,x){
   d.extra=x;
-  d.base.rotation.x=d.baseX-x*(d.thumb?.72:.46);
-  d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.28:.34);
-  if(!d.thumb)d.pivots[2].rotation.x=d.p2X-x*.20;
+  d.base.rotation.x=d.baseX-x*(d.thumb?.48:.46);
+  d.pivots[1].rotation.x=d.p1X-x*(d.thumb?.32:.34);
+  if(d.pivots[2])d.pivots[2].rotation.x=d.p2X-x*.20;
  }
  function update(ball,load,elapsed,dt,visible,instant=false,eyeAspect=1.77,drive=0,dribble=null,airBall=null){
   root.visible=visible;
@@ -317,9 +316,9 @@ export function createArms(parent){
    a.arc=wristArc(a.wristBone);
    const digits=armSkin(asset,a.sign,a.clavicle,a.hinge,a.wristBone,mesh,a.arc);
    if(a.watchRig){
-    a.watchRig.scale.set(1.19,1.08,1.28);
-    a.watchRig.children[0].position.z=.004;
-    for(const part of a.watchRig.children.slice(1))part.position.z+=.006;
+    a.watchRig.scale.set(1.09,1.08,1.15);
+    a.watchRig.children[0].position.z=.001;
+    for(const part of a.watchRig.children.slice(1))part.position.z+=.003;
    }
    a.arm.visible=false;for(const d of a.digits)d.base.parent.visible=false;
    a.digits=digits;a.sampler=armSampler(asset,a.sign,digits,a.arc);

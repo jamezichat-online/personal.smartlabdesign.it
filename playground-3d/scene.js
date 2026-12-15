@@ -6,7 +6,7 @@ import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
 import {createVenice,beachAsphalt} from './venice.js?v=40';
 import {createBrooklyn} from './brooklyn.js?v=40';
-import {createArms,handContact} from './arms.js?v=40';
+import {createArms,handContact} from './arms.js?v=41';
 import {installPCSS,createPost} from './lighting.js?v=40';
 import {createSky} from './sky.js?v=40';
 export {T};
@@ -41,7 +41,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  const small=matchMedia('(pointer:coarse)').matches;
  installPCSS({touch:small});
  const renderer=new Renderer({canvas,antialias:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,small?1.32:1.55));
+ renderer.setPixelRatio(window.devicePixelRatio || 1);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;

@@ -1,4 +1,4 @@
-import {createScene,T} from './scene.js?v=40';
+import {createScene,T} from './scene.js?v=41';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=36';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
@@ -382,20 +382,25 @@ function boot(w){
  let lapseOn=false;$('timelapse').onclick=e=>{lapseOn=!lapseOn;e.currentTarget.setAttribute('aria-pressed',String(lapseOn));};
  $('city').onchange=e=>w.city(e.target.checked);
  $('weather').onchange=e=>w.weather(e.target.value);$('surface').onchange=e=>w.surface(e.target.value);$('ballColor').onchange=e=>w.ballColor(e.target.value);$('sound').onchange=wakeAudio;
- const nativeDpr=renderer.getPixelRatio();
+ const adaptive=$('adaptiveResolution');
+ adaptive.checked=new URLSearchParams(location.search).get('quality')==='auto';
+ const gl=renderer.getContext();
+ const bufferLimit=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
  const pixelBudget=matchMedia('(pointer:coarse)').matches?1550000:2850000;
- let maxDpr=nativeDpr,minDpr=.8;
+ let maxDpr=1,minDpr=.8;
  function resize(){
-  let width=canvas.clientWidth,height=Math.max(1,canvas.clientHeight);
-  maxDpr=Math.min(nativeDpr,Math.sqrt(pixelBudget/Math.max(1,width*height)));
+  let width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+  const nativeDpr=Math.min(window.devicePixelRatio||1,bufferLimit/Math.max(width,height));
+  maxDpr=adaptive.checked?Math.min(nativeDpr,Math.sqrt(pixelBudget/(width*height))):nativeDpr;
   minDpr=Math.min(.85,maxDpr*.82);
-  const targetDpr=clamp(renderer.getPixelRatio(),minDpr,maxDpr);
+  const targetDpr=adaptive.checked?clamp(renderer.getPixelRatio(),minDpr,maxDpr):nativeDpr;
   if(targetDpr!==renderer.getPixelRatio())renderer.setPixelRatio(targetDpr);
   camera.aspect=width/height;
   camera.fov=camera.aspect<.82?64:53;
   w.ballCamera.aspect=camera.aspect;w.ballCamera.updateProjectionMatrix();
   camera.updateProjectionMatrix();hints.setViewport(width,height);renderer.setSize(width,height,false);
  }
+ adaptive.onchange=()=>{frames=stable=0;lastHz=performance.now();resize()};
  window.addEventListener('resize',resize,{passive:true});resize();
  function setCamera(dt,instant=false){
   const [x,z]=place(),d=Math.hypot(x,z);
@@ -466,7 +471,6 @@ function boot(w){
  // Optional timer queries are polled asynchronously. Never stall the pipeline
  // with readPixels, finish, or a synchronous GPU wait.
  const meter=$('perfReadout'),toggle=$('perfToggle');
- const gl=renderer.getContext();
  let timing=null,pending=null,gpuMs=null,sampleStart=0,ticks=0;
  function setMeter(){
   meter.hidden=!toggle.checked;ticks=0;sampleStart=performance.now();gpuMs=null;
@@ -642,11 +646,11 @@ function boot(w){
   if(!reduced)for(let i=0;i<w.mist.length;i++){const s=w.mist[i];s.position.x=s.userData.x+Math.sin(seconds*.23+i)*.37;}
   w.rain.material.uniforms.time.value=reduced?0:seconds;
   // Bound GPU work after repeated heavy frames; keep native antialiasing and full use of WebGL.
-  if(frames>=55&&!document.hidden){
+  if(adaptive.checked&&frames>=55&&!document.hidden){
    const framesInWindow=frames;frames=0;const rate=1/Math.max(.0001,(now-lastHz)/framesInWindow);lastHz=now;
    const p=renderer.getPixelRatio();
    stable=rate>57?stable+1:0;
-   if(rate<51&&p>minDpr+.01&&!charge){
+   if(rate<51&&p>minDpr+.01&&!charge&&!dynamic){
     renderer.setPixelRatio(Math.max(minDpr,p-.12));resize();
    }
    else if(stable>=6&&p<maxDpr&&!charge&&!dynamic){
