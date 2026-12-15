@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172835">
-<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=50">
+<title>Playground 3D · Campo urbano</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
 <main id="game" aria-label="Campi da basket in 3D">
@@ -11,10 +11,16 @@
  <div class="lens" aria-hidden="true"></div>
  <header class="hud">
   <button id="options" class="square primary" aria-label="Apri impostazioni" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg></button>
-  <div class="metrics" aria-label="Statistiche">
-   <div><small>POSTAZIONE</small><strong id="rack">1 / 5</strong></div>
-   <div><small>PUNTI</small><strong id="score">0</strong></div>
-   <div><small>TEMPO</small><strong id="time">—</strong></div>
+  <div class="board" id="board" role="group" aria-label="Tabellone">
+   <div class="bulbs"></div>
+   <div class="bhead"><span>★</span><b>PLAYGROUND ARENA</b><span>★</span></div>
+   <div class="cells">
+    <div class="cell"><small>POSTAZIONE</small><div class="led" data-for="rack" aria-hidden="true"></div><strong id="rack" class="sr">1 / 5</strong></div>
+    <div class="cell main" id="scoreCell"><small>PUNTI</small><div class="led big" data-for="score" data-pad="3" aria-hidden="true"></div><strong id="score" class="sr">0</strong></div>
+    <div class="cell"><small>TEMPO</small><div class="led amber" data-for="time" aria-hidden="true"></div><strong id="time" class="sr">—</strong></div>
+   </div>
+   <div class="ticker" id="ticker" aria-hidden="true"><span id="tickerText"></span></div>
+   <div class="bulbs"></div>
   </div>
  </header>
  <div class="courts" id="courts" role="group" aria-label="Cambia campo">
@@ -89,7 +95,7 @@
  <dialog id="results"><span class="overline">GARA DA TRE / FINALE</span><h2 id="total">0 punti</h2><p id="resultText"></p><div class="resultActions"><button id="again" class="primary">RIPROVA</button><button id="free">ALLENAMENTO</button></div></dialog>
  <div id="unsupported" hidden><h2>WebGL 2 non disponibile</h2><p>Apri il gioco in un browser con accelerazione grafica attiva.</p></div>
 </main>
-<script type="module" src="game.js?v=61"></script>
+<script type="module" src="game.js?v=62"></script>
 <!-- SFX in ./sfx, gli stessi del diorama Venice Beach Court. Registrazioni CC0 da Freesound (https://creativecommons.org/publicdomain/zero/1.0/):
   kyles — basketball ext dribble bounce hard surface — https://freesound.org/s/453757/
   reedhos — basketball.wav — https://freesound.org/s/244348/

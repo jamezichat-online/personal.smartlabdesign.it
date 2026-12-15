@@ -110,3 +110,61 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 .sm-track b{position:absolute;left:55.26%;top:-5px;width:2px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 8px #ffffffa0}
 .shootMeter output{font:800 21px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right;color:#fff;letter-spacing:.02em}
 @media(max-width:630px){.shootMeter{width:190px;min-height:50px;gap:10px;padding:0 14px}.sm-label{display:none}.shootMeter output{font-size:17px}.daytime{top:max(8px,env(safe-area-inset-top))}}
+
+/* ===== Arena scoreboard ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.board{position:relative;justify-self:center;display:grid;gap:5px;padding:8px 14px 8px;border-radius:12px;background:linear-gradient(180deg,#1a1d26,#07080c);border:2px solid #444a5a;box-shadow:0 0 0 1px #000,inset 0 0 0 2px #0a0c11,inset 0 1px 0 #ffffff26,0 10px 40px #000b,0 0 26px #ff3d2233;pointer-events:none}
+.bhead{display:flex;justify-content:center;gap:10px;font:900 9px/1 'Arial Black',system-ui,sans-serif;letter-spacing:.34em;color:#ffd23f;text-shadow:0 0 8px #ffb02e}
+.cells{display:grid;grid-template-columns:auto auto auto;gap:8px;align-items:end}
+.cell{display:grid;gap:5px;justify-items:center;padding:6px 10px 8px;background:#020203;border:1px solid #2b2f3a;border-radius:6px;box-shadow:inset 0 0 14px #000}
+.cell small{font:800 8px/1 system-ui,sans-serif;letter-spacing:.22em;color:#98a1b4}
+.led{--s:26px;--lit:#ff3d22;--glow:#ff3d2299;display:flex;align-items:center;gap:calc(var(--s)*.16);height:var(--s);min-width:calc(var(--s)*.56);filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow))}
+.led.big{--s:46px}
+.led.amber{--lit:#ffb02e;--glow:#ffb02e88}
+.led i{position:relative;display:block;width:calc(var(--s)*.56);height:var(--s);flex:none}
+.led i b{position:absolute;background:color-mix(in srgb,var(--lit) 9%,transparent)}
+.led i b.on{background:var(--lit)}
+.led i b.a,.led i b.g,.led i b.d{left:14%;width:72%;height:9%;clip-path:polygon(0 50%,12% 0,88% 0,100% 50%,88% 100%,12% 100%)}
+.led i b.a{top:0}.led i b.g{top:45.5%}.led i b.d{top:91%}
+.led i b.b,.led i b.c,.led i b.e,.led i b.f{width:16%;height:43%;clip-path:polygon(50% 0,100% 10%,100% 90%,50% 100%,0 90%,0 10%)}
+.led i b.f,.led i b.b{top:4.5%}.led i b.e,.led i b.c{top:52.5%}
+.led i b.f,.led i b.e{left:0}.led i b.b,.led i b.c{left:84%}
+.led i.colon{width:calc(var(--s)*.16)}
+.led i.colon u{position:absolute;left:25%;width:50%;aspect-ratio:1;border-radius:50%;background:var(--lit)}
+.led i.colon u:first-child{top:26%}.led i.colon u:last-child{top:62%}
+.led i.slash{width:calc(var(--s)*.26)}
+.led i.slash::after{content:'';position:absolute;left:44%;top:6%;width:14%;height:88%;background:var(--lit);transform:skewX(-22deg)}
+.led .lt{font:900 calc(var(--s)*.6)/1 ui-monospace,Menlo,monospace;color:var(--lit);letter-spacing:.06em}
+.bulbs{position:relative;height:6px}
+.bulbs::before,.bulbs::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fff3c4 0 1.4px,#ffb02e 2px,transparent 3.2px) 0 0/12px 6px repeat-x;animation:bulb .8s steps(1) infinite;filter:drop-shadow(0 0 3px #ffb02e)}
+.bulbs::after{background-position:6px 0;animation-delay:-.4s}
+@keyframes bulb{0%{opacity:1}50%{opacity:.18}}
+.ticker{position:relative;overflow:hidden;height:16px;background:#020203;border:1px solid #2b2f3a;border-radius:4px;box-shadow:inset 0 0 8px #000}
+.ticker span{position:absolute;top:0;left:100%;white-space:nowrap;font:800 10px/16px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#ffb02e;text-shadow:0 0 6px #ffb02e;animation:tickerRun 16s linear infinite}
+@keyframes tickerRun{from{left:100%;transform:translateX(0)}to{left:0;transform:translateX(-100%)}}
+.ticker.alert{border-color:#ff3d22;animation:tickerBlink .2s steps(1) infinite}
+.ticker.alert span{color:#fff;text-shadow:0 0 8px #ff3d22,0 0 16px #ff3d22;animation-duration:4s}
+@keyframes tickerBlink{50%{border-color:#ffd23f;box-shadow:inset 0 0 10px #ff3d2299}}
+/* Reactions */
+.board.hype .bulbs::before,.board.hype .bulbs::after{animation-duration:.14s;animation-delay:0s}
+.board.hype .bulbs::after{animation-delay:-.07s}
+.board.hype{animation:boardShake .09s linear 10}
+@keyframes boardShake{0%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+.cell.main.pop{animation:cellPop .7s cubic-bezier(.2,.9,.3,1.3)}
+.cell.main.pop .led{animation:ledHot .14s steps(2) 6}
+@keyframes cellPop{0%{transform:scale(1)}30%{transform:scale(1.4);border-color:#ffd23f;box-shadow:0 0 30px #ff3d22,inset 0 0 20px #ff3d2266}100%{transform:scale(1)}}
+@keyframes ledHot{0%{filter:brightness(2.6) drop-shadow(0 0 8px #fff) drop-shadow(0 0 22px var(--lit))}100%{filter:brightness(1) drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow))}}
+.cell.main.long{border-color:#ffd23f;animation:goldPulse .22s ease-in-out infinite alternate}
+.cell.main.long .led{--lit:#fff2b8;--glow:#ffd23fdd}
+@keyframes goldPulse{from{box-shadow:0 0 12px #ffd23f88,inset 0 0 10px #ff4fd855;transform:scale(1.06)}to{box-shadow:0 0 36px #ffd23f,inset 0 0 22px #3ee8ff88;transform:scale(1.2)}}
+.board.fire{animation:fireBoard .3s ease-in-out infinite alternate}
+@keyframes fireBoard{from{border-color:#ff3d22;box-shadow:0 0 0 1px #000,0 0 22px #ff3d22aa}to{border-color:#ffd23f;box-shadow:0 0 0 1px #000,0 0 40px #ffb02ecc}}
+/* Stronger screen impact: rays burst behind the flash. */
+.arcade-flash::before{content:'';position:absolute;left:50%;top:30%;width:190vmax;height:190vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,#ffd23f55 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%)}
+.arcade-flash.on::before{animation:rays .9s ease-out}
+@keyframes rays{from{transform:translate(-50%,-50%) rotate(0) scale(.4)}to{transform:translate(-50%,-50%) rotate(40deg) scale(1.1)}}
+@media(max-width:630px){.board{padding:6px 8px 6px}.cells{gap:5px}.cell{padding:5px 6px 6px}.led{--s:19px}.led.big{--s:34px}.bhead{display:none}.cell small{font-size:6px;letter-spacing:.1em}}
+@media(prefers-reduced-motion:reduce){.board,.board.hype,.board.fire,.cell.main.pop,.cell.main.pop .led,.cell.main.long,.bulbs::before,.bulbs::after,.ticker.alert,.arcade-flash.on::before{animation:none}.ticker span{animation:none;left:4px}}
+/* Keep the court picker and clock clear of the taller scoreboard. */
+@media(max-width:1180px){.courts{top:150px}.daytime{top:150px}}
+@media(max-width:630px){.courts{top:138px;left:8px}.daytime{top:174px;right:8px}}

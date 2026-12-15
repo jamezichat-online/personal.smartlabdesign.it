@@ -2,7 +2,7 @@ import {T} from './scene.js?v=56';
 
 // Spark bursts: soft additive glow sprites, heat-coloured (white-hot, amber, ember), with
 // motion trails, gravity and air drag. Presentation only: never touches physics, scoring or rules.
-const MAX=900;
+const MAX=1600;
 const G=9.8;
 const SCALE=720;
 const HOT=[1,.97,.82],AMBER=[1,.5,.12],EMBER=[.55,.12,.03],BLACK=[0,0,0];

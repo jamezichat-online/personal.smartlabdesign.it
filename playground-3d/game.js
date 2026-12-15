@@ -1,7 +1,8 @@
 import {createScene,T} from './scene.js?v=56';
 import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
 import {pointsForBasket,threePointStations,courtPaint,beachPaint} from './court-paint.js?v=51';
-import {createArcadeFx} from './arcade-fx.js?v=2';
+import {createArcadeFx} from './arcade-fx.js?v=3';
+import {initScoreboard,ticker} from './scoreboard.js?v=1';
 import {dribblePose,DRIBBLE_BEAT,shootingHeight,ramp,shotGazeOffset,dribbleDepth,moveHead} from './shooting-motion.js?v=36';
 const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
@@ -12,6 +13,7 @@ if(world)boot(world);
 function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
  const arcade=createArcadeFx(scene);
+ initScoreboard();
  const hit=new T.Vector3(),eye=new T.Vector3(),look=new T.Vector3(),ballAt=new T.Vector3(),right=new T.Vector3();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const singleBasket=[0];
@@ -59,9 +61,10 @@ function boot(w){
  // Arcade layer: presentation only. Points, physics and contest rules are untouched.
  let streak=0;
  // Running: Shift sprints in practice mode; runAmt eases the lateral and vertical stride sway in first person.
- let sprintHeld=false,runAmt=0,shownScore=0,scoreFxEnd=0;
+ let sprintHeld=false,runAmt=0,shownScore=0,scoreFxEnd=0,fovKick=0,hypeTimer=0;
+ const hype=ms=>{const b=$('board');b.classList.add('hype');clearTimeout(hypeTimer);hypeTimer=setTimeout(()=>b.classList.remove('hype'),ms);};
  const punch=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
- const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';$('score').parentElement.classList.toggle('fire',streak>=3);};
+ const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';$('board').classList.toggle('fire',streak>=3);};
  // Big animated call-out in the middle of the screen; kind 'big' for long range and milestones.
  const banner=(text,kind)=>{const el=$('banner');el.textContent=text;el.dataset.kind=kind;punch(el,'show');};
  const readout=$('number'),bar=$('fill');
@@ -100,6 +103,47 @@ function boot(w){
    if(isVenice())play('cheer',.42,1,0,clean?.29:.19);
   }
   // 'shot', 'move' and 'tick' were synthetic beeps: intentionally silent now.
+ }
+
+ // Synthesised arcade SFX layered on top of the recorded clips (impact, sparkle, air horn, rising chime).
+ let noiseBuffer=null;
+ const noiseBuf=()=>{if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return noiseBuffer;};
+ function tone(type,f0,f1,t,dur,vol,attack=.006){
+  const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);
+  if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+ }
+ function hiss(t,dur,vol,f0,f1,type='bandpass',q=1){
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  s.buffer=noiseBuf();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05);
+ }
+ function arcadeSfx(kind,level=1){
+  if(!audio||audio.state!=='running'||!$('sound').checked)return;
+  const t=audio.currentTime+.01;
+  if(kind==='rim'){
+   // Metallic ring on the iron, scaled by how hard the ball hit it.
+   const v=clamp(level/4,.1,1);tone('sine',1750+Math.random()*180,1500,t,.22,.05+.08*v);tone('triangle',2630,2400,t,.14,.03*v);
+  }else if(kind==='make'){
+   // Pop, short zap and a chime that climbs with the streak.
+   tone('sine',180,60,t,.2,.34);hiss(t,.18,.16,900,5200);
+   const base=660*Math.pow(1.0595,Math.min(level,10)*2);
+   tone('triangle',base,base,t+.04,.18,.14);tone('triangle',base*1.5,base*1.5,t+.12,.22,.12);
+   for(let i=0;i<5;i++)tone('sine',3000+Math.random()*3500,2000,t+.03+i*.04,.12,.04);
+  }else if(kind==='long'){
+   // Explosion: sub boom, noise crack, rising whoosh, air horn, sparkle rain and a victory arpeggio.
+   tone('sine',140,28,t,.9,.7);tone('sawtooth',90,30,t,.5,.22);
+   hiss(t,.7,.5,2600,120,'lowpass',.7);hiss(t,.45,.26,400,7000);
+   const horn=(f,vol)=>{const o1=audio.createOscillator(),o2=audio.createOscillator(),lp=audio.createBiquadFilter(),g=audio.createGain();
+    o1.type=o2.type='sawtooth';o1.frequency.value=f;o2.frequency.value=f*1.012;lp.type='lowpass';lp.frequency.value=1500;
+    g.gain.setValueAtTime(.0001,t+.12);g.gain.exponentialRampToValueAtTime(vol,t+.16);g.gain.setValueAtTime(vol,t+.62);g.gain.exponentialRampToValueAtTime(.0001,t+.95);
+    o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);o1.start(t+.12);o2.start(t+.12);o1.stop(t+1);o2.stop(t+1);};
+   horn(233,.2);horn(349,.14);
+   [523,659,784,1047,1319].forEach((f,i)=>tone('square',f,f,t+.18+i*.075,.2,.07));
+   for(let i=0;i<16;i++)tone('sine',2500+Math.random()*4500,1800,t+.1+i*.045,.14,.035);
+  }
  }
  // Venice ambience: an occasional gull or a skater rolling by, like the diorama.
  function ambience(){
@@ -163,7 +207,7 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;shownScore=0;$('score').textContent='0';$('score').classList.remove('long');showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;shownScore=0;$('score').textContent='0';$('scoreCell').classList.remove('long');showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
@@ -446,7 +490,7 @@ function boot(w){
  adaptive.onchange=resize;
  window.addEventListener('resize',resize,{passive:true});resize();
  function setCamera(dt,instant=false){
-  trauma=Math.max(0,trauma-dt*1.8);
+  trauma=Math.max(0,trauma-dt*1.8);fovKick=Math.max(0,fovKick-dt*2.4);
   const [x,z]=place(),d=Math.hypot(x,z);
   const k=instant||reduced?1:1-Math.exp(-7.3*dt);
   // First-person rig on both courts (it used to be Venice-only).
@@ -480,12 +524,12 @@ function boot(w){
     const s=trauma*trauma*.4,t=wall*.001;
     camera.lookAt(look.x+s*Math.sin(t*37.1),look.y+s*.7*Math.sin(t*29.7+1.3),look.z);
    }else camera.lookAt(look);
-   const lens=camera.aspect<.82?76:73; // always wide-angle in first person, moving or standing
+   const lens=(camera.aspect<.82?76:73)+fovKick*7; // always wide-angle in first person, moving or standing
    if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
    return;
   }
   camera.position.lerp(eye,k);hit.lerp(look,k);camera.lookAt(hit);
-  const lens=camera.aspect<.82?64:53;if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
+  const lens=(camera.aspect<.82?64:53)+fovKick*6;if(lens!==camera.fov){camera.fov=lens;camera.updateProjectionMatrix();}
  }
  function rotateBall(mesh,ball,dt){
   const w=ball.w,length=Math.hypot(w.x,w.y,w.z);
@@ -495,7 +539,7 @@ function boot(w){
   mesh.quaternion.premultiply(ballTurn).normalize();
  }
  const looseContact={
-  rim:strength=>{addTrauma(clamp(strength*.07,0,.5));sound('rim',strength);},
+  rim:strength=>{addTrauma(clamp(strength*.09,0,.6));sound('rim',strength);arcadeSfx('rim',strength);},
   floor:strength=>{addTrauma(clamp(strength*.04,0,.25));if(wall-lastBounce>145){lastBounce=wall;sound('floor',strength);}}
  };
  const liveContact={...looseContact,
@@ -503,16 +547,29 @@ function boot(w){
    const p=pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
    score+=p;baskets++;
    addTrauma(.35);
-   streak++;showStreak();punch($('score'),'pop');punch($('feedback'),'hot');
+   streak++;showStreak();punch($('scoreCell'),'pop');punch($('feedback'),'hot');
    // Long range = shooter in the far half, measured from the hoop being scored on.
    const depth=basketZ===HOOP.z?dynamic.shooterZ:basketZ-dynamic.shooterZ;
    const midDepth=isVenice()?beachPaint.midpoint:(courtPaint.bounds.near+courtPaint.bounds.far)/2;
    const long=depth>midDepth;
-   $('score').classList.toggle('long',long);
-   if(long){scoreFxEnd=wall+1400;if(!reduced){arcade.burst(0,HOOP.y+.05,basketZ,{count:240,power:1.5,ring:true,tint:.6});punch($('arcadeFlash'),'on');}}
-   else if(!reduced)arcade.burst(0,HOOP.y+.05,basketZ,{count:14,power:.55});
+   $('scoreCell').classList.toggle('long',long);
+   if(long){
+    scoreFxEnd=wall+2200;hype(2200);
+    if(!reduced){
+     const y=HOOP.y+.05;
+     arcade.burst(0,y,basketZ,{count:520,power:2,ring:true,tint:.6});
+     setTimeout(()=>arcade.burst(0,y+.4,basketZ,{count:300,power:2.6,tint:.8}),140);
+     setTimeout(()=>arcade.burst(0,y-.3,basketZ,{count:240,power:1.6,ring:true,tint:.4}),320);
+     addTrauma(.55);fovKick=1;punch($('arcadeFlash'),'on');
+    }
+   }else{
+    hype(900);
+    if(!reduced){arcade.burst(0,HOOP.y+.05,basketZ,{count:46,power:.95,tint:.2});fovKick=.3;}
+   }
+   arcadeSfx(long?'long':'make',streak);
    const label=long?'DA METÀ CAMPO':streak>=5?'ON FIRE ×'+streak:streak>=3?'SERIE ×'+streak:'CANESTRO';
    banner(label,long||streak>=5?'big':'small');
+   ticker(label+'  +'+p+(streak>=2?'  ·  SERIE ×'+streak:''),long?3400:2200);
    message((long?'DA METÀ CAMPO!  +':'CANESTRO  +')+p);sound('basket',4);hud();
   },
   miss:()=>{streak=0;showStreak();$('feedback').classList.remove('hot');message('FUORI',680);}
@@ -567,7 +624,7 @@ function boot(w){
   arcade.update(dt);
   // Scoreboard roll: the counter climbs toward the real score instead of snapping.
   if(shownScore!==score){const gap=score-shownScore;shownScore+=Math.sign(gap)*Math.max(1,Math.ceil(Math.abs(gap)*Math.min(1,dt*9)));$('score').textContent=String(shownScore);}
-  if(scoreFxEnd&&wall>scoreFxEnd){scoreFxEnd=0;$('score').classList.remove('long');}
+  if(scoreFxEnd&&wall>scoreFxEnd){scoreFxEnd=0;$('scoreCell').classList.remove('long');}
   // Real time always flows; the timelapse adds a day every three minutes on top of it.
   if(lapseOn){offset+=dt*8;syncLive();}
   if(targetMin!==null){
