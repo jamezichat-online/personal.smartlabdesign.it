@@ -56,6 +56,8 @@ function boot(w){
  const addTrauma=amount=>{trauma=Math.min(1,trauma+amount);};
  // Arcade layer: presentation only. Points, physics and contest rules are untouched.
  let streak=0;
+ // Running: Shift sprints in practice mode; runAmt eases the lateral and vertical stride sway in first person.
+ let sprintHeld=false,runAmt=0;
  const punch=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
  const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';};
  const readout=$('number'),bar=$('fill');
@@ -320,6 +322,7 @@ function boot(w){
  }
  addEventListener('keydown',e=>{
   if(intro||editing||settings.open||results.open||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement)return;
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprintHeld=true;
   if(mode==='practice'&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){moveStart(e.code);e.preventDefault();return;}
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)start('keyboard');}
   else if(e.key==='o'||e.key==='O'){if(!e.repeat)turn();}
@@ -333,8 +336,8 @@ function boot(w){
   else if(mode==='practice'&&!orbit){e.preventDefault();moveHead(head,0,e.key==='ArrowUp'?-26:26);}
  }
  });
- addEventListener('keyup',e=>{movement.delete(e.code);if(e.code==='Space'&&charge?.source==='keyboard'){e.preventDefault();fire('keyboard')}});
- window.addEventListener('blur',()=>{movement.clear();charge=null;p1=null;orbitDrag=lookDrag=touchLook=null;});
+ addEventListener('keyup',e=>{movement.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprintHeld=false;if(e.code==='Space'&&charge?.source==='keyboard'){e.preventDefault();fire('keyboard')}});
+ window.addEventListener('blur',()=>{movement.clear();sprintHeld=false;charge=null;p1=null;orbitDrag=lookDrag=touchLook=null;});
  $('previous').onclick=()=>choose(station-1);$('next').onclick=()=>choose(station+1);$('orbit').onclick=turn;
  $('options').onclick=()=>{movement.clear();charge=null;settings.showModal();$('options').setAttribute('aria-expanded','true');};
  $('close').onclick=()=>settings.close();
@@ -457,6 +460,8 @@ function boot(w){
   }else{
    const dist=beach?Math.min(d,Math.hypot(x,z-VENICE_RETURN_Z)):d,reach=Math.min(.790,Math.max(0,dist-.60));
    eye.set(x+fx*reach+fz*.028,1.75,z+fz*reach-fx*.028);
+   // Stride sway: lateral along the camera's right vector (same axis as the eye offset above), vertical at twice the step rate.
+   if(runAmt>.001&&!reduced){const sw=runAmt*Math.sin(gait);eye.x+=fz*sw*.022;eye.z-=fx*sw*.022;eye.y+=runAmt*Math.cos(2*gait)*.012;}
    const elapsed=dynamic?Math.max(0,(wall-releaseAt)/1000):-1;
    const lift=shotGazeOffset({beach:true,reduced,charging:!!charge,lift:loadProgress(),drive:driveProgress(),elapsed});
    // While dribbling the head tips down to watch the ball and the hand working it.
@@ -614,10 +619,12 @@ function boot(w){
   if(mode==='practice'&&movement.size&&!inDialog&&!charge&&!orbit&&!intro){
    const f=Number(movement.has('KeyW'))-Number(movement.has('KeyS'));
    const h=Number(movement.has('KeyD'))-Number(movement.has('KeyA'));
-   const distance=dt*3.8/Math.max(1,Math.hypot(f,h));
+   const distance=dt*(sprintHeld?6.2:3.8)/Math.max(1,Math.hypot(f,h));
    const x=Math.sin(head.yaw),z=Math.cos(head.yaw);
    travel=walk((x*f-z*h)*distance,(z*f+x*h)*distance);
   }
+  // Stride amplitude eases in while moving (walk ~0.55, sprint 1) and out when stopped.
+  runAmt+=((travel>.0001?(sprintHeld?1:.55):0)-runAmt)*(1-Math.exp(-(travel>.0001?8:5)*dt));
   const bouncing=travel>.0001&&!dynamic&&!roundDone;
   if(!charge&&!dynamic)target=courtTarget(moveZ,isVenice()&&mode==='practice',target);
   let finishBounce=false;
