@@ -85,23 +85,43 @@ export function spectators(parent,locations){
 
 export function courtFinish(material,small){
  const aggregate=photo('asphalt');
+ const anisotropy=small?4:8;
+ for(const tex of [aggregate,material.map,material.normalMap]){
+  if(!tex)continue;
+  tex.minFilter=T.LinearMipmapLinearFilter;
+  if(tex.anisotropy!==anisotropy){tex.anisotropy=anisotropy;tex.needsUpdate=true;}
+ }
  material.onBeforeCompile=shader=>{
   shader.uniforms.aggregate={value:aggregate};
-  shader.fragmentShader='uniform sampler2D aggregate;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader=`uniform sampler2D aggregate;
+   float courtFootprint(vec2 uv,vec2 dimensions){
+    vec2 dx=dFdx(uv)*dimensions,dy=dFdy(uv)*dimensions;
+    return sqrt(max(dot(dx,dx),dot(dy,dy)));
+   }
+  `+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
-   vec2 pavement=vMapUv/vec2(uvRepeat);
-   vec3 grains=texture2D(aggregate,pavement).rgb;
+   vec2 pavement=vMapUv/vec2(${material.userData.tileScale||'1.0'});
+   // Retain broad wear marks and fade the fine aggregate to its average below pixel resolution.
+   float footprint=courtFootprint(pavement,vec2(textureSize(aggregate,0)));
+   float detail=1.-smoothstep(1.7,8.,footprint);
+   vec3 grains=mix(vec3(.195,.195,.193),texture2D(aggregate,pavement).rgb,detail);
    vec3 wear=texture2D(aggregate,mat2(.76,.65,-.65,.76)*pavement*.39+.27).rgb;
    float relief=dot(grains,vec3(.30,.58,.12))-.155;
    diffuseColor.rgb*=clamp(.76+grains*1.28+(.85*wear-.105),.52,1.58);
-  `.replace('uvRepeat',material.userData.tileScale||'1.0')).replace('#include <roughnessmap_fragment>',`
+  `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    roughnessFactor=clamp(roughnessFactor+.58*relief+.29*(wear.g-.16),.32,.96);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
+   #ifdef USE_NORMALMAP_TANGENTSPACE
+    float normalFootprint=courtFootprint(vNormalMapUv,vec2(textureSize(normalMap,0)));
+    float normalDetail=1.-smoothstep(1.4,6.,normalFootprint);
+    normal=normalize(mix(nonPerturbedNormal,normal,normalDetail));
+    roughnessFactor=mix(roughnessFactor,min(1.,roughnessFactor+.11),1.-normalDetail);
+   #endif
    vec2 slope=vec2(dFdx(relief),dFdy(relief));
-   normal=normalize(normal+vec3(-slope,0.)*.65);
+   normal=normalize(normal+vec3(-slope,0.)*(.65*detail));
   `);
  };
- material.customProgramCacheKey=()=> 'acrylic40-'+material.userData.tileScale;
+ material.customProgramCacheKey=()=> 'acrylic-filtered-'+material.userData.tileScale;
 }

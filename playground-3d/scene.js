@@ -1,11 +1,11 @@
-import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} from './court-detail.js?v=40';
+import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} from './court-detail.js?v=49';
 import * as T from './vendor/three.module.min.js';
 import {STATIONS,R,VENICE_RETURN_Z} from './physics.js?v=36';
 import {createAimGuide} from './aim-guide.js?v=36';
 import {createHoop} from './hoop.js?v=36';
 import {drawCourtPaint,drawBeachPaint,beachPaint} from './court-paint.js?v=36';
-import {createVenice,beachAsphalt} from './venice.js?v=40';
-import {createBrooklyn} from './brooklyn.js?v=40';
+import {createVenice,beachAsphalt} from './venice.js?v=49';
+import {createBrooklyn} from './brooklyn.js?v=49';
 import {createArms,handContact} from './arms.js?v=48';
 import {installPCSS,createPost} from './lighting.js?v=47';
 import {createSky} from './sky.js?v=46';

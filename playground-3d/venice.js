@@ -1,4 +1,4 @@
-import {batchCourtBoxes,photo,spectators} from './court-detail.js?v=40';
+import {batchCourtBoxes,photo,spectators} from './court-detail.js?v=49';
 import * as T from './vendor/three.module.min.js';
 
 const TAU=2*Math.PI;
