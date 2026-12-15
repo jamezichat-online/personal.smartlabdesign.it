@@ -180,7 +180,7 @@ export function createVenice(parent){
    #include <normal_fragment_begin>
    normal=normalize(normal*.41+mat3(viewMatrix)*vec3(0.,.68,0.));
   `).replace('#include <opaque_fragment>',`
-   outgoingLight+=reflectedLight.indirectDiffuse*.34;
+   outgoingLight=reflectedLight.directDiffuse*.68+reflectedLight.indirectDiffuse*1.34;
    #include <opaque_fragment>
   `);
  };
