@@ -1,4 +1,4 @@
-import {batchCourtBoxes,courtFinish,cityBlocks,photo,spectators} from './court-detail.js?v=51';
+import {batchCourtBoxes,courtFinish,cityBlocks,photo,spectators} from './court-detail.js?v=52';
 import * as T from './vendor/three.module.min.js';
 import {courtPaint} from './court-paint.js?v=51';
 

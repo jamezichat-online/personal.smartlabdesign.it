@@ -1,4 +1,4 @@
-import {batchCourtBoxes,photo,spectators} from './court-detail.js?v=51';
+import {batchCourtBoxes,photo,spectators} from './court-detail.js?v=52';
 import * as T from './vendor/three.module.min.js';
 
 const TAU=2*Math.PI;
@@ -138,11 +138,12 @@ export function createVenice(parent){
  }
  for(const h of [.72,1.23,1.70])box(rail,.049,.043,9.55,10.37,h,10.05);
  for(let i=0;i<8;i++)box(rail,.043,1.75,.056,10.37,.87,5.35+i*1.34).castShadow=true;
- const seated=Array.from({length:12},(_,i)=>{
+ const seatOrder=[0,5,9,3,7,10,1,6,8,2,4,11];
+ const seated=seatOrder.map((portrait,i)=>{
   const row=rows[i%3];
-  return [row.x-.18,5.75+i*.76,i%4,1.27+(i%3)*.035,-Math.PI/2+((i%5)-2)*.09,row.y-.40];
+  return [row.x-.18,5.75+i*.76,portrait,1.27+(i%3)*.035,-Math.PI/2+((i%5)-2)*.09,row.y-.40];
  });
- spectators(group,seated,{asset:'venice-bleachers',aspect:.76,name:'Venice Beach · seated spectators',receiveShadow:false});
+ spectators(group,seated,{asset:'venice-bleachers-unique',aspect:.76,rows:3,name:'Venice Beach · seated spectators',receiveShadow:false});
  spectators(group,[[-5.5,-7.40,0,1.91,.37],[-4.37,-7.68,1,1.72,.24],[3.25,-7.13,3,1.86,-.22],[4.12,-7.47,2,1.8,-.4],[-12.6,-7.8,2,1.88,.5],[12.4,-7.5,1,1.73,-.6],[9.85,2.6,0,1.89,-1.36],[-8.75,16.3,3,1.83,1.37]]);
  // Palm bark from ChatGPT (leaf-base scales and fibre), made seamless; one tile per ~0.4 x 0.3 m segment.
  const barkTex=(f,srgb)=>{const t=new T.TextureLoader().load(f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=8;return t;};
