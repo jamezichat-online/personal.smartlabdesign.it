@@ -36,7 +36,7 @@ const GUIDE_N=V(-.56,.14,.82), GUIDE_Y=V(.27,.94,-.29);
 const REST_N={right:V(.55,.25,.80),left:V(-.55,.25,.80)}, REST_Y={right:V(.12,-.45,-.88),left:V(-.12,-.45,-.88)};
 
 // Timing (seconds after release).
-export const SHOT_TIMING={extend:.11,snap:[.038,.155],hold:.95,recover:1.55};
+export const SHOT_TIMING={extend:.11,snap:[.032,.145],hold:.95,recover:1.55};
 
 const a1=new T.Vector3(),a2=new T.Vector3(),tangent=new T.Vector3(),transverse=new T.Vector3(),dorsal=new T.Vector3(),hinge=new T.Vector3(),fingers=new T.Vector3();
 const mat=new T.Matrix4(),holdQ=new T.Quaternion(),postQ=new T.Quaternion(),fromUnit=new T.Quaternion(),identity=new T.Quaternion();
@@ -73,8 +73,10 @@ export function shapeShotPose(out,sign,ball,lift,drive,seconds,radius,dribble,po
   out.free=free;out.release=ext;out.recover=recover;
   out.lift=1-recover;
   out.grip=1-ramp(0,.05,seconds);
-  // Wrist snap: from cocked back (-0.55 rad) to a full gooseneck (1.15 rad), then relaxes.
-  out.flex=right?(-.48+1.61*ramp(t.snap[0],t.snap[1],seconds))*(1-.55*recover):-.18*(1-recover);
+  // Build wrist speed late (peak at 75% of the snap), then ease into the follow-through.
+  const snap=T.MathUtils.clamp((seconds-t.snap[0])/(t.snap[1]-t.snap[0]),0,1);
+  const releaseFlex=snap**4*(5-4*snap);
+  out.flex=right?(-.48+1.61*releaseFlex)*(1-.55*recover):-.18*(1-recover);
   out.droop=right?ramp(.05,.22,seconds)*(1-.4*recover):0;
   out.spread=right?.18:.23*(1-recover);
   a1.copy(EXTEND[side]).lerp(HOLD_DRIFT[side],ramp(t.extend,t.hold,seconds));

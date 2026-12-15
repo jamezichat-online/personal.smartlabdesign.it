@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {solveArm,ARM_UPPER,ARM_LOWER} from './shooting-motion.js?v=36';
-import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=47';
+import {makeShotPose,shapeShotPose,orientShotHand,shootFingers} from './shot-choreography.js?v=48';
 import {R} from './physics.js?v=36';
 import {loadArmAsset,armGeometry,armMaterial,armSkin,wristArc,armSampler} from './arm-asset.js?v=42';
 const UP=new T.Vector3(0,1,0);
@@ -236,7 +236,8 @@ export function createArms(parent){
    fore.subVectors(a.wrist,a.elbow).normalize();
    orientShotHand(pose,fore,right,currentOrientation);
    if(!held&&!first){
-    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-18*time)));
+    const snapResponse=right?18*T.MathUtils.smoothstep(elapsed,.047,.125)*(1-T.MathUtils.smoothstep(elapsed,.17,.27)):0;
+    currentOrientation.copy(filteredOrientation.copy(a.hand.quaternion).slerp(currentOrientation,1-Math.exp(-(18+snapResponse)*time)));
    }
    dorsal.set(0,0,1).applyQuaternion(currentOrientation);
    const obstacle=held?(weight>.57?null:ball):airBall;
