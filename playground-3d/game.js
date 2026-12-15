@@ -54,6 +54,10 @@ function boot(w){
  // Camera trauma (game-feel): impacts add to it, it decays linearly, and the shake scales with trauma².
  let trauma=0;
  const addTrauma=amount=>{trauma=Math.min(1,trauma+amount);};
+ // Arcade layer: presentation only. Points, physics and contest rules are untouched.
+ let streak=0;
+ const punch=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
+ const showStreak=()=>{$('streak').textContent=streak>=2?'SERIE ×'+streak:'';};
  const readout=$('number'),bar=$('fill');
  let clockText='';
  function paintClock(){
@@ -153,7 +157,7 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=0;station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
   for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
@@ -490,9 +494,10 @@ function boot(w){
    const p=pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
    score+=p;baskets++;
    addTrauma(.35);
+   streak++;showStreak();punch($('score'),'pop');punch($('feedback'),'hot');
    message('CANESTRO  +'+p);sound('basket',4);hud();
   },
-  miss:()=>message('FUORI',680)
+  miss:()=>{streak=0;showStreak();$('feedback').classList.remove('hot');message('FUORI',680);}
  };
  function keepRolling(ball,source,bonus){
   if(ball.sleeping||Math.abs(ball.p.x)>17||Math.abs(ball.p.z-(isVenice()?10:5))>(isVenice()?26:20))return;

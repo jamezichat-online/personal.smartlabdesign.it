@@ -38,10 +38,18 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 #editBall{font-size:12px;padding:0 12px}
 #editor{position:absolute;z-index:4;top:15px;left:15px;width:min(245px,calc(100% - 30px));display:grid;gap:9px;padding:12px;background:#1a2228e8;border:1px solid var(--edge);border-radius:8px}
 .editorTop{display:flex;align-items:center;justify-content:space-between;font-size:12px}.editorTop button{min-height:32px;width:32px}#editor label{display:flex;font-size:12px;align-items:center;justify-content:space-between;gap:10px}#editor input[type=range]{width:105px}#editor input[type=color]{height:24px;width:33px;padding:0}
-#game.editing .hud,#game.editing footer,#game.editing .reticle,#game.editing .feedback{display:none}
+#game.editing .hud,#game.editing footer,#game.editing .reticle,#game.editing .feedback,#game.editing .streak{display:none}
 @media(max-width:520px){#intro h1{font-size:clamp(37px,12.4vw,64px);transform:none}.introBody{padding:9px}}
 @media(max-height:500px){#intro h1{font-size:min(18vh,12vw)}.introBody p{margin:14px 0}}
 #game.opening .hud,#game.opening footer,#game.opening .reticle{visibility:hidden}
+/* Arcade feedback: a purple accent over the sim. Motion is off under reduced-motion. */
+.streak{position:absolute;z-index:2;pointer-events:none;left:50%;bottom:calc(16% + 26px);transform:translateX(-50%);font:bold 11px ui-monospace,monospace;letter-spacing:.2em;color:#c9a7ff;text-shadow:0 0 10px #8b5cf6aa;margin:0;white-space:nowrap}
+.streak:empty{display:none}
+.feedback.hot{animation:punch .42s cubic-bezier(.2,.9,.3,1.25);color:#e2d4ff;text-shadow:0 0 14px #9d6bff,0 1px 7px #141619}
+#score.pop{display:inline-block;animation:scorePop .38s ease-out}
+@keyframes punch{0%{transform:translateX(-50%) scale(.7);opacity:0}45%{transform:translateX(-50%) scale(1.18);opacity:1}100%{transform:translateX(-50%) scale(1)}}
+@keyframes scorePop{0%{transform:scale(1)}40%{transform:scale(1.32);color:#d9c2ff;text-shadow:0 0 12px #9d6bff}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.feedback.hot,#score.pop{animation:none}}
 #movementPad{display:none}
 @media(pointer:coarse){
  .freewalk:not(.opening):not(.editing) .identity{display:none}
