@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Compositor } from './water.js?v=3';
-import { Fluid } from './fluid.js?v=3';
-import { Electric } from './electric.js?v=3';
+import { Renderer, Snow } from './gpu.js?v=4';
+import { Fluid } from './fluid.js?v=4';
+import { Electric } from './electric.js?v=4';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -15,10 +15,9 @@ const stage = $('#stage');
 const win = $('#window');
 const gl = $('#water');
 gl.width = W * Q; gl.height = H * Q;
-const [scene, sx] = cv(W, H, Q);
-const [mask, mx] = cv(W, H, 0.25);
-const comp = new Compositor(gl);
 const fluid = new Fluid(W, H);
+fluid.gpu = true;                     // the water's density field is built on the GPU
+let R;                                // the renderer, once the assets are in
 const surface = fluid;
 const GV = { x: 0, y: -G };
 const levelPx = () => 70 + S.level * 6;
@@ -272,21 +271,6 @@ const kelp = Array.from({ length: 30 }, (_, i) => {
   const x = edge ? (i % 2 ? rand(10, 170) : rand(W - 180, W - 10)) : rand(230, W - 240);
   return { x, h: edge ? rand(110, 260) : rand(36, 86), w: rand(7, 15), p: rand(0, 6), hue: rand(96, 150), l: rand(17, 34), far: Math.random() < 0.45, bend: 0 };
 });
-function drawKelp(c, far) {
-  for (const k of kelp) {
-    if (k.far !== far) continue;
-    const L = [], R = [];
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12, y = H - FLOOR + 8 - t * k.h;
-      const x = k.x + (Math.sin(S.time * 1.1 + k.p + t * 2.8) * 17 * t * t + k.bend * t * t) * (1 - S.freeze);
-      const w = k.w * (1 - t * 0.9) * (0.8 + 0.2 * Math.sin(t * 17 + k.p));
-      L.push([x - w / 2, y]); R.push([x + w / 2, y]);
-    }
-    c.fillStyle = `hsl(${k.hue} 48% ${far ? k.l * 0.6 : k.l}%)`;
-    c.beginPath(); [...L, ...R.reverse()].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.fill();
-  }
-}
-
 // ---------------------------------------------------------------- life
 const fish = Array.from({ length: 13 }, (_, i) => ({
   x: rand(80, W - 80), y: rand(90, 220), vx: (i % 2 ? 1 : -1) * rand(30, 60), vy: 0, size: rand(13, 27), phase: rand(0, 6),
@@ -307,28 +291,15 @@ function stepFish(dt) {
     f.phase += dt * (6 + Math.abs(f.vx) * 0.07);
   }
 }
-function drawFish(c, f) {
-  const L = f.size, wag = Math.sin(f.phase) * L * 0.2;
-  c.save(); c.translate(f.x, H - f.y); c.scale(Math.sign(f.vx), 1); c.rotate(clamp(-f.vy / Math.abs(f.vx || 1), -0.35, 0.35));
-  c.globalAlpha = 0.45 + f.depth * 0.55;
-  c.fillStyle = `hsl(${f.hue} 75% 45%)`;
-  c.beginPath(); c.moveTo(-L * 0.7, 0); c.quadraticCurveTo(-L * 1.1, -L * 0.1 + wag * 0.4, -L * 1.45, -L * 0.45 + wag);
-  c.quadraticCurveTo(-L * 1.2, wag, -L * 1.45, L * 0.45 + wag); c.quadraticCurveTo(-L * 1.1, L * 0.1 + wag * 0.4, -L * 0.7, 0); c.fill();
-  const g = c.createLinearGradient(0, -L * 0.45, 0, L * 0.45);
-  g.addColorStop(0, `hsl(${f.hue} 80% 28%)`); g.addColorStop(0.5, `hsl(${f.hue} 85% 56%)`); g.addColorStop(1, `hsl(${f.hue} 40% 86%)`);
-  c.fillStyle = g; c.beginPath(); c.moveTo(L, 0); c.bezierCurveTo(L * 0.6, -L * 0.55, -L * 0.3, -L * 0.45, -L * 0.8, wag * 0.15);
-  c.bezierCurveTo(-L * 0.3, L * 0.42, L * 0.6, L * 0.45, L, 0); c.fill();
-  c.fillStyle = `hsl(${f.hue} 70% 38% / .8)`; c.beginPath(); c.moveTo(L * 0.2, -L * 0.36); c.quadraticCurveTo(-L * 0.15, -L * 0.75, -L * 0.45, -L * 0.3); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(L * 0.62, -L * 0.08, L * 0.11, 0, 7); c.fill();
-  c.fillStyle = '#07121c'; c.beginPath(); c.arc(L * 0.65, -L * 0.08, L * 0.065, 0, 7); c.fill();
-  c.restore();
-}
-
 const crab = { x: 250, dir: 1, t: 0 };
-function drawCrab(c, dt) {
+const CRAB = { w: 144, h: 100, ox: 72, oy: 66, frames: 24 };
+function stepCrab(dt) {
   if (S.freeze < 0.4) { crab.t += dt; crab.x += crab.dir * 16 * dt * (Math.sin(crab.t * 0.5) > 0 ? 1 : 0); if (crab.x > 420 || crab.x < 130) crab.dir *= -1; }
-  const y = H - FLOOR - 16, t = crab.t * 7;
-  c.save(); c.translate(crab.x, y);
+}
+/** one pose of the walk cycle, painted once into a small canvas */
+function paintCrab(t) {
+  const [cvs, c] = cv(CRAB.w, CRAB.h, Q);
+  c.translate(CRAB.ox, CRAB.oy);
   c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 22, 50, 8, 0, 0, 7); c.fill();
   c.strokeStyle = '#a84a22'; c.lineCap = 'round';
   for (const s of [-1, 1]) {
@@ -343,7 +314,7 @@ function drawCrab(c, dt) {
   }
   const g = c.createRadialGradient(-9, -10, 3, 0, 0, 34); g.addColorStop(0, '#ff9d5e'); g.addColorStop(0.6, '#d25a2a'); g.addColorStop(1, '#7b2a14');
   c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 30, 19, 0, 0, 7); c.fill();
-  c.restore();
+  return cvs;
 }
 
 // ---------------------------------------------------------------- page text, in the scene so water can swallow it
@@ -370,47 +341,44 @@ function drawPage(c) {
 }
 
 // ---------------------------------------------------------------- frame
-let back;
+let back, crabTex = [], bodyTex = new Map();
+const depthOf = (b) => (b.kind === 'tile' ? 15 : 9);
+function bodyTextures(b) {
+  if (!bodyTex.has(b)) bodyTex.set(b, { face: R.image(b.sprite.face), side: R.image(b.sprite.side) });
+  return bodyTex.get(b);
+}
+/** every frame the CPU only lists what is where; all pixels are made by the GPU */
 function draw(dt) {
-  sx.drawImage(back, 0, 0, W, H);
-  drawPage(sx);
-  drawKelp(sx, true);
-  // contact and drop shadows on the sand
+  if (dt) stepCrab(dt);
+  const bodiesNow = bodies.map((b) => {
+    const t = bodyTextures(b), s = b.sprite, cx = b.x, cy = H - b.y, ox = Math.sin(b.angle) * depthOf(b) * 0.4;
+    const g = b.userData.glint;
+    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h };
+  });
+  const shadows = [];
   for (const b of bodies) {
     const k = clamp(1 - (b.y - b.h / 2 - FLOOR) / 300, 0, 1);
-    if (!k) continue;
-    const g = sx.createRadialGradient(0, 0, 0, 0, 0, b.w * 0.75);
-    g.addColorStop(0, `rgba(0,8,10,${0.55 * k})`); g.addColorStop(1, 'rgba(0,8,10,0)');
-    sx.save(); sx.translate(b.x - 24 * (1 - k), H - FLOOR + 8); sx.scale(1, 0.2); sx.fillStyle = g; sx.beginPath(); sx.arc(0, 0, b.w * 0.75, 0, 7); sx.fill(); sx.restore();
+    if (k) shadows.push([b.x - 24 * (1 - k), H - FLOOR + 8, b.w * 1.5, b.w * 0.3, 0, 0, 8 / 255, 10 / 255, 0.55 * k, 0, 0, 1, 0]);
   }
-  drawCrab(sx, dt);
-  for (const f of fish) if (f.depth < 0.8) drawFish(sx, f);
-  for (const b of bodies) drawBody(sx, b);
-  for (const f of fish) if (f.depth >= 0.8) drawFish(sx, f);
-  drawKelp(sx, false);
-  for (const b of bubbles) {
-    sx.strokeStyle = 'rgba(205,245,250,.6)'; sx.lineWidth = 1.1; sx.beginPath(); sx.arc(b.x, H - b.y, b.r, 0, 7); sx.stroke();
-    sx.fillStyle = 'rgba(255,255,255,.85)'; sx.beginPath(); sx.arc(b.x - b.r * 0.35, H - b.y - b.r * 0.35, b.r * 0.24, 0, 7); sx.fill();
-  }
-  for (const p of particles) {
-    sx.strokeStyle = `rgba(220,248,255,${clamp(p.life * 1.6, 0, 0.9)})`; sx.lineWidth = p.r; sx.lineCap = 'round';
-    sx.beginPath(); sx.moveTo(p.x, H - p.y); sx.lineTo(p.x - p.vx * 0.016, H - p.y + p.vy * 0.016); sx.stroke();
-  }
-  const P = fluid.pos, V = fluid.vel;
-  sx.beginPath();
-  for (let i = 0; i < fluid.count; i++) {
-    const x = P[2 * i], y = P[2 * i + 1];
-    if (fluid.wetAt(x, y) > 0.42 || V[2 * i] * V[2 * i] + V[2 * i + 1] * V[2 * i + 1] < 160 * 160) continue;
-    sx.moveTo(x, H - y); sx.lineTo(x - V[2 * i] * 0.012, H - y + V[2 * i + 1] * 0.012);
-  }
-  sx.strokeStyle = 'rgba(226,248,255,.88)'; sx.lineWidth = 2.6; sx.lineCap = 'round'; sx.stroke();
-  if (cracks.length) {
-    sx.strokeStyle = 'rgba(240,252,255,.85)'; sx.lineWidth = 1.2;
-    for (const line of cracks) { sx.beginPath(); line.forEach(([x, y], i) => (i ? sx.lineTo(x, H - y) : sx.moveTo(x, H - y))); sx.stroke(); }
-  }
-  mx.clearRect(0, 0, W, H);
-  mx.fillStyle = '#fff';
-  for (const b of bodies) { mx.save(); mx.translate(b.x, H - b.y); mx.rotate(-b.angle); rr(mx, -b.w / 2, -b.h / 2, b.w, b.h, b.radius); mx.fill(); mx.restore(); }
+  const fishRow = (f) => {
+    const L = f.size, rot = clamp(-f.vy / Math.abs(f.vx || 1), -0.35, 0.35);
+    return [f.x, H - f.y, L * 3.2, L * 2, rot, f.hue, 0, 0, 1, Math.sin(f.phase) * L * 0.2, 0.45 + f.depth * 0.55, Math.sign(f.vx) || 1, 0];
+  };
+  const bubs = bubbles.map((b) => [b.x, H - b.y, b.r * 2 + 4, b.r * 2 + 4, 0, 0, 0, 0, 1, 0, 0, 1, 0]);
+  const drops = particles.map((p) => {
+    const dx = -p.vx * 0.016, dy = p.vy * 0.016, len = Math.hypot(dx, dy) + p.r;
+    return [p.x + dx / 2, H - p.y + dy / 2, len + 3, p.r + 3, Math.atan2(dy, dx), 220 / 255, 248 / 255, 1, clamp(p.life * 1.6, 0, 0.9), len, p.r, 1, 0];
+  });
+  const segs = [];
+  for (const line of cracks) for (let i = 1; i < line.length; i++) segs.push(line[i - 1][0], H - line[i - 1][1], line[i][0], H - line[i][1]);
+  const ph = ((crab.t * 7) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const ci = Math.floor((ph / (Math.PI * 2)) * CRAB.frames) % CRAB.frames;
+  R.frame({
+    back, time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col,
+    shadows, bodies: bodiesNow, bubbles: bubs, drops, cracks: segs,
+    crab: { tex: crabTex[ci], x: crab.x, y: H - FLOOR - 16 - (CRAB.h / 2 - CRAB.oy), w: CRAB.w, h: CRAB.h },
+    fishFar: fish.filter((f) => f.depth < 0.8).map(fishRow), fishNear: fish.filter((f) => f.depth >= 0.8).map(fishRow),
+  });
 }
 
 /** where the water stands beside a piece: the open surface just past it if there is one,
@@ -532,27 +500,18 @@ function moveWindow(dt) {
 let time = 0, flashLight = { x: W / 2, y: 300, col: [0.3, 0.4, 1] };
 function frame(dt, sim = true) {
   if (sim) { time += dt; moveWindow(dt); inertia(dt); step(dt); }
-  draw(sim ? dt : 0);
   const bolt = electric.bolts.filter((b) => !b.back && b.hit).pop();
   if (bolt) flashLight = { x: bolt.x, y: bolt.y, col: bolt.pal.glow.split(',').map((v) => +v / 255) };
-  comp.render(scene, mask, fluid, W, H, { time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col });
+  draw(sim ? dt : 0);
   electric.update(time);
-  snow(dt);
+  snow();
 }
 
 // ---------------------------------------------------------------- winter snow
-const snowCanvas = $('#snow'), nx = snowCanvas.getContext('2d');
-const flakes = Array.from({ length: 420 }, () => ({ x: rand(0, 1672), y: rand(0, 941), r: rand(0.6, 3.4), p: rand(0, 6) }));
-function snow(dt) {
-  nx.clearRect(0, 0, 1672, 941);
+const snowGL = new Snow($('#snow'), 420, rand);
+function snow() {
   $('#winterpaper').style.opacity = S.freeze;
-  if (S.freeze <= 0) return;
-  nx.fillStyle = `rgba(245,250,255,${S.freeze * 0.85})`;
-  for (const f of flakes) {
-    f.y += (18 + f.r * 26) * dt; f.x += Math.sin(time + f.p) * 16 * dt;
-    if (f.y > 945) { f.y = -5; f.x = rand(0, 1672); }
-    nx.beginPath(); nx.arc(f.x, f.y, f.r, 0, 7); nx.fill();
-  }
+  snowGL.draw(time, S.freeze);
 }
 
 // ---------------------------------------------------------------- pointer
@@ -644,6 +603,8 @@ $('#voltage').oninput = (e) => { electric.setPower(e.target.value / 100); $('#vo
 // ---------------------------------------------------------------- boot
 let images;
 function spawn() {
+  for (const t of bodyTex.values()) { R.drop(t.face); R.drop(t.side); }
+  bodyTex.clear();
   bodies.length = 0;
   const icon = (img) => (c, x, y, w, h) => c.drawImage(images[img], x - 2, y - 2, w + 4, h + 4);
   const sides = ['#2a86d8', '#c9ced6', '#d9dbdd', '#c65a35', '#1565d8', '#2e8fe0'];
@@ -665,6 +626,11 @@ async function boot() {
   images = { wallpaper, ...Object.fromEntries(names.map((n, i) => [n, icons[i]])) };
   await Promise.all(['400 14px Inter', '600 14px Inter', 'italic 84px "Instrument Serif"'].map((f) => document.fonts.load(f)));
   back = scenery();
+  { const c = back.getContext('2d'); c.save(); drawPage(c); c.restore(); }   // the page text never moves: paint it into the backdrop once
+  R = new Renderer(gl, W, H, Q, fluid);
+  R.setKelp(kelp, H - FLOOR);
+  back = R.image(back);
+  for (let i = 0; i < CRAB.frames; i++) crabTex.push(R.image(paintCrab((i / CRAB.frames) * Math.PI * 2)));
   spawn();
   fluid.fill(levelPx() - displaced());
   for (let i = 0; i < 40; i++) fluid.step(1 / 60, 0, -G, []);
@@ -690,7 +656,7 @@ async function boot() {
   const loop = (now) => { frame(clamp((now - last) / 1000, 0, 1 / 30)); last = now; requestAnimationFrame(loop); };
   // ?still lets tests drive the clock by hand
   if (!q.has('still')) requestAnimationFrame(loop); else frame(1 / 60);
-  window.deep = { bodies, fluid, acts, S, GV, prev, ms: () => simMs, advance: (sec) => { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { time += 1 / 60; moveWindow(1 / 60); inertia(1 / 60); step(1 / 60); electric.update(time); snow(1 / 60); } frame(1 / 60, false); } };
+  window.deep = { frame, draw, bodies, fluid, acts, S, GV, prev, ms: () => simMs, advance: (sec) => { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { time += 1 / 60; moveWindow(1 / 60); inertia(1 / 60); step(1 / 60); electric.update(time); snow(); } frame(1 / 60, false); } };
 }
 function clock() {
   const d = new Date();

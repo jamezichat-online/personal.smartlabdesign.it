@@ -102,7 +102,7 @@ export class Fluid {
       this.aerate(d);
     }
     this.surface();
-    this.raster();
+    if (!this.gpu) this.raster();
   }
 
   solids(bodies) {
