@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Compositor } from './water.js?v=2';
-import { Fluid } from './fluid.js?v=2';
-import { Electric } from './electric.js?v=2';
+import { Compositor } from './water.js?v=3';
+import { Fluid } from './fluid.js?v=3';
+import { Electric } from './electric.js?v=3';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -400,7 +400,7 @@ function draw(dt) {
   sx.beginPath();
   for (let i = 0; i < fluid.count; i++) {
     const x = P[2 * i], y = P[2 * i + 1];
-    if (fluid.wetAt(x, y) > 0.42) continue;
+    if (fluid.wetAt(x, y) > 0.42 || V[2 * i] * V[2 * i] + V[2 * i + 1] * V[2 * i + 1] < 160 * 160) continue;
     sx.moveTo(x, H - y); sx.lineTo(x - V[2 * i] * 0.012, H - y + V[2 * i + 1] * 0.012);
   }
   sx.strokeStyle = 'rgba(226,248,255,.88)'; sx.lineWidth = 2.6; sx.lineCap = 'round'; sx.stroke();

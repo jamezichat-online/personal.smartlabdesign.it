@@ -10,7 +10,7 @@ const FRAG = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
 uniform sampler2D scene, mask, surf, fluid;
-uniform vec2 res, fres;
+uniform vec2 res, fres, ftex;
 uniform float time, freeze, flash;
 uniform vec3 lightPos, lightCol;
 
@@ -22,7 +22,21 @@ float level(float x){ float f = clamp(x/res.x,0.,1.)*255.; int i = int(f); retur
 float covered(float x){ float f = clamp(x/res.x,0.,1.)*255.; int i = int(f); return mix(texelFetch(surf, ivec2(i,0), 0).b, texelFetch(surf, ivec2(min(i+1,255),0), 0).b, fract(f)); }
 float solid(vec2 p){ return texture(mask, p/res).a; }
 vec3 img(vec2 p){ return texture(scene, clamp(p/res, .001, .999)).rgb; }
-vec4 F(vec2 p){ return texture(fluid, clamp(p, vec2(13.), res-vec2(13.))/fres); }
+// cubic B-spline sampling in four bilinear taps: the density field reads as a smooth
+// surface instead of the faceted contour plain bilinear filtering gives
+vec4 cubic(float v){ vec4 n = vec4(1.,2.,3.,4.) - v; vec4 s = n*n*n;
+  float x = s.x, y = s.y-4.*s.x, z = s.z-4.*s.y+6.*s.x; return vec4(x, y, z, 6.-x-y-z)/6.; }
+vec4 bicubic(sampler2D t, vec2 uv, vec2 size){
+  uv = uv*size - .5; vec2 f = fract(uv); uv -= f;
+  vec4 xc = cubic(f.x), yc = cubic(f.y);
+  vec4 c = uv.xxyy + vec2(-.5, 1.5).xyxy;
+  vec4 s = vec4(xc.xz+xc.yw, yc.xz+yc.yw);
+  vec4 o = (c + vec4(xc.yw, yc.yw)/s)/size.xxyy;
+  vec4 s0 = texture(t,o.xz), s1 = texture(t,o.yz), s2 = texture(t,o.xw), s3 = texture(t,o.yw);
+  float sx = s.x/(s.x+s.y), sy = s.z/(s.z+s.w);
+  return mix(mix(s3,s2,sx), mix(s1,s0,sx), sy);
+}
+vec4 F(vec2 p){ return bicubic(fluid, clamp(p, vec2(13.), res-vec2(13.))/fres, ftex); }
 float D(vec2 p){ return F(p).r*2.; }
 float caustic(vec2 p){
   vec2 q = p*.022; float t = time*.55;
@@ -39,11 +53,11 @@ void main(){
   float obj = solid(p);
   float below = step(p.y, s);
   // water is where the particles are, plus the inside of whatever floats below the line
-  float wet = max(smoothstep(.40,.60,dens), smoothstep(.12,.42,obj)*below);
+  float wet = max(smoothstep(.44,.56,dens), smoothstep(.12,.42,obj)*below);
   // a hole well below the surface is trapped air: it stays water, with a bright skin
   float cavity = smoothstep(18.,40., s - p.y)*(1.-smoothstep(.40,.60,dens));
   wet = max(wet, cavity*.92);
-  vec2 g = vec2(D(p+vec2(3,0))-D(p-vec2(3,0)), D(p+vec2(0,3))-D(p-vec2(0,3)));
+  vec2 g = vec2(D(p+vec2(4,0))-D(p-vec2(4,0)), D(p+vec2(0,4))-D(p-vec2(0,4)))*.75;
   vec2 n = -g/(length(g)+1e-4);            // outward normal of the liquid
   float edge = clamp(length(g)*2.2, 0., 1.);
   float depth = max(s - p.y, f.b*765.);
@@ -56,7 +70,7 @@ void main(){
   float calm = smoothstep(.55,.2,abs(slope))*smoothstep(.25,.6, D(vec2(p.x, s-6.)))*(1.-smoothstep(.05,.3,covered(p.x)));
   float avg = (level(p.x-90.)+level(p.x-45.)+level(p.x+45.)+level(p.x+90.))*.25;
   calm *= smoothstep(16.,6.,abs(s-avg));
-  if(d > -band && d < 0. && calm > 0.){
+  if(false){
     float t = -d/band;
     vec2 rip = vec2(noise(vec2(p.x*.03+time*.7, t*7.-time))-.5, noise(vec2(p.x*.05-time, t*9.))-.5);
     vec3 refl = img(vec2(p.x+rip.x*30., s+band+(1.-t)*70.+rip.y*20.));
@@ -102,8 +116,8 @@ void main(){
 
   col = mix(air, col, wet);
   // the rim where water meets air, on both sides of it
-  float rim = smoothstep(.30,.48,dens)*(1.-smoothstep(.48,.66,dens))*(1.-smoothstep(.1,.4,obj));
-  col += vec3(.82,.98,1.)*rim*.55;
+  float rim = smoothstep(.30,.48,dens)*(1.-smoothstep(.48,.66,dens))*(1.-smoothstep(.03,.25,obj));
+  col += vec3(.82,.98,1.)*rim*.5;
   col += vec3(.7,.95,1.)*cavity*edge*.5;
 
   if(freeze > 0. && (wet > .01 || d > -band)){
@@ -156,7 +170,7 @@ export class Compositor {
       return t;
     });
     this.u = {};
-    for (const n of ['res', 'fres', 'time', 'freeze', 'flash', 'lightPos', 'lightCol']) this.u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['res', 'fres', 'ftex', 'time', 'freeze', 'flash', 'lightPos', 'lightCol']) this.u[n] = gl.getUniformLocation(p, n);
     this.row = new Uint8Array(N * 4);
   }
 
@@ -180,6 +194,7 @@ export class Compositor {
     gl.activeTexture(gl.TEXTURE3);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fl.tw, fl.th, 0, gl.RGBA, gl.UNSIGNED_BYTE, fl.bytes);
     gl.uniform2f(this.u.fres, fl.tw * 4, fl.th * 4);
+    gl.uniform2f(this.u.ftex, fl.tw, fl.th);
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.uniform2f(this.u.res, W, H);
     gl.uniform1f(this.u.time, o.time);

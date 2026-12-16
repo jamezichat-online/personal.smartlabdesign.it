@@ -48,6 +48,7 @@ export class Fluid {
     this.dens = new Float32Array(this.tw * this.th);
     this.froth = new Float32Array(this.tw * this.th);
     this.tmp = new Float32Array(this.tw * this.th);
+    this.last = new Float32Array(this.tw * this.th);
     this.bytes = new Uint8Array(this.tw * this.th * 4);
     this.area = 2 * this.r * Math.sqrt(3) * this.r;
     this.K = ((Math.PI * 2.2 * 2.2) / 3) * (16 / this.area);
@@ -456,11 +457,14 @@ export class Fluid {
         }
       }
     }
-    // a 1-2-1 blur on both axes: rounder edges, no grain
-    for (const a of [dens, froth]) {
+    // two 1-2-1 passes on both axes (a 1-4-6-4-1 kernel): rounder edges, no grain
+    for (const a of [dens, dens, froth]) {
       for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const k = y * tw + x; tmp[k] = (a[k - (x > 0)] + 2 * a[k] + a[k + (x < tw - 1)]) / 4; }
       for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const k = y * tw + x; a[k] = (tmp[y > 0 ? k - tw : k] + 2 * tmp[k] + tmp[y < th - 1 ? k + tw : k]) / 4; }
     }
+    // a touch of persistence hides the particles' frame-to-frame jitter
+    const last = this.last;
+    for (let k = 0; k < tw * th; k++) { dens[k] = dens[k] * 0.72 + last[k] * 0.28; last[k] = dens[k]; }
     for (let x = 0; x < tw; x++) {
       let run = 0;
       for (let y = th - 1; y >= 0; y--) {
