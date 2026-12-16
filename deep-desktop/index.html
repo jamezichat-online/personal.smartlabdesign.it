@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Desktop · SmartLabDesign</title><meta name="description" content="Un desktop sommerso, interattivo. Un esperimento SmartLabDesign.">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="stage">
+  <div class="paper" style="background-image:url(assets/wallpaper.jpg)"></div>
+  <div class="paper" id="winterpaper" style="background-image:url(assets/wallpaper-winter.jpg)"></div>
+  <div class="lv-storm-dim"></div><canvas class="lv-storm lv-storm-back"></canvas>
+  <img class="mbl" src="assets/mb-left.png" alt=""><img class="mbr" src="assets/mb-right.png" alt=""><time id="clock"></time>
+  <ul id="icons">
+    <li><img src="assets/hd.png" alt="">Macintosh HD</li><li><img src="assets/apps.png" alt="">Applicazioni</li><li><img src="assets/dl.png" alt="">Download</li><li><img src="assets/trash.png" alt="">Cestino</li>
+  </ul>
+  <section id="window">
+    <div id="toolbar"><b></b><b></b><b></b><span class="nav">‹ &nbsp; ›</span><span class="url">sites.smartlabdesign.it</span><span class="nav r">＋</span></div>
+    <canvas id="water" aria-label="Acquario interattivo"></canvas>
+  </section>
+  <aside id="panel"><header>AQUA CONTROLS</header><div class="grid">
+<button data-act="wave"><i>≈</i><span>Onda</span></button>
+<button data-act="shake"><i>⇔</i><span>Scuoti</span></button>
+<button data-act="tilt"><i>∠</i><span>Inclina</span></button>
+<button data-act="toss"><i>⬒</i><span>Lancia icona</span></button>
+<button data-act="bubbles"><i>◦</i><span>Bolle</span></button>
+<button data-act="sound"><i>♪</i><span>Audio off</span></button>
+  </div>
+  <label>Livello acqua <output id="levelv"></output><input id="level" type="range" min="0" max="80" value="36"></label>
+  <label>Gravità <output id="gravityv"></output><input id="gravity" type="range" min="30" max="250" value="100"></label>
+  <div class="grid">
+<button data-act="reset"><i>↺</i><span>Reset</span></button>
+<button data-act="full"><i>⛶</i><span>Schermo intero</span></button>
+</div><h2>ELECTRIC EDITION</h2><div class="grid">
+<button data-act="electric"><i>ϟ</i><span>Electric off</span></button>
+<button data-act="mega"><i>ϟ</i><span>Mega strike</span></button>
+</div><label>Voltage <output id="voltagev">75%</output><input id="voltage" type="range" min="20" max="100" value="75"></label><h2>WINTER EDITION</h2><div class="grid">
+<button data-act="winter"><i>✻</i><span>Winter</span></button>
+  </div></aside>
+  <canvas id="snow" width="1672" height="941"></canvas>
+  <canvas class="lv-storm lv-storm-front"></canvas>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
