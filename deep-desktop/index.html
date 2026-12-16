@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deep Desktop · SmartLabDesign</title><meta name="description" content="Un desktop sommerso, interattivo. Un esperimento SmartLabDesign.">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=2"></head><body>
 <main id="stage">
   <div class="paper" style="background-image:url(assets/wallpaper.jpg)"></div>
   <div class="paper" id="winterpaper" style="background-image:url(assets/wallpaper-winter.jpg)"></div>
@@ -22,7 +22,7 @@
 <button data-act="bubbles"><i>◦</i><span>Bolle</span></button>
 <button data-act="sound"><i>♪</i><span>Audio off</span></button>
   </div>
-  <label>Livello acqua <output id="levelv"></output><input id="level" type="range" min="0" max="80" value="36"></label>
+  <label>Livello acqua <output id="levelv"></output><input id="level" type="range" min="10" max="75" value="36"></label>
   <label>Gravità <output id="gravityv"></output><input id="gravity" type="range" min="30" max="250" value="100"></label>
   <div class="grid">
 <button data-act="reset"><i>↺</i><span>Reset</span></button>
@@ -36,5 +36,5 @@
   <canvas id="snow" width="1672" height="941"></canvas>
   <canvas class="lv-storm lv-storm-front"></canvas>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>

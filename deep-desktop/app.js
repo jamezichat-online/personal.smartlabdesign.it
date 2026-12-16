@@ -1,6 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Surface, Compositor } from './water.js';
-import { Electric } from './electric.js';
+import { Compositor } from './water.js?v=2';
+import { Fluid } from './fluid.js?v=2';
+import { Electric } from './electric.js?v=2';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -17,7 +18,12 @@ gl.width = W * Q; gl.height = H * Q;
 const [scene, sx] = cv(W, H, Q);
 const [mask, mx] = cv(W, H, 0.25);
 const comp = new Compositor(gl);
-const surface = new Surface(W);
+const fluid = new Fluid(W, H);
+const surface = fluid;
+const GV = { x: 0, y: -G };
+const levelPx = () => 70 + S.level * 6;
+// water the pieces will displace once they float, so the line ends where the slider says
+const displaced = () => bodies.reduce((a, b) => a + b.w * b.h * b.density, 0) / W;
 
 // ---------------------------------------------------------------- state
 const S = { level: 36, gravity: 1, freeze: 0, winter: false, tilt: false, time: 0, winX: 0, winY: 0, winA: 0, shake: 0 };
@@ -66,7 +72,7 @@ const fx = {
 // ---------------------------------------------------------------- bodies
 class Body {
   constructor(o) {
-    Object.assign(this, { vx: 0, vy: 0, va: 0, angle: 0, rest: 0, density: 0.55, removed: false, userData: {}, wet: 0 }, o);
+    Object.assign(this, { vx: 0, vy: 0, va: 0, angle: 0, rest: 0, density: 0.55, removed: false, userData: {}, wet: 0, flow: [0, 0], held: false, wait: 0, wl: null }, o);
     this.spec = { w: this.w, h: this.h, radius: this.radius };
     this.m = (this.w * this.h) / 10000;
     this.I = (this.m * (this.w ** 2 + this.h ** 2)) / 12;
@@ -83,6 +89,12 @@ class Body {
       : [[0, 0, this.h * 0.45], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * (this.w / 2 - r), b * (this.h / 2 - r), r])];
     this.sprite = sprite(this);
   }
+  /** the water line across this piece, read off its own flanks */
+  line(x) {
+    const w = this.wl;
+    if (!w) return fluid.levelAt(x);
+    return w[1] + ((w[3] - w[1]) * clamp((x - w[0]) / (w[2] - w[0] || 1), 0, 1));
+  }
   world(lx, ly) { const c = Math.cos(this.angle), s = Math.sin(this.angle); return [this.x + c * lx - s * ly, this.y + s * lx + c * ly]; }
   impulse(jx, jy, px, py) {
     this.vx += jx / this.m; this.vy += jy / this.m;
@@ -90,18 +102,19 @@ class Body {
   }
   step(dt) {
     const n = 6, share = (this.m / (n * n));
-    let fxs = 0, fys = -G * S.gravity * this.m, tq = 0, under = 0;
+    let fxs = GV.x * this.m, fys = GV.y * this.m, tq = 0, under = 0;
     for (let i = 0; i < n; i++)
       for (let j = 0; j < n; j++) {
         const [px, py] = this.world(((i + 0.5) / n - 0.5) * this.w, ((j + 0.5) / n - 0.5) * this.h);
-        const depth = surface.levelAt(px) - py;
+        const depth = this.line(px) - py;
         const k = clamp(depth / (this.h / n) + 0.5, 0, 1);
         if (!k) continue;
         under += k;
         const rx = px - this.x, ry = py - this.y;
         const ux = this.vx - this.va * ry, uy = this.vy + this.va * rx;
-        const fx_ = -ux * 2.4 * share * k;
-        const fy_ = ((G * S.gravity) / this.density) * share * k - uy * 3.4 * share * k - uy * Math.abs(uy) * 0.004 * share * k;
+        const rvx = this.flow[0] * 0.35 - ux, rvy = this.flow[1] * 0.35 - uy;
+        const fx_ = (-GV.x / this.density) * share * k + rvx * 6.5 * share * k + rvx * Math.abs(rvx) * 0.004 * share * k;
+        const fy_ = (-GV.y / this.density) * share * k + rvy * 9 * share * k + rvy * Math.abs(rvy) * 0.005 * share * k;
         fxs += fx_; fys += fy_; tq += rx * fy_ - ry * fx_;
       }
     under /= n * n;
@@ -112,7 +125,7 @@ class Body {
     if (grab?.body === this) {
       const [ax, ay] = this.world(grab.lx, grab.ly);
       const kx = ((grab.x - ax) * 240 - (this.vx - this.va * (ay - this.y)) * 24) * this.m;
-      const ky = ((grab.y - ay) * 240 - (this.vy + this.va * (ax - this.x)) * 24) * this.m + G * S.gravity * this.m * 0.8;
+      const ky = ((grab.y - ay) * 240 - (this.vy + this.va * (ax - this.x)) * 24) * this.m - GV.y * this.m * 0.8;
       fxs += kx; fys += ky; tq += (ax - this.x) * ky - (ay - this.y) * kx - this.va * this.I * 4;
     }
     this.vx += (fxs / this.m) * dt; this.vy += (fys / this.m) * dt; this.va += (tq / this.I) * dt;
@@ -123,14 +136,11 @@ class Body {
     // entering the water
     if (this.wet < 0.02 && under > 0.05 && this.vy < -260) {
       const k = clamp(-this.vy / 1400, 0, 1);
-      surface.disturb(this.x, -520 * k, this.w * 0.7);
-      fx.splash(this.x, surface.levelAt(this.x), Math.round(12 + 50 * k), 300 + 700 * k, this.w);
       fx.burst(this.x, this.y - this.h / 2, Math.round(6 + 18 * k));
       audio.splash(k);
-      this.vy *= 0.72;
+      this.vy *= 0.8;
     }
     this.wet = under;
-    if (under > 0.03 && under < 0.97) surface.disturb(this.x, this.vy * dt * 2.6, this.w * 0.6);
 
     // walls and sand
     for (const [lx, ly, r] of this.discs) {
@@ -155,6 +165,7 @@ function collide() {
   for (let a = 0; a < bodies.length; a++)
     for (let b = a + 1; b < bodies.length; b++) {
       const A = bodies[a], B = bodies[b];
+      if (A.wait > 0 || B.wait > 0) continue;
       if (Math.hypot(A.x - B.x, A.y - B.y) > (A.w + B.w) * 0.75) continue;
       for (const da of A.discs) {
         for (const db of B.discs) {
@@ -259,7 +270,7 @@ function scenery() {
 const kelp = Array.from({ length: 30 }, (_, i) => {
   const edge = i < 22;
   const x = edge ? (i % 2 ? rand(10, 170) : rand(W - 180, W - 10)) : rand(230, W - 240);
-  return { x, h: edge ? rand(110, 260) : rand(36, 86), w: rand(7, 15), p: rand(0, 6), hue: rand(96, 150), l: rand(17, 34), far: Math.random() < 0.45 };
+  return { x, h: edge ? rand(110, 260) : rand(36, 86), w: rand(7, 15), p: rand(0, 6), hue: rand(96, 150), l: rand(17, 34), far: Math.random() < 0.45, bend: 0 };
 });
 function drawKelp(c, far) {
   for (const k of kelp) {
@@ -267,7 +278,7 @@ function drawKelp(c, far) {
     const L = [], R = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12, y = H - FLOOR + 8 - t * k.h;
-      const x = k.x + Math.sin(S.time * 1.1 + k.p + t * 2.8) * 17 * t * t * (1 - S.freeze);
+      const x = k.x + (Math.sin(S.time * 1.1 + k.p + t * 2.8) * 17 * t * t + k.bend * t * t) * (1 - S.freeze);
       const w = k.w * (1 - t * 0.9) * (0.8 + 0.2 * Math.sin(t * 17 + k.p));
       L.push([x - w / 2, y]); R.push([x + w / 2, y]);
     }
@@ -291,7 +302,8 @@ function stepFish(dt) {
     f.vy += (Math.sin(S.time * 0.7 + f.phase) * 14 - f.vy) * dt;
     if (f.x < 40) f.vx = Math.abs(f.vx); if (f.x > W - 40) f.vx = -Math.abs(f.vx);
     if (f.y > top) f.vy -= (f.y - top) * dt * 9; if (f.y < FLOOR + 30) f.vy += 70 * dt;
-    f.x += f.vx * dt; f.y += f.vy * dt;
+    const fv = fluid.velAt(f.x, f.y);
+    f.x += (f.vx + fv[0] * 0.55) * dt; f.y += (f.vy + fv[1] * 0.55) * dt;
     f.phase += dt * (6 + Math.abs(f.vx) * 0.07);
   }
 }
@@ -384,6 +396,14 @@ function draw(dt) {
     sx.strokeStyle = `rgba(220,248,255,${clamp(p.life * 1.6, 0, 0.9)})`; sx.lineWidth = p.r; sx.lineCap = 'round';
     sx.beginPath(); sx.moveTo(p.x, H - p.y); sx.lineTo(p.x - p.vx * 0.016, H - p.y + p.vy * 0.016); sx.stroke();
   }
+  const P = fluid.pos, V = fluid.vel;
+  sx.beginPath();
+  for (let i = 0; i < fluid.count; i++) {
+    const x = P[2 * i], y = P[2 * i + 1];
+    if (fluid.wetAt(x, y) > 0.42) continue;
+    sx.moveTo(x, H - y); sx.lineTo(x - V[2 * i] * 0.012, H - y + V[2 * i + 1] * 0.012);
+  }
+  sx.strokeStyle = 'rgba(226,248,255,.88)'; sx.lineWidth = 2.6; sx.lineCap = 'round'; sx.stroke();
   if (cracks.length) {
     sx.strokeStyle = 'rgba(240,252,255,.85)'; sx.lineWidth = 1.2;
     for (const line of cracks) { sx.beginPath(); line.forEach(([x, y], i) => (i ? sx.lineTo(x, H - y) : sx.moveTo(x, H - y))); sx.stroke(); }
@@ -393,59 +413,129 @@ function draw(dt) {
   for (const b of bodies) { mx.save(); mx.translate(b.x, H - b.y); mx.rotate(-b.angle); rr(mx, -b.w / 2, -b.h / 2, b.w, b.h, b.radius); mx.fill(); mx.restore(); }
 }
 
+/** where the water stands beside a piece: the open surface just past it if there is one,
+ *  else the wet run up its own flank (when it is wedged between other pieces) */
+function flank(b, side) {
+  const co = Math.cos(b.angle), si = Math.sin(b.angle);
+  const half = Math.abs(co) * b.w / 2 + Math.abs(si) * b.h / 2;
+  const X = b.x + side * (half + fluid.h * 1.6), col = Math.floor(X / fluid.h);
+  if (col > 0 && col < fluid.nx - 1 && !fluid.blocked[col]) return [X, fluid.levelAt(X)];
+  const lx = side * (b.w / 2 + fluid.h * 1.3);
+  let top = -Infinity, seen = 0, x0 = X, run = true, lastY = 0;
+  for (let k = 0; k <= 16; k++) {
+    const ly = -b.h / 2 + (k / 16) * b.h, x = b.x + co * lx - si * ly, y = b.y + si * lx + co * ly;
+    if (x < fluid.h * 1.6 || x > W - fluid.h * 1.6 || fluid.bodyAt(x, y)) continue;
+    seen++; x0 = x;
+    if (!run) continue;
+    // only water joined to the bottom counts; the line is placed between the last wet
+    // and the first dry sample by how wet that one is, so it moves smoothly
+    const w = clamp(fluid.wetAt(x, y) / 0.7, 0, 1);
+    if (w >= 1) { top = y; lastY = y; }
+    else { top = top === -Infinity ? (w > 0.2 ? y - (1 - w) * (b.h / 16) : -Infinity) : lastY + (y - lastY) * w; run = false; }
+  }
+  if (run && top !== -Infinity) top = b.y + b.h + b.w; // under water all the way up
+  return seen ? [x0, top] : null;
+}
+function waterlines() {
+  for (const b of bodies) {
+    if (b.wait > 0) { b.wl = null; continue; }
+    const L = flank(b, -1), R = flank(b, 1);
+    if (!L && !R) { b.wl = null; continue; }
+    const l = L || [b.x - b.w / 2, R[1]], r = R || [b.x + b.w / 2, L[1]];
+    const nw = l[0] < r[0] ? [l[0], l[1], r[0], r[1]] : [r[0], r[1], l[0], l[1]];
+    // a little inertia on the reading: a jumpy water line would pump energy into the bobbing
+    if (b.wl && isFinite(b.wl[1]) && isFinite(b.wl[3]) && isFinite(nw[1]) && isFinite(nw[3])) for (let k = 0; k < 4; k++) b.wl[k] += (nw[k] - b.wl[k]) * 0.4;
+    else b.wl = nw;
+    // over the piece the water line is the piece's own, not a guess from the columns around
+    const R0 = Math.hypot(b.w, b.h) / 2;
+    for (let i = Math.max(0, Math.floor((b.x - R0) / fluid.h)); i <= Math.min(fluid.nx - 1, Math.ceil((b.x + R0) / fluid.h)); i++) {
+      if (!fluid.blocked[i]) continue;
+      const v = b.line((i + 0.5) * fluid.h);
+      if (isFinite(v)) fluid.surf[i] = clamp(v, FLOOR, b.y + b.h);
+    }
+  }
+}
+/** the water around each piece: what drags it along */
+function flows() {
+  waterlines();
+  for (const b of bodies) {
+    let x = 0, y = 0, n = 0;
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2, px = b.x + Math.cos(a) * (b.w / 2 + 30), py = b.y + Math.sin(a) * (b.h / 2 + 30);
+      if (!fluid.isFluid(px, py)) continue;
+      const v = fluid.velAt(px, py); x += v[0]; y += v[1]; n++;
+    }
+    b.flow[0] += ((n ? x / n : 0) - b.flow[0]) * 0.5;
+    b.flow[1] += ((n ? y / n : 0) - b.flow[1]) * 0.5;
+  }
+}
+// the window is the tank: tilting it turns gravity, moving it sloshes the water
+const prev = { x: 0, y: 0, vx: 0, vy: 0 };
+function inertia(dt) {
+  const vx = (S.winX - prev.x) / dt, vy = (S.winY - prev.y) / dt;
+  const ax = clamp((vx - prev.vx) / dt, -9000, 9000), ay = clamp((vy - prev.vy) / dt, -9000, 9000);
+  Object.assign(prev, { x: S.winX, y: S.winY, vx, vy });
+  const g = G * S.gravity;
+  GV.x = g * Math.sin(S.winA) - ax * 0.45;
+  GV.y = -g * Math.cos(S.winA) + ay * 0.45;
+}
+const live = () => bodies.filter((b) => b.wait <= 0);
+let simMs = 0;
 function step(dt) {
   S.time += dt * (1 - S.freeze * 0.95);
   const target = S.winter ? 1 : 0;
   S.freeze = clamp(S.freeze + Math.sign(target - S.freeze) * dt * (S.winter ? 0.42 : 0.7), 0, 1);
-  surface.calm = clamp(S.freeze * 1.4, 0, 1);
-  surface.base += (70 + S.level * 6 - surface.base) * Math.min(1, dt * 3);
-  surface.tilt += (Math.tan(S.winA) - surface.tilt) * Math.min(1, dt * 5);
+  // the slider pours water in, or drains it
+  const want = fluid.perPx * (levelPx() - displaced() - fluid.h);
+  if (S.freeze < 0.5) {
+    if (fluid.count < want - 30) for (let k = 0; k < 70 && fluid.count < want; k++) fluid.add(W - 160 + rand(-12, 12), H - 24 - rand(0, 14), rand(-70, -30), -420);
+    else if (fluid.count > want + 30) for (let k = 0, tries = 0; k < 70 && tries < 4000 && fluid.count > want; tries++) {
+      const i = Math.floor(rand(0, fluid.count));
+      if (fluid.pos[2 * i + 1] < 60 || tries > 2000) { fluid.remove(i); k++; }
+    }
+  }
+  if (S.freeze > 0) for (let i = 0; i < fluid.count * 2; i++) fluid.vel[i] *= Math.exp(-dt * S.freeze * 7);
+  const t0 = performance.now();
+  if (S.freeze < 0.55) fluid.step(dt, GV.x, GV.y, live());
+  simMs += (performance.now() - t0 - simMs) * 0.1;
+  flows();
   const sub = Math.ceil(dt / (1 / 240)), h = dt / sub;
   for (let i = 0; i < sub; i++) {
-    surface.step(h);
-    // ice holds whatever is in the water; what is still in the air lands first
-    for (const b of bodies) if (S.freeze < 0.6 || b.wet < 0.04) b.step(h); else b.vx = b.vy = b.va = 0;
+    for (const b of bodies) if (b.wait > 0) b.wait -= h; else if (S.freeze < 0.6 || b.wet < 0.04) b.step(h); else b.vx = b.vy = b.va = 0;
     if (S.freeze < 0.6) collide();
   }
+  for (const k of kelp) { const v = fluid.velAt(k.x, FLOOR + k.h * 0.6); k.bend += (clamp(v[0] * 0.09, -60, 60) - k.bend) * Math.min(1, dt * 4); }
   stepFish(dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.vy -= G * S.gravity * dt * 0.8; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (p.life < 0 || (p.vy < 0 && p.y < surface.levelAt(p.x))) { if (p.r > 2.4 && p.life > 0) surface.disturb(p.x, -12, 10); particles.splice(i, 1); }
+    if (p.life < 0 || (p.vy < 0 && p.y < surface.levelAt(p.x))) particles.splice(i, 1);
   }
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
     if (S.freeze > 0.5) break;
     b.vx *= Math.exp(-dt * 2); b.vy += (50 + b.r * 22 - b.vy) * dt * 2;
-    b.x += (b.vx + Math.sin(S.time * 5 + b.p) * 12) * dt; b.y += b.vy * dt;
-    if (b.y > surface.levelAt(b.x) - b.r) { surface.disturb(b.x, 3 * b.r, 8); bubbles.splice(i, 1); }
+    const fv = fluid.velAt(b.x, b.y);
+    b.x += (b.vx + fv[0] * 0.8 + Math.sin(S.time * 5 + b.p) * 12) * dt; b.y += (b.vy + fv[1] * 0.5) * dt;
+    if (b.y > surface.levelAt(b.x) - b.r || fluid.wetAt(b.x, b.y) < 0.3) bubbles.splice(i, 1);
   }
   if (Math.random() < dt * 2.5) fx.bubble(rand(30, W - 30), FLOOR, rand(1.5, 4), 0, 30);
 }
 
 // window motion: drag the title bar to shake, alt-drag to tilt
 function moveWindow(dt) {
-  if (S.shake > 0) { S.shake -= dt; S.winX = Math.sin(S.shake * 42) * 26 * clamp(S.shake, 0, 1); push(Math.cos(S.shake * 42) * 900 * dt); }
+  if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt); S.winX = Math.sin(S.shake * 17) * 34 * clamp(S.shake, 0, 1); }
   if (S.tilt && !S.drag) S.winA = Math.sin(S.time * 0.9) * 0.07;
   else if (!S.drag) S.winA *= Math.exp(-dt * 3);
   win.style.transform = `translate(${S.winX}px,${S.winY}px) rotate(${S.winA}rad)`;
 }
-function push(k) {
-  if (S.freeze > 0.5) return;
-  surface.disturb(k > 0 ? 40 : W - 40, Math.abs(k) * 5, 260);
-  surface.disturb(k > 0 ? W - 40 : 40, -Math.abs(k) * 5, 260);
-  for (const b of bodies) b.vx -= k * b.wet * 0.8;
-}
-
 let time = 0, flashLight = { x: W / 2, y: 300, col: [0.3, 0.4, 1] };
-function frame(dt) {
-  time += dt;
-  moveWindow(dt);
-  step(dt);
-  draw(dt);
+function frame(dt, sim = true) {
+  if (sim) { time += dt; moveWindow(dt); inertia(dt); step(dt); }
+  draw(sim ? dt : 0);
   const bolt = electric.bolts.filter((b) => !b.back && b.hit).pop();
   if (bolt) flashLight = { x: bolt.x, y: bolt.y, col: bolt.pal.glow.split(',').map((v) => +v / 255) };
-  comp.render(scene, mask, surface, W, H, { time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col });
+  comp.render(scene, mask, fluid, W, H, { time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col });
   electric.update(time);
   snow(dt);
 }
@@ -497,26 +587,30 @@ gl.addEventListener('pointerdown', (e) => {
   for (let i = bodies.length - 1; i >= 0; i--) {
     const b = bodies[i], c = Math.cos(b.angle), s = Math.sin(b.angle), dx = x - b.x, dy = y - b.y;
     const lx = dx * c + dy * s, ly = -dx * s + dy * c;
-    if (Math.abs(lx) < b.w / 2 && Math.abs(ly) < b.h / 2) { grab = { body: b, lx, ly, x, y }; gl.setPointerCapture(e.pointerId); return; }
+    if (Math.abs(lx) < b.w / 2 && Math.abs(ly) < b.h / 2) { grab = { body: b, lx, ly, x, y }; b.held = true; gl.setPointerCapture(e.pointerId); return; }
   }
   if (y < surface.levelAt(x) + 30) {
-    surface.disturb(x, -420, 50); fx.splash(x, surface.levelAt(x), 14, 380, 30); fx.burst(x, y, 10); audio.splash(0.4);
+    fluid.blast(x, Math.min(y, surface.levelAt(x)) - 20, 110, 520); fx.burst(x, y, 10); audio.splash(0.4);
     for (const f of fish) if (Math.hypot(f.x - x, f.y - y) < 220) { f.scare = 1.4; f.vx = Math.sign(f.x - x || 1) * 230; }
   }
   if (electric.on) electric.strike({ x });
 });
+const stirAt = {};
 gl.addEventListener('pointermove', (e) => {
   const [x, y] = toContent(e);
+  const now = performance.now(), dt = Math.max(8, now - (stirAt.t || now - 16)) / 1000;
+  const vx = clamp((x - (stirAt.x ?? x)) / dt, -1600, 1600), vy = clamp((y - (stirAt.y ?? y)) / dt, -1600, 1600);
+  Object.assign(stirAt, { x, y, t: now });
   if (grab) { grab.x = x; grab.y = y; }
-  else if (e.buttons === 0 && S.freeze < 0.5 && Math.abs(y - surface.levelAt(x)) < 16) surface.disturb(x, clamp(e.movementY * 9, -90, 90), 24);
+  else if (S.freeze < 0.5 && Math.hypot(vx, vy) > 60) fluid.stir(x, y, 46, vx, vy, 0.35);
 });
-addEventListener('pointerup', () => { grab = null; S.drag = null; });
+addEventListener('pointerup', () => { if (grab) grab.body.held = false; grab = null; S.drag = null; });
 $('#toolbar').addEventListener('pointerdown', (e) => { const [x, y] = toStage(e); S.drag = { x: x - S.winX, y: y - S.winY, last: S.winX, tilt: e.altKey, sx: x, a: S.winA }; });
 addEventListener('pointermove', (e) => {
   if (!S.drag) return;
   const [x, y] = toStage(e);
   if (S.drag.tilt) S.winA = clamp(S.drag.a + (x - S.drag.sx) * 0.0012, -0.22, 0.22);
-  else { S.winX = clamp(x - S.drag.x, -150, 150); S.winY = clamp(y - S.drag.y, -60, 100); push((S.winX - S.drag.last) * 3); S.drag.last = S.winX; }
+  else { S.winX = clamp(x - S.drag.x, -150, 150); S.winY = clamp(y - S.drag.y, -60, 100); }
 });
 // the control panel is draggable too
 $('#panel header').addEventListener('pointerdown', (e) => {
@@ -529,13 +623,13 @@ $('#panel header').addEventListener('pointerdown', (e) => {
 // ---------------------------------------------------------------- controls
 const press = (id, on) => $(`[data-act=${id}]`).classList.toggle('on', on);
 const acts = {
-  wave: () => { if (S.freeze < 0.5) { surface.disturb(60, 900, 200); for (const b of bodies) b.vx += 130 * b.wet; audio.splash(0.8); } },
+  wave: () => { if (S.freeze < 0.5) { fluid.push(0, 330, 760, 240); audio.splash(0.8); } },
   shake: () => { S.shake = 1.1; audio.splash(0.6); },
   tilt: () => { S.tilt = !S.tilt; press('tilt', S.tilt); },
   toss: () => { const b = bodies[Math.floor(rand(0, 6))]; if (S.freeze < 0.5) { b.vy = 1150; b.vx = rand(-350, 350); b.va = rand(-7, 7); } },
   bubbles: () => { for (let i = 0; i < 90; i++) fx.bubble(rand(20, W - 20), rand(FLOOR, FLOOR + 80), rand(2, 8), 0, rand(20, 120)); },
   sound: () => { audio.toggle(); press('sound', !audio.muted); $('[data-act=sound] span').textContent = audio.muted ? 'Audio off' : 'Audio on'; },
-  reset: () => { S.level = 36; S.gravity = 1; $('#level').value = 36; $('#gravity').value = 100; labels(); S.winter = S.tilt = false; press('winter', false); press('tilt', false); electric.set(false); S.winX = S.winY = 0; cracks.length = 0; spawn(); },
+  reset: () => { S.level = 36; S.gravity = 1; $('#level').value = 36; $('#gravity').value = 100; labels(); S.winter = S.tilt = false; S.freeze = 0; press('winter', false); press('tilt', false); electric.set(false); S.winX = S.winY = S.winA = 0; cracks.length = 0; spawn(); fluid.fill(levelPx() - displaced()); },
   full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
   electric: () => { if (!electric.on && S.winter) acts.winter(); electric.set(!electric.on); },
   mega: () => electric.strike(undefined, true),
@@ -554,14 +648,14 @@ function spawn() {
   const icon = (img) => (c, x, y, w, h) => c.drawImage(images[img], x - 2, y - 2, w + 4, h + 4);
   const sides = ['#2a86d8', '#c9ced6', '#d9dbdd', '#c65a35', '#1565d8', '#2e8fe0'];
   ['safari', 'photos', 'chatgpt', 'claude', 'appstore', 'finder'].forEach((n, i) => {
-    bodies.push(new Body({ kind: 'tile', w: 136, h: 136, radius: 31, z: i, x: [140, 310, 640, 960, 815, 1190][i], y: 390 + (i % 3) * 60, angle: rand(-0.3, 0.3), rest: rand(-0.13, 0.13), density: [0.62, 0.7, 0.76, 0.58, 0.72, 0.65][i], side: sides[i], paint: icon(n) }));
+    bodies.push(new Body({ kind: 'tile', w: 136, h: 136, radius: 31, z: i, x: [140, 310, 640, 960, 815, 1190][i], y: H + 30, wait: 0.35 + [0, 0.9, 0.3, 1.2, 0.6, 1.5][i], angle: rand(-0.3, 0.3), rest: rand(-0.13, 0.13), density: [0.62, 0.7, 0.76, 0.58, 0.72, 0.65][i], side: sides[i], paint: icon(n) }));
   });
-  bodies.push(new Body({ kind: 'card', w: 214, h: 138, radius: 16, z: 6, x: 475, y: 300, density: 0.82, paint: (c, x, y, w, h) => {
-    c.fillStyle = '#17222a'; c.fillRect(x, y, w, h); c.drawImage(images.wallpaper, 500, 250, 800, 400, x + 6, y + 6, w - 12, 84);
-    c.fillStyle = '#fff'; c.font = '600 15px Inter'; c.fillText('SmartLab Kit', x + 12, y + 111); c.fillStyle = '#9fb0b8'; c.font = '11px Inter'; c.fillText('24 componenti · SmartLabDesign', x + 12, y + 128);
+  bodies.push(new Body({ kind: 'card', w: 184, h: 120, radius: 15, z: 6, x: 475, y: H + 30, wait: 1.9, angle: 0.4, density: 0.82, paint: (c, x, y, w, h) => {
+    c.fillStyle = '#17222a'; c.fillRect(x, y, w, h); c.drawImage(images.wallpaper, 500, 250, 800, 400, x + 6, y + 6, w - 12, 70);
+    c.fillStyle = '#fff'; c.font = '600 15px Inter'; c.fillText('SmartLab Kit', x + 11, y + 95); c.fillStyle = '#9fb0b8'; c.font = '10px Inter'; c.fillText('24 componenti · SmartLabDesign', x + 11, y + 110);
   } }));
-  bodies.push(new Body({ kind: 'pill', w: 186, h: 46, radius: 23, z: 7, x: 1050, y: 470, density: 0.4, paint: (c, x, y, w, h) => {
-    c.fillStyle = '#eef1f2'; c.fillRect(x, y, w, h); c.fillStyle = '#152026'; c.font = '600 14px Inter'; c.fillText('Torna in superficie ↑', x + 20, y + 28);
+  bodies.push(new Body({ kind: 'pill', w: 168, h: 42, radius: 21, z: 7, x: 1060, y: H + 30, wait: 2.2, angle: -0.5, density: 0.4, paint: (c, x, y, w, h) => {
+    c.fillStyle = '#eef1f2'; c.fillRect(x, y, w, h); c.fillStyle = '#152026'; c.font = '600 13px Inter'; c.fillText('Torna in superficie ↑', x + 17, y + 26);
   } }));
 }
 
@@ -571,15 +665,16 @@ async function boot() {
   images = { wallpaper, ...Object.fromEntries(names.map((n, i) => [n, icons[i]])) };
   await Promise.all(['400 14px Inter', '600 14px Inter', 'italic 84px "Instrument Serif"'].map((f) => document.fonts.load(f)));
   back = scenery();
-  surface.base = 70 + S.level * 6;
   spawn();
+  fluid.fill(levelPx() - displaced());
+  for (let i = 0; i < 40; i++) fluid.step(1 / 60, 0, -G, []);
   const host = {
     get time() { return time; }, W, H, floor: FLOOR,
     wm: { contentToStage, contentW: W },
     get digits() { return bodies.slice(0, 6); }, get extras() { return bodies.slice(6); },
     fluid: {
-      levelAt: (x) => surface.levelAt(x),
-      blast: (x, y, r, k) => { surface.disturb(x, -k * 0.3, r); surface.disturb(x - r, k * 0.12, r * 0.7); surface.disturb(x + r, k * 0.12, r * 0.7); },
+      levelAt: (x) => fluid.levelAt(x),
+      blast: (x, y, r, k) => fluid.blast(x, y, r, k * 0.75),
     },
     fx, audio, eco: { click: (x, y) => { for (const f of fish) if (Math.hypot(f.x - x, f.y - y) < 420) { f.scare = 2; f.vx = Math.sign(f.x - x || 1) * 260; } } },
   };
@@ -588,7 +683,6 @@ async function boot() {
   labels();
   fit(); addEventListener('resize', fit);
   clock();  setInterval(clock, 15000);
-  for (let i = 0; i < 60; i++) step(1 / 60);
   const q = new URLSearchParams(location.search);
   if (q.has('electric')) acts.electric();
   if (q.has('winter')) acts.winter();
@@ -596,7 +690,7 @@ async function boot() {
   const loop = (now) => { frame(clamp((now - last) / 1000, 0, 1 / 30)); last = now; requestAnimationFrame(loop); };
   // ?still lets tests drive the clock by hand
   if (!q.has('still')) requestAnimationFrame(loop); else frame(1 / 60);
-  window.deep = { bodies, surface, acts, S, advance: (sec) => { for (let t = 0; t < sec; t += 1 / 30) { moveWindow(1 / 30); step(1 / 30); time += 1 / 30; electric.update(time); snow(1 / 30); } frame(1 / 60); } };
+  window.deep = { bodies, fluid, acts, S, GV, prev, ms: () => simMs, advance: (sec) => { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { time += 1 / 60; moveWindow(1 / 60); inertia(1 / 60); step(1 / 60); electric.update(time); snow(1 / 60); } frame(1 / 60, false); } };
 }
 function clock() {
   const d = new Date();
