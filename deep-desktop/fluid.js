@@ -360,12 +360,19 @@ export class Fluid {
       this.blocked[i] = found < 0 && blocked ? 1 : 0;
     }
     raw[0] = raw[1]; raw[nx - 1] = raw[nx - 2];
+    // columns hidden behind a piece get the pool's own surface carried across it: a cubic that
+    // leaves the free water on each side with the slope it had there, so waves bend through
     for (let i = 0; i < nx; i++) {
       if (!isNaN(raw[i])) continue;
       let a = i - 1, b = i + 1;
       while (a >= 0 && isNaN(raw[a])) a--;
       while (b < nx && isNaN(raw[b])) b++;
-      raw[i] = a < 0 ? (b < nx ? raw[b] : surf[i]) : b >= nx ? raw[a] : raw[a] + ((raw[b] - raw[a]) * (i - a)) / (b - a);
+      if (a < 0 || b >= nx) { raw[i] = a < 0 ? (b < nx ? raw[b] : surf[i]) : raw[a]; continue; }
+      const span = b - a, lim = 0.35 * h * span;
+      const pa = raw[Math.max(0, a - 1)], pb = raw[Math.min(nx - 1, b + 1)];
+      const ma = isNaN(pa) ? 0 : clamp((raw[a] - pa) * span, -lim, lim), mb = isNaN(pb) ? 0 : clamp((pb - raw[b]) * span, -lim, lim);
+      const t = (i - a) / span, t2 = t * t, t3 = t2 * t;
+      raw[i] = (2 * t3 - 3 * t2 + 1) * raw[a] + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * raw[b] + (t3 - t2) * mb;
     }
     for (let i = 0; i < nx; i++) {
       const t = (raw[Math.max(0, i - 1)] + 2 * raw[i] + raw[Math.min(nx - 1, i + 1)]) / 4;

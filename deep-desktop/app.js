@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=12';
-import { Fluid } from './fluid.js?v=12';
-import { Electric } from './electric.js?v=12';
+import { Renderer, Snow } from './gpu.js?v=13';
+import { Fluid } from './fluid.js?v=13';
+import { Electric } from './electric.js?v=13';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -88,23 +88,9 @@ class Body {
       : [[0, 0, this.h * 0.45], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * (this.w / 2 - r), b * (this.h / 2 - r), r])];
     this.sprite = sprite(this);
   }
-  /** the water line across this piece, read off its own flanks */
-  line(x) {
-    // the immersion line follows the water around the piece: the real level on its two flanks,
-    // joined by a smooth S-curve (an even level on a calm pool, a bent line on a wave)
-    const w = this.wl;
-    if (!w) return fluid.levelAt(this.x);
-    const span = w[2] - w[0] || 1, lim = 0.4 * Math.abs(span);
-    const dy = clamp(w[3] - w[1], -lim, lim), t = clamp((x - w[0]) / span, 0, 1);
-    return w[1] + dy * t * t * (3 - 2 * t);
-  }
-  /** that line as four numbers for the shader: x0, y0, x1, y1 */
-  line4() {
-    const w = this.wl;
-    if (!w) { const l = fluid.levelAt(this.x); return [this.x - 1, l, this.x + 1, l]; }
-    const span = w[2] - w[0] || 1, lim = 0.4 * Math.abs(span), dy = clamp(w[3] - w[1], -lim, lim);
-    return [w[0], w[1], w[2], w[1] + dy];
-  }
+  /** the water line at x: the one continuous surface of the pool, carried across the piece
+   *  (it is the same profile the renderer draws, so the immersion line IS the water surface) */
+  line(x) { return fluid.levelAt(x); }
   world(lx, ly) { const c = Math.cos(this.angle), s = Math.sin(this.angle); return [this.x + c * lx - s * ly, this.y + s * lx + c * ly]; }
   impulse(jx, jy, px, py) {
     this.vx += jx / this.m; this.vy += jy / this.m;
@@ -223,11 +209,13 @@ function sprite(b) {
   const pad = 26, w = b.w + pad * 2, h = b.h + pad * 2;
   const [c, x] = cv(w, h, Q), [sc, s] = cv(w, h, Q);
   const depth = b.kind === 'tile' ? 15 : 9;
+  // the thickness is the tile's own edge carried down: every layer repaints the face, so the side
+  // takes the colour of the edge it sits under (petals stay petals) and is only shaded darker with depth
   for (let i = depth; i > 0; i--) {
-    rr(s, pad, pad + i, b.w, b.h, b.radius);
-    const l = 26 + (depth - i) * 3.4;
-    s.fillStyle = b.side ? `color-mix(in srgb, ${b.side} ${100 - l}%, white ${l * 0.6}%)` : `hsl(195 12% ${l}%)`;
-    s.fill();
+    s.save(); rr(s, pad, pad + i, b.w, b.h, b.radius); s.clip();
+    b.paint(s, pad, pad + i, b.w, b.h);
+    s.fillStyle = `rgba(0,8,20,${(0.1 + (i / depth) * 0.42).toFixed(3)})`; s.fillRect(pad, pad + i, b.w, b.h);
+    s.restore();
   }
   x.save(); rr(x, pad, pad, b.w, b.h, b.radius); x.clip();
   b.paint(x, pad, pad, b.w, b.h);
@@ -382,9 +370,7 @@ function draw(dt) {
   const bodiesNow = bodies.map((b) => {
     const t = bodyTextures(b), s = b.sprite, cx = b.x, cy = H - b.y, ox = Math.sin(b.angle) * depthOf(b) * 0.4;
     const g = b.userData.glint;
-    const wl = b.wl;   // water line in content px, y up → in the mask's y-down it is  level = a*x + c  (y up)
-    const wl4 = b.line4();
-    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h, wl4 };
+    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h };
   });
   const shadows = [];
   for (const b of bodies) {
@@ -406,64 +392,14 @@ function draw(dt) {
   const ci = Math.floor((ph / (Math.PI * 2)) * CRAB.frames) % CRAB.frames;
   R.frame({
     back, time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col,
-    lineAt: (x) => {
-      for (const b of bodies) {
-        const co = Math.abs(Math.cos(b.angle)), si = Math.abs(Math.sin(b.angle)), half = co * b.w / 2 + si * b.h / 2;
-        if (Math.abs(x - b.x) < half && b.wl) return b.line(x);
-      }
-      return null;
-    },
     shadows, bodies: bodiesNow, bubbles: bubs, drops, cracks: segs,
     crab: { tex: crabTex[ci], x: crab.x, y: H - FLOOR - 16 - (CRAB.h / 2 - CRAB.oy), w: CRAB.w, h: CRAB.h },
     fishFar: fish.filter((f) => f.depth < 0.8).map(fishRow), fishNear: fish.filter((f) => f.depth >= 0.8).map(fishRow),
   });
 }
 
-/** where the water stands beside a piece: the open surface just past it if there is one,
- *  else the wet run up its own flank (when it is wedged between other pieces) */
-function flank(b, side) {
-  const co = Math.cos(b.angle), si = Math.sin(b.angle);
-  const half = Math.abs(co) * b.w / 2 + Math.abs(si) * b.h / 2;
-  const X = b.x + side * (half + fluid.h * 1.6), col = Math.floor(X / fluid.h);
-  if (col > 0 && col < fluid.nx - 1 && !fluid.blocked[col]) return [X, fluid.levelAt(X)];
-  const lx = side * (b.w / 2 + fluid.h * 1.3);
-  let top = -Infinity, seen = 0, x0 = X, run = true, lastY = 0;
-  for (let k = 0; k <= 16; k++) {
-    const ly = -b.h / 2 + (k / 16) * b.h, x = b.x + co * lx - si * ly, y = b.y + si * lx + co * ly;
-    if (x < fluid.h * 1.6 || x > W - fluid.h * 1.6 || fluid.bodyAt(x, y)) continue;
-    seen++; x0 = x;
-    if (!run) continue;
-    // only water joined to the bottom counts; the line is placed between the last wet
-    // and the first dry sample by how wet that one is, so it moves smoothly
-    const w = clamp(fluid.wetAt(x, y) / 0.7, 0, 1);
-    if (w >= 1) { top = y; lastY = y; }
-    else { top = top === -Infinity ? (w > 0.2 ? y - (1 - w) * (b.h / 16) : -Infinity) : lastY + (y - lastY) * w; run = false; }
-  }
-  if (run && top !== -Infinity) top = b.y + b.h + b.w; // under water all the way up
-  return seen ? [x0, top] : null;
-}
-function waterlines() {
-  for (const b of bodies) {
-    if (b.wait > 0) { b.wl = null; continue; }
-    const L = flank(b, -1), R = flank(b, 1);
-    if (!L && !R) { b.wl = null; continue; }
-    const l = L || [b.x - b.w / 2, R[1]], r = R || [b.x + b.w / 2, L[1]];
-    const nw = l[0] < r[0] ? [l[0], l[1], r[0], r[1]] : [r[0], r[1], l[0], l[1]];
-    // a little inertia on the reading: a jumpy water line would pump energy into the bobbing
-    if (b.wl && isFinite(b.wl[1]) && isFinite(b.wl[3]) && isFinite(nw[1]) && isFinite(nw[3])) for (let k = 0; k < 4; k++) b.wl[k] += (nw[k] - b.wl[k]) * 0.4;
-    else b.wl = nw;
-    // over the piece the water line is the piece's own, not a guess from the columns around
-    const R0 = Math.hypot(b.w, b.h) / 2;
-    for (let i = Math.max(0, Math.floor((b.x - R0) / fluid.h)); i <= Math.min(fluid.nx - 1, Math.ceil((b.x + R0) / fluid.h)); i++) {
-      if (!fluid.blocked[i]) continue;
-      const v = b.line((i + 0.5) * fluid.h);
-      if (isFinite(v)) fluid.surf[i] = clamp(v, FLOOR, b.y + b.h);
-    }
-  }
-}
 /** the water around each piece: what drags it along */
 function flows() {
-  waterlines();
   for (const b of bodies) {
     let x = 0, y = 0, n = 0;
     for (let k = 0; k < 14; k++) {
