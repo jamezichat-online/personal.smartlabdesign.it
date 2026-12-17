@@ -25,7 +25,7 @@ void main(){ vec2 l = c*size; float cs = cos(rot), sn = sin(rot);
   uv = c + .5; lp = l; wp = vec2(w.x, res.y - w.y); gl_Position = vec4(toClip(w, res), 0., 1.); }`;
 const SPRITE_F = `#version 300 es
 precision highp float;
-uniform sampler2D tex; uniform float alpha, glint, mono; uniform vec2 inner, wl;
+uniform sampler2D tex; uniform float alpha, glint, mono; uniform vec2 inner; uniform vec4 wl;
 in vec2 uv, lp, wp; out vec4 o;
 void main(){
   vec4 c = texture(tex, uv);
@@ -35,7 +35,8 @@ void main(){
     c.rgb += vec3(.55*max(0., 1.-abs(t-.5)*2.))*c.a;
   }
   if(mono > .5){                          // mask: coverage in alpha, depth below the piece's own waterline in red
-    float dpt = clamp((wl.x*wp.x + wl.y - wp.y)/96. + .5, 0., 1.);
+    float tt = clamp((wp.x - wl.x)/max(wl.z - wl.x, 1.), 0., 1.);
+    float dpt = clamp((mix(wl.y, wl.w, tt*tt*(3. - 2.*tt)) - wp.y)/96. + .5, 0., 1.);
     c = vec4(dpt*c.a, 0., 0., c.a);
   }
   o = c*alpha;
@@ -444,7 +445,7 @@ export class Renderer {
     gl.useProgram(P.p);
     gl.uniform2f(P.u('res'), this.W, this.H); gl.uniform2f(P.u('center'), cx, cy); gl.uniform2f(P.u('size'), w, h);
     gl.uniform1f(P.u('rot'), rot); gl.uniform1f(P.u('alpha'), o.alpha ?? 1); gl.uniform1f(P.u('glint'), o.glint ?? -1);
-    gl.uniform1f(P.u('mono'), o.mono ? 1 : 0); gl.uniform2f(P.u('wl'), o.wa ?? 0, o.wc ?? 0); gl.uniform2f(P.u('inner'), o.iw ?? w, o.ih ?? h);
+    gl.uniform1f(P.u('mono'), o.mono ? 1 : 0); gl.uniform4fv(P.u('wl'), o.wl4 ?? [0, 0, 1, 0]); gl.uniform2f(P.u('inner'), o.iw ?? w, o.ih ?? h);
     this.bindTex(P, 'tex', 0, tex);
     gl.bindVertexArray(this.quadVao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -539,7 +540,7 @@ export class Renderer {
     this.lines(o.cracks, [0.84, 0.88, 0.9, 0.85]);
     // what floats, as a mask
     this.into(this.mask); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    for (const b of o.bodies) this.sprite(b.face, b.mx, b.my, b.w, b.h, b.rot, { mono: true, wa: b.wa, wc: b.wc });
+    for (const b of o.bodies) this.sprite(b.face, b.mx, b.my, b.w, b.h, b.rot, { mono: true, wl4: b.wl4 });
     gl.disable(gl.BLEND);
     // the column surface, 256 numbers
     const fl = this.fluid;

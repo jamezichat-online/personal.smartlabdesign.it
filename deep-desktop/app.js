@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=11';
-import { Fluid } from './fluid.js?v=11';
-import { Electric } from './electric.js?v=11';
+import { Renderer, Snow } from './gpu.js?v=12';
+import { Fluid } from './fluid.js?v=12';
+import { Electric } from './electric.js?v=12';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -90,9 +90,20 @@ class Body {
   }
   /** the water line across this piece, read off its own flanks */
   line(x) {
-    // the waterline is horizontal: one level for the whole piece, however it is tilted
+    // the immersion line follows the water around the piece: the real level on its two flanks,
+    // joined by a smooth S-curve (an even level on a calm pool, a bent line on a wave)
     const w = this.wl;
-    return w ? (w[1] + w[3]) / 2 : fluid.levelAt(this.x);
+    if (!w) return fluid.levelAt(this.x);
+    const span = w[2] - w[0] || 1, lim = 0.4 * Math.abs(span);
+    const dy = clamp(w[3] - w[1], -lim, lim), t = clamp((x - w[0]) / span, 0, 1);
+    return w[1] + dy * t * t * (3 - 2 * t);
+  }
+  /** that line as four numbers for the shader: x0, y0, x1, y1 */
+  line4() {
+    const w = this.wl;
+    if (!w) { const l = fluid.levelAt(this.x); return [this.x - 1, l, this.x + 1, l]; }
+    const span = w[2] - w[0] || 1, lim = 0.4 * Math.abs(span), dy = clamp(w[3] - w[1], -lim, lim);
+    return [w[0], w[1], w[2], w[1] + dy];
   }
   world(lx, ly) { const c = Math.cos(this.angle), s = Math.sin(this.angle); return [this.x + c * lx - s * ly, this.y + s * lx + c * ly]; }
   impulse(jx, jy, px, py) {
@@ -127,6 +138,9 @@ class Body {
       const ky = ((grab.y - ay) * 240 - (this.vy + this.va * (ax - this.x)) * 24) * this.m - GV.y * this.m * 0.8;
       fxs += kx; fys += ky; tq += (ax - this.x) * ky - (ay - this.y) * kx - this.va * this.I * 4;
     }
+    // out of the water a piece falls with real weight; in it, buoyancy balances as before
+    const airK = 1 + 1.1 * clamp(1 - under / 0.12, 0, 1);
+    if (!(grab?.body === this)) fys += GV.y * this.m * (airK - 1);
     this.vx += (fxs / this.m) * dt; this.vy += (fys / this.m) * dt; this.va += (tq / this.I) * dt;
     this.vx *= Math.exp(-dt * 0.15);
     // in water, small motions die out: no perpetual rocking
@@ -369,8 +383,8 @@ function draw(dt) {
     const t = bodyTextures(b), s = b.sprite, cx = b.x, cy = H - b.y, ox = Math.sin(b.angle) * depthOf(b) * 0.4;
     const g = b.userData.glint;
     const wl = b.wl;   // water line in content px, y up → in the mask's y-down it is  level = a*x + c  (y up)
-    const wa = 0, wc = b.line(b.x);   // horizontal immersion line, in content px (y up)
-    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h, wa, wc };
+    const wl4 = b.line4();
+    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h, wl4 };
   });
   const shadows = [];
   for (const b of bodies) {
