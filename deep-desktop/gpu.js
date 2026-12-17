@@ -18,15 +18,15 @@ vec3 hsl(float h, float s, float l){
 // ---- textured sprite (tiles, sand, crab): one quad, uniforms
 const SPRITE_V = `#version 300 es
 layout(location=0) in vec2 c;
-uniform vec2 res, center, size; uniform float rot; out vec2 uv, lp;
+uniform vec2 res, center, size; uniform float rot; out vec2 uv, lp, wp;
 ${COMMON}
 void main(){ vec2 l = c*size; float cs = cos(rot), sn = sin(rot);
   vec2 w = center + vec2(l.x*cs - l.y*sn, l.x*sn + l.y*cs);
-  uv = c + .5; lp = l; gl_Position = vec4(toClip(w, res), 0., 1.); }`;
+  uv = c + .5; lp = l; wp = vec2(w.x, res.y - w.y); gl_Position = vec4(toClip(w, res), 0., 1.); }`;
 const SPRITE_F = `#version 300 es
 precision highp float;
-uniform sampler2D tex; uniform float alpha, glint, mono; uniform vec2 inner;
-in vec2 uv, lp; out vec4 o;
+uniform sampler2D tex; uniform float alpha, glint, mono; uniform vec2 inner, wl;
+in vec2 uv, lp, wp; out vec4 o;
 void main(){
   vec4 c = texture(tex, uv);
   if(glint >= 0.){                       // the engine's light sweep across a charged piece
@@ -34,7 +34,10 @@ void main(){
     float t = dot(lp - vec2(p-40.,-40.), vec2(80.))/12800.;
     c.rgb += vec3(.55*max(0., 1.-abs(t-.5)*2.))*c.a;
   }
-  if(mono > .5) c = vec4(c.a);
+  if(mono > .5){                          // mask: coverage in alpha, depth below the piece's own waterline in red
+    float dpt = clamp((wl.x*wp.x + wl.y - wp.y)/96. + .5, 0., 1.);
+    c = vec4(dpt*c.a, 0., 0., c.a);
+  }
   o = c*alpha;
 }`;
 
@@ -203,13 +206,17 @@ void main(){
   float s = level(p.x);
   vec4 f = F(p);
   float dens = f.r*2.;
-  float obj = solid(p);
-  float below = smoothstep(-7., 9., s - p.y);   // soft edge: no flicker where a piece sits at the waterline
+  vec4 mk = texture(mask, p/res);
+  float obj = mk.a;
+  float bdep = (mk.r/max(mk.a, 1e-3) - .5)*96.;                 // px below this piece's own waterline
+  float nb = obj;
+  for(int i=0;i<8;i++){ float a = float(i)*.7854; nb = max(nb, solid(p + vec2(cos(a), sin(a))*17.)); }
+  float below = smoothstep(-7., 9., bdep);       // submerged part of a piece: its own waterline, no seams
   float wet = max(smoothstep(.44,.56,dens), smoothstep(.12,.42,obj)*below);
   // a hole well below the surface is trapped air: it stays water, with a bright skin
   float cavity = smoothstep(18.,40., s - p.y)*(1.-smoothstep(.40,.60,dens));
   wet = max(wet, cavity*.92);
-  vec2 g = vec2(D(p+vec2(4,0))-D(p-vec2(4,0)), D(p+vec2(0,4))-D(p-vec2(0,4)))*.75;
+  vec2 g = vec2(D(p+vec2(4,0))-D(p-vec2(4,0)), D(p+vec2(0,4))-D(p-vec2(0,4)))*.75*(1.-nb);   // the hole a piece leaves in the particles is not a water surface
   vec2 n = -g/(length(g)+1e-4);
   float edge = clamp(length(g)*2.2, 0., 1.);
   float depth = max(s - p.y, texture(run, uv).r*512.*(res.x/ftex.x));
@@ -219,7 +226,7 @@ void main(){
 
   float near = exp(-depth/22.);
   vec2 off = vec2(sin(p.y*.045+time*2.1)+sin(p.x*.021-time*1.3), cos(p.x*.038+time*1.7))*(1.4+2.4*near);
-  off += -n*edge*10.*near + vec2(slope*24.*exp(-depth/120.), 0.);
+  off += -n*edge*10.*near + vec2(slope*24.*exp(-depth/120.), 0.)*(1.-smoothstep(.05,.4,nb));
   off *= (1.-freeze)*mix(1., 1.35, smoothstep(.1,.5,obj));
   float ob = smoothstep(.1,.5,obj)*below*(1.-freeze*.8);
   off += vec2(sin(p.y*.11+time*2.6), cos(p.x*.09-time*2.2))*3.2*ob*(.4+.6*near) + vec2(0., -3.)*ob;   // icons ripple under the surface
@@ -245,17 +252,18 @@ void main(){
   vec2 gg = (p + vec2(time*7., time*3.))/23.;
   vec2 cell = floor(gg);
   col += step(.93, hash(cell))*smoothstep(.09,.0, length(fract(gg)-vec2(hash(cell+3.),hash(cell+7.))))*.28*vec3(.7,.9,.9);
-  float skin = edge*(1.-smoothstep(.08,.35,obj*below));
+  float skin = edge*(1.-nb);
   float up = clamp(n.y*.8+.35, 0., 1.);
   col += vec3(.78,.97,1.)*skin*(.18 + .55*up)*near;
   col += vec3(.05,.2,.22)*near*.8;
   float fo = clamp(f.g*1.3,0.,1.); fo *= .5 + .5*noise(p*.045+vec2(time*.3,-time*.6))*noise(p*.13-vec2(time*.5,0.))*2.;
-  col = mix(col, vec3(.88,.96,1.), clamp(fo,0.,1.)*.7*smoothstep(.3,.9,wet));
+  col = mix(col, vec3(.88,.96,1.), clamp(fo,0.,1.)*.5*smoothstep(.3,.9,wet)*smoothstep(110.,10.,depth));
 
   col = mix(air, col, wet);
-  float rim = smoothstep(.30,.48,dens)*(1.-smoothstep(.48,.66,dens))*(1.-smoothstep(.03,.25,obj));
+  float rim = smoothstep(.30,.48,dens)*(1.-smoothstep(.48,.66,dens))*(1.-nb);
   col += vec3(.82,.98,1.)*rim*.5;
-  col += vec3(.7,.95,1.)*cavity*edge*.5;
+  col += vec3(.7,.95,1.)*cavity*edge*.5*(1.-nb);
+  col += vec3(.8,.97,1.)*obj*exp(-abs(bdep)/3.)*.35*(1.-freeze);      // a fine meniscus where the piece meets the water
 
   if(freeze > 0. && (wet > .01 || d > -30.)){
     float nn = noise(p*.018)*.6 + noise(p*.075)*.3 + noise(p*.3)*.1;
@@ -436,7 +444,7 @@ export class Renderer {
     gl.useProgram(P.p);
     gl.uniform2f(P.u('res'), this.W, this.H); gl.uniform2f(P.u('center'), cx, cy); gl.uniform2f(P.u('size'), w, h);
     gl.uniform1f(P.u('rot'), rot); gl.uniform1f(P.u('alpha'), o.alpha ?? 1); gl.uniform1f(P.u('glint'), o.glint ?? -1);
-    gl.uniform1f(P.u('mono'), o.mono ? 1 : 0); gl.uniform2f(P.u('inner'), o.iw ?? w, o.ih ?? h);
+    gl.uniform1f(P.u('mono'), o.mono ? 1 : 0); gl.uniform2f(P.u('wl'), o.wa ?? 0, o.wc ?? 0); gl.uniform2f(P.u('inner'), o.iw ?? w, o.ih ?? h);
     this.bindTex(P, 'tex', 0, tex);
     gl.bindVertexArray(this.quadVao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -528,13 +536,13 @@ export class Renderer {
     this.lines(o.cracks, [0.84, 0.88, 0.9, 0.85]);
     // what floats, as a mask
     this.into(this.mask); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    for (const b of o.bodies) this.sprite(b.face, b.mx, b.my, b.w, b.h, b.rot, { mono: true });
+    for (const b of o.bodies) this.sprite(b.face, b.mx, b.my, b.w, b.h, b.rot, { mono: true, wa: b.wa, wc: b.wc });
     gl.disable(gl.BLEND);
     // the column surface, 256 numbers
     const fl = this.fluid;
     if (!this.lv) this.lv = new Float32Array(N).fill(NaN);
     for (let i = 0; i < N; i++) {
-      const x = (i / (N - 1)) * W, bl = o.lineAt(x), raw = bl ?? fl.levelAt(x);
+      const x = (i / (N - 1)) * W, bl = fl.blocked[Math.min(fl.nx - 1, Math.floor(x / fl.h))] ? o.lineAt(x) : null, raw = bl ?? fl.levelAt(x);
       // under a piece the simulated level jumps about; its own waterline is steady
       this.lv[i] = isNaN(this.lv[i]) ? raw : this.lv[i] + (raw - this.lv[i]) * (bl == null ? 0.3 : 0.12);
       const v = Math.round((this.lv[i] + 512) * 32);

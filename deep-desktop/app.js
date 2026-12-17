@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=9';
-import { Fluid } from './fluid.js?v=9';
-import { Electric } from './electric.js?v=9';
+import { Renderer, Snow } from './gpu.js?v=10';
+import { Fluid } from './fluid.js?v=10';
+import { Electric } from './electric.js?v=10';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -90,9 +90,9 @@ class Body {
   }
   /** the water line across this piece, read off its own flanks */
   line(x) {
+    // the waterline is horizontal: one level for the whole piece, however it is tilted
     const w = this.wl;
-    if (!w) return fluid.levelAt(x);
-    return w[1] + ((w[3] - w[1]) * clamp((x - w[0]) / (w[2] - w[0] || 1), 0, 1));
+    return w ? (w[1] + w[3]) / 2 : fluid.levelAt(this.x);
   }
   world(lx, ly) { const c = Math.cos(this.angle), s = Math.sin(this.angle); return [this.x + c * lx - s * ly, this.y + s * lx + c * ly]; }
   impulse(jx, jy, px, py) {
@@ -143,7 +143,7 @@ class Body {
       const k = clamp(-this.vy / 1400, 0, 1);
       const sy = surface.levelAt(this.x);
       fx.burst(this.x, this.y - this.h / 2, Math.round(10 + 30 * k));
-      fluid.crown(this.x, sy, this.w, k * k * 1.2);
+      fluid.crown(this.x, sy, this.w, k * k * 0.6);
       fx.splash(this.x, sy, Math.round(20 + 70 * k), 380 + 520 * k, this.w);
       audio.splash(k);
       this.vy *= 0.85;
@@ -368,7 +368,9 @@ function draw(dt) {
   const bodiesNow = bodies.map((b) => {
     const t = bodyTextures(b), s = b.sprite, cx = b.x, cy = H - b.y, ox = Math.sin(b.angle) * depthOf(b) * 0.4;
     const g = b.userData.glint;
-    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h };
+    const wl = b.wl;   // water line in content px, y up → in the mask's y-down it is  level = a*x + c  (y up)
+    const wa = 0, wc = b.line(b.x);   // horizontal immersion line, in content px (y up)
+    return { face: t.face, side: t.side, cx, cy, fx: cx - ox, mx: cx, my: cy, w: s.w, h: s.h, rot: -b.angle, glint: g ? g : -1, iw: b.w, ih: b.h, wa, wc };
   });
   const shadows = [];
   for (const b of bodies) {
@@ -492,7 +494,7 @@ function step(dt) {
   const sub = Math.ceil(dt / (1 / 240)), h = dt / sub;
   for (let i = 0; i < sub; i++) {
     for (const b of bodies) if (b.wait > 0) b.wait -= h; else if (S.freeze < 0.6 || b.wet < 0.04) b.step(h); else b.vx = b.vy = b.va = 0;
-    if (S.freeze < 0.6) collide();
+    if (S.freeze < 0.6) { collide(); collide(); collide(); }
   }
   for (const k of kelp) { const v = fluid.velAt(k.x, FLOOR + k.h * 0.6); k.bend += (clamp(v[0] * 0.09, -60, 60) - k.bend) * Math.min(1, dt * 4); }
   stepFish(dt);

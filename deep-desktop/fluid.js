@@ -134,7 +134,7 @@ export class Fluid {
   integrate(dt, gx, gy) {
     const { pos, vel } = this;
     let m = 0;
-    const keep = Math.exp(-dt * this.visc), calm = Math.exp(-dt * (this.visc + 5));
+    const keep = Math.exp(-dt * this.visc), calm = Math.exp(-dt * (this.visc + (this.calmK ?? 5)));
     for (let i = 0; i < this.count; i++) {
       // fast water stays lively; slow water is damped hard, so a pool comes to rest
       const sp2 = vel[2 * i] * vel[2 * i] + vel[2 * i + 1] * vel[2 * i + 1], kk = sp2 < 110 * 110 ? calm : keep;
@@ -439,7 +439,7 @@ export class Fluid {
       if (up <= 0) continue;
       const s = Math.sign(dx || (Math.random() - 0.5));
       vel[2 * i] += s * (0.25 + a) * k * 380 * up;
-      vel[2 * i + 1] += k * (520 + 520 * a) * up * (0.7 + 0.6 * Math.random());
+      vel[2 * i + 1] += k * (420 + 380 * a) * up * (0.7 + 0.6 * Math.random());
       this.foam[i] = Math.min(1, this.foam[i] + 0.8 * up);
     }
   }
