@@ -204,7 +204,7 @@ void main(){
   vec4 f = F(p);
   float dens = f.r*2.;
   float obj = solid(p);
-  float below = step(p.y, s);
+  float below = smoothstep(-7., 9., s - p.y);   // soft edge: no flicker where a piece sits at the waterline
   float wet = max(smoothstep(.44,.56,dens), smoothstep(.12,.42,obj)*below);
   // a hole well below the surface is trapped air: it stays water, with a bright skin
   float cavity = smoothstep(18.,40., s - p.y)*(1.-smoothstep(.40,.60,dens));
@@ -532,8 +532,12 @@ export class Renderer {
     gl.disable(gl.BLEND);
     // the column surface, 256 numbers
     const fl = this.fluid;
+    if (!this.lv) this.lv = new Float32Array(N).fill(NaN);
     for (let i = 0; i < N; i++) {
-      const x = (i / (N - 1)) * W, v = Math.round((fl.levelAt(x) + 512) * 32);
+      const x = (i / (N - 1)) * W, bl = o.lineAt(x), raw = bl ?? fl.levelAt(x);
+      // under a piece the simulated level jumps about; its own waterline is steady
+      this.lv[i] = isNaN(this.lv[i]) ? raw : this.lv[i] + (raw - this.lv[i]) * (bl == null ? 0.3 : 0.12);
+      const v = Math.round((this.lv[i] + 512) * 32);
       this.row[i * 4] = v >> 8; this.row[i * 4 + 1] = v & 255; this.row[i * 4 + 2] = 0; this.row[i * 4 + 3] = 255;
     }
     gl.bindTexture(gl.TEXTURE_2D, this.surf);

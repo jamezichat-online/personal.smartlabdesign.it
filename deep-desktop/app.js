@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=8';
-import { Fluid } from './fluid.js?v=8';
-import { Electric } from './electric.js?v=8';
+import { Renderer, Snow } from './gpu.js?v=9';
+import { Fluid } from './fluid.js?v=9';
+import { Electric } from './electric.js?v=9';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -390,6 +390,13 @@ function draw(dt) {
   const ci = Math.floor((ph / (Math.PI * 2)) * CRAB.frames) % CRAB.frames;
   R.frame({
     back, time: S.time, freeze: S.freeze, flash: electric.flash, lx: flashLight.x, ly: flashLight.y, col: flashLight.col,
+    lineAt: (x) => {
+      for (const b of bodies) {
+        const co = Math.abs(Math.cos(b.angle)), si = Math.abs(Math.sin(b.angle)), half = co * b.w / 2 + si * b.h / 2;
+        if (Math.abs(x - b.x) < half && b.wl) return b.line(x);
+      }
+      return null;
+    },
     shadows, bodies: bodiesNow, bubbles: bubs, drops, cracks: segs,
     crab: { tex: crabTex[ci], x: crab.x, y: H - FLOOR - 16 - (CRAB.h / 2 - CRAB.oy), w: CRAB.w, h: CRAB.h },
     fishFar: fish.filter((f) => f.depth < 0.8).map(fishRow), fishNear: fish.filter((f) => f.depth >= 0.8).map(fishRow),
