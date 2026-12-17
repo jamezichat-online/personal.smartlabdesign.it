@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=16';
-import { Fluid } from './fluid.js?v=16';
-import { Electric } from './electric.js?v=16';
+import { Renderer, Snow } from './gpu.js?v=17';
+import { Fluid } from './fluid.js?v=17';
+import { Electric } from './electric.js?v=17';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -129,6 +129,7 @@ class Body {
     if (!(grab?.body === this)) fys += GV.y * this.m * (airK - 1);
     this.vx += (fxs / this.m) * dt; this.vy += (fys / this.m) * dt; this.va += (tq / this.I) * dt;
     this.vx *= Math.exp(-dt * 0.15);
+    if (!this.held) { const m = Math.hypot(this.vx, this.vy); if (m > 1700) { this.vx *= 1700 / m; this.vy *= 1700 / m; } }
     // the first fall from above the screen: air resistance caps it, so the icons slide into the pool
     // instead of slamming it (a 136 px slab at 1300 px/s throws the whole pool up the screen)
     if (this.intro) { if (under > 0.02) this.intro = false; else if (this.vy < -640) this.vy += (-640 - this.vy) * Math.min(1, dt * 60); }
@@ -412,6 +413,7 @@ function flows() {
     }
     b.flow[0] += ((n ? x / n : 0) - b.flow[0]) * 0.2;
     b.flow[1] += ((n ? y / n : 0) - b.flow[1]) * 0.2;
+    { const m = Math.hypot(b.flow[0], b.flow[1]); if (m > 520) { b.flow[0] *= 520 / m; b.flow[1] *= 520 / m; } }   // a splash jet can push a piece, never hurl it
   }
 }
 // the window is the tank: tilting it turns gravity, moving it sloshes the water
@@ -433,8 +435,15 @@ function step(dt) {
   // the slider pours water in, or drains it
   const want = fluid.perPx * (levelPx() - displaced() - fluid.h);
   if (S.freeze < 0.5) {
-    if (fluid.count < want - 30) for (let k = 0; k < 70 && fluid.count < want; k++) fluid.add(W - 160 + rand(-12, 12), H - 24 - rand(0, 14), rand(-70, -30), -420);
-    else if (fluid.count > want + 30) for (let k = 0, tries = 0; k < 70 && tries < 4000 && fluid.count > want; tries++) {
+    // water is only added or taken away when the slider moves, or slowly once everything is at rest:
+    // topping up while the pool is moving (icons bobbing in and out) was a hidden pump that fed currents
+    const driven = performance.now() - (S.levelAt || 0) < 4000;
+    const calm = fluid.maxSpeed < 140 && bodies.every((b) => b.wait <= 0 && Math.hypot(b.vx, b.vy) < 40);
+    const rate = driven ? 70 : calm ? 2 : 0;
+    if (fluid.count < want - 30) for (let k = 0; k < rate && fluid.count < want; k++) {
+      if (driven) fluid.add(W - 160 + rand(-12, 12), H - 24 - rand(0, 14), rand(-70, -30), -420);
+      else { const x = rand(60, W - 60); if (!fluid.bodyAt(x, FLOOR + 20)) fluid.add(x, FLOOR + 18, 0, 0); }
+    } else if (fluid.count > want + 30) for (let k = 0, tries = 0; k < rate && tries < 4000 && fluid.count > want; tries++) {
       const i = Math.floor(rand(0, fluid.count));
       if (fluid.pos[2 * i + 1] < 60 || tries > 2000) { fluid.remove(i); k++; }
     }
@@ -573,7 +582,7 @@ const acts = {
 };
 $('#panel').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) acts[b.dataset.act](); });
 function labels() { $('#levelv').textContent = `${S.level}%`; $('#gravityv').textContent = `${S.gravity.toFixed(1)}×`; }
-$('#level').oninput = (e) => { S.level = +e.target.value; labels(); };
+$('#level').oninput = (e) => { S.level = +e.target.value; S.levelAt = performance.now(); labels(); };
 $('#gravity').oninput = (e) => { S.gravity = e.target.value / 100; labels(); };
 $('#voltage').oninput = (e) => { electric.setPower(e.target.value / 100); $('#voltagev').textContent = `${e.target.value}%`; };
 

@@ -97,7 +97,7 @@ export class Fluid {
       this.collide(bodies);
       this.toGrid();
       this.density();
-      this.solve(34, d);
+      this.solve(this.iters ?? 34, d);
       this.toParticles(0.9);
       this.aerate(d);
     }
