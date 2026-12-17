@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=5';
-import { Fluid } from './fluid.js?v=5';
-import { Electric } from './electric.js?v=5';
+import { Renderer, Snow } from './gpu.js?v=6';
+import { Fluid } from './fluid.js?v=6';
+import { Electric } from './electric.js?v=6';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -623,9 +623,6 @@ function spawn() {
   bodies.push(new Body({ kind: 'card', w: 184, h: 120, radius: 15, z: 6, x: 475, y: H + 30, wait: 1.9, angle: 0.4, density: 0.82, paint: (c, x, y, w, h) => {
     c.fillStyle = '#17222a'; c.fillRect(x, y, w, h); c.drawImage(images.wallpaper, 500, 250, 800, 400, x + 6, y + 6, w - 12, 70);
     c.fillStyle = '#fff'; c.font = '600 15px Inter'; c.fillText('SmartLab Kit', x + 11, y + 95); c.fillStyle = '#9fb0b8'; c.font = '10px Inter'; c.fillText('24 componenti · SmartLabDesign', x + 11, y + 110);
-  } }));
-  bodies.push(new Body({ kind: 'pill', w: 168, h: 42, radius: 21, z: 7, x: 1060, y: H + 30, wait: 2.2, angle: -0.5, density: 0.4, paint: (c, x, y, w, h) => {
-    c.fillStyle = '#eef1f2'; c.fillRect(x, y, w, h); c.fillStyle = '#152026'; c.font = '600 13px Inter'; c.fillText('Torna in superficie ↑', x + 17, y + 26);
   } }));
 }
 
