@@ -53,7 +53,7 @@ export class Fluid {
     this.area = 2 * this.r * Math.sqrt(3) * this.r;
     this.K = ((Math.PI * 2.2 * 2.2) / 3) * (16 / this.area);
     this.maxSpeed = 0;
-    this.visc = 0.7;
+    this.visc = 0.42;
     this.n2 = [0, 0];
   }
 
@@ -336,7 +336,7 @@ export class Fluid {
     for (let i = 0; i < this.count; i++) {
       const sp = Math.hypot(vel[2 * i], vel[2 * i + 1]);
       const c = clamp(Math.floor(pos[2 * i] / h), 0, nx - 1) * ny + clamp(Math.floor(pos[2 * i + 1] / h), 0, ny - 1);
-      let g = Math.max(0, sp - 520) / 700;
+      let g = Math.max(0, sp - 420) / 600;
       if (rho[c] < 0.45 * rho0) g += 0.35;
       foam[i] = Math.min(1, foam[i] + g * dt * 4) * Math.exp(-dt * 1.5);
     }
@@ -427,6 +427,20 @@ export class Fluid {
     }
   }
 
+  /** a splash crown: water around the impact is thrown up and outward, more at the rim */
+  crown(x, y, w, k) {
+    const { pos, vel } = this, R = w * 0.9 + 40;
+    for (let i = 0; i < this.count; i++) {
+      const dx = pos[2 * i] - x, dy = pos[2 * i + 1] - y;
+      if (Math.abs(dy) > 70 || Math.abs(dx) > R) continue;
+      const a = Math.abs(dx) / R, up = (1 - a) * (1 - Math.abs(dy) / 70);
+      if (up <= 0) continue;
+      const s = Math.sign(dx || (Math.random() - 0.5));
+      vel[2 * i] += s * (0.25 + a) * k * 380 * up;
+      vel[2 * i + 1] += k * (520 + 520 * a) * up * (0.7 + 0.6 * Math.random());
+      this.foam[i] = Math.min(1, this.foam[i] + 0.8 * up);
+    }
+  }
   push(x0, x1, vx, vy) {
     const { pos, vel } = this;
     for (let i = 0; i < this.count; i++) {

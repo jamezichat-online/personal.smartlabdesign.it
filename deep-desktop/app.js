@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=4';
-import { Fluid } from './fluid.js?v=4';
-import { Electric } from './electric.js?v=4';
+import { Renderer, Snow } from './gpu.js?v=5';
+import { Fluid } from './fluid.js?v=5';
+import { Electric } from './electric.js?v=5';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -135,9 +135,18 @@ class Body {
     // entering the water
     if (this.wet < 0.02 && under > 0.05 && this.vy < -260) {
       const k = clamp(-this.vy / 1400, 0, 1);
-      fx.burst(this.x, this.y - this.h / 2, Math.round(6 + 18 * k));
+      const sy = surface.levelAt(this.x);
+      fx.burst(this.x, this.y - this.h / 2, Math.round(10 + 30 * k));
+      fluid.crown(this.x, sy, this.w, k * k * 1.2);
+      fx.splash(this.x, sy, Math.round(20 + 70 * k), 380 + 520 * k, this.w);
       audio.splash(k);
-      this.vy *= 0.8;
+      this.vy *= 0.85;
+    }
+    // leaving it: a sheet of water falls off the piece
+    if (this.wet > 0.4 && under < 0.2 && this.vy > 380) {
+      const sy = surface.levelAt(this.x), k = clamp(this.vy / 1300, 0, 1);
+      fluid.crown(this.x, sy, this.w * 0.8, k * 0.7);
+      fx.splash(this.x, sy, Math.round(14 + 40 * k), 300 + 380 * k, this.w * 0.8);
     }
     this.wet = under;
 
@@ -549,7 +558,7 @@ gl.addEventListener('pointerdown', (e) => {
     if (Math.abs(lx) < b.w / 2 && Math.abs(ly) < b.h / 2) { grab = { body: b, lx, ly, x, y }; b.held = true; gl.setPointerCapture(e.pointerId); return; }
   }
   if (y < surface.levelAt(x) + 30) {
-    fluid.blast(x, Math.min(y, surface.levelAt(x)) - 20, 110, 520); fx.burst(x, y, 10); audio.splash(0.4);
+    fluid.blast(x, Math.min(y, surface.levelAt(x)) - 20, 140, 760); fx.splash(x, surface.levelAt(x), 40, 620, 60); fx.burst(x, y, 14); audio.splash(0.4);
     for (const f of fish) if (Math.hypot(f.x - x, f.y - y) < 220) { f.scare = 1.4; f.vx = Math.sign(f.x - x || 1) * 230; }
   }
   if (electric.on) electric.strike({ x });
@@ -582,10 +591,10 @@ $('#panel header').addEventListener('pointerdown', (e) => {
 // ---------------------------------------------------------------- controls
 const press = (id, on) => $(`[data-act=${id}]`).classList.toggle('on', on);
 const acts = {
-  wave: () => { if (S.freeze < 0.5) { fluid.push(0, 330, 760, 240); audio.splash(0.8); } },
+  wave: () => { if (S.freeze < 0.5) { fluid.push(0, 520, 1150, 380); audio.splash(0.8); } },
   shake: () => { S.shake = 1.1; audio.splash(0.6); },
   tilt: () => { S.tilt = !S.tilt; press('tilt', S.tilt); },
-  toss: () => { const b = bodies[Math.floor(rand(0, 6))]; if (S.freeze < 0.5) { b.vy = 1150; b.vx = rand(-350, 350); b.va = rand(-7, 7); } },
+  toss: () => { const b = bodies[Math.floor(rand(0, 6))]; if (S.freeze < 0.5) { b.vy = 1500; b.vx = rand(-420, 420); b.va = rand(-7, 7); } },
   bubbles: () => { for (let i = 0; i < 90; i++) fx.bubble(rand(20, W - 20), rand(FLOOR, FLOOR + 80), rand(2, 8), 0, rand(20, 120)); },
   sound: () => { audio.toggle(); press('sound', !audio.muted); $('[data-act=sound] span').textContent = audio.muted ? 'Audio off' : 'Audio on'; },
   reset: () => { S.level = 36; S.gravity = 1; $('#level').value = 36; $('#gravity').value = 100; labels(); S.winter = S.tilt = false; S.freeze = 0; press('winter', false); press('tilt', false); electric.set(false); S.winX = S.winY = S.winA = 0; cracks.length = 0; spawn(); fluid.fill(levelPx() - displaced()); },
