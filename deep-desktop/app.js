@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=6';
-import { Fluid } from './fluid.js?v=6';
-import { Electric } from './electric.js?v=6';
+import { Renderer, Snow } from './gpu.js?v=7';
+import { Fluid } from './fluid.js?v=7';
+import { Electric } from './electric.js?v=7';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -129,6 +129,12 @@ class Body {
     }
     this.vx += (fxs / this.m) * dt; this.vy += (fys / this.m) * dt; this.va += (tq / this.I) * dt;
     this.vx *= Math.exp(-dt * 0.15);
+    // in water, small motions die out: no perpetual rocking
+    if (under > 0.05 && !this.held) {
+      const sp = Math.hypot(this.vx, this.vy), q = Math.exp(-dt * under * (sp < 140 ? 5 : 0.6));
+      this.vx *= q; this.vy *= q; this.va *= Math.exp(-dt * under * (Math.abs(this.va) < 1.2 ? 6 : 0.8));
+      if (sp < 5 && Math.abs(this.va) < 0.04) { this.vx = this.vy = this.va = 0; }
+    }
     this.va = clamp(this.va, -12, 12);
     this.x += this.vx * dt; this.y += this.vy * dt; this.angle += this.va * dt;
 
@@ -442,8 +448,8 @@ function flows() {
       if (!fluid.isFluid(px, py)) continue;
       const v = fluid.velAt(px, py); x += v[0]; y += v[1]; n++;
     }
-    b.flow[0] += ((n ? x / n : 0) - b.flow[0]) * 0.5;
-    b.flow[1] += ((n ? y / n : 0) - b.flow[1]) * 0.5;
+    b.flow[0] += ((n ? x / n : 0) - b.flow[0]) * 0.2;
+    b.flow[1] += ((n ? y / n : 0) - b.flow[1]) * 0.2;
   }
 }
 // the window is the tank: tilting it turns gravity, moving it sloshes the water
