@@ -212,7 +212,7 @@ void main(){
   float nb = obj;
   for(int i=0;i<8;i++){ float a = float(i)*.7854; nb = max(nb, solid(p + vec2(cos(a), sin(a))*17.)); }
   float below = smoothstep(-7., 9., bdep);       // submerged part of a piece: its own waterline, no seams
-  float wet = max(smoothstep(.44,.56,dens), smoothstep(.12,.42,obj)*below);
+  float wet = max(smoothstep(.38,.62,dens), smoothstep(.12,.42,obj)*below);
   // a hole well below the surface is trapped air: it stays water, with a bright skin
   float cavity = smoothstep(18.,40., s - p.y)*(1.-smoothstep(.40,.60,dens));
   wet = max(wet, cavity*.92);
@@ -232,7 +232,7 @@ void main(){
   off += vec2(sin(p.y*.11+time*2.6), cos(p.x*.09-time*2.2))*3.2*ob*(.4+.6*near) + vec2(0., -3.)*ob;   // icons ripple under the surface
   vec2 q = p + off;
   float oq = solid(q);
-  float ca = 2.4*near + .8;
+  float ca = (2.4*near + .8)*(1. - .65*ob);
   vec3 col = vec3(img(q+vec2(ca,0)).r, img(q).g, img(q-vec2(ca,0)).b);
   float dd = max(depth, 4.);
   col *= exp(-vec3(.0021,.0006,.00048)*dd*(1.+1.4*ob));
@@ -480,7 +480,7 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.velBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fl.vel, 0, n * 2);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.foamBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fl.foam, 0, n);
     // splat every particle as a soft kernel, additively
-    const texel = this.W / this.fw, R = 8.8 / texel;
+    const texel = this.W / this.fw, R = 13 / texel;
     const K = ((Math.PI * R * R) / 3) * ((texel * texel) / fl.area);
     let P = this.progs.splat;
     this.into(this.splat); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -492,6 +492,9 @@ export class Renderer {
     P = this.progs.blur; gl.useProgram(P.p); gl.bindVertexArray(this.fullVao);
     this.into(this.tmp); this.bindTex(P, 'src', 0, this.splat.t); gl.uniform2f(P.u('dir'), 2 / this.fw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.into(this.splat); this.bindTex(P, 'src', 0, this.tmp.t); gl.uniform2f(P.u('dir'), 0, 2 / this.fh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // a second, wider round: the iso-surface of the density becomes a smooth, liquid skin
+    this.into(this.tmp); this.bindTex(P, 'src', 0, this.splat.t); gl.uniform2f(P.u('dir'), 3 / this.fw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.into(this.splat); this.bindTex(P, 'src', 0, this.tmp.t); gl.uniform2f(P.u('dir'), 0, 3 / this.fh); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // blend with the last frame
     const last = this.hist[this.cur]; this.cur ^= 1; const now = this.hist[this.cur];
     P = this.progs.resolve; gl.useProgram(P.p);
