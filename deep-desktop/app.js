@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=7';
-import { Fluid } from './fluid.js?v=7';
-import { Electric } from './electric.js?v=7';
+import { Renderer, Snow } from './gpu.js?v=8';
+import { Fluid } from './fluid.js?v=8';
+import { Electric } from './electric.js?v=8';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -372,8 +372,8 @@ function draw(dt) {
   });
   const shadows = [];
   for (const b of bodies) {
-    const k = clamp(1 - (b.y - b.h / 2 - FLOOR) / 300, 0, 1);
-    if (k) shadows.push([b.x - 24 * (1 - k), H - FLOOR + 8, b.w * 1.5, b.w * 0.3, 0, 0, 8 / 255, 10 / 255, 0.55 * k, 0, 0, 1, 0]);
+    const k = clamp(1 - (b.y - b.h / 2 - FLOOR) / 650, 0.3, 1);
+    shadows.push([b.x - 24 * (1 - k), H - FLOOR + 6, b.w * (1.5 + 0.9 * (1 - k)), b.w * (0.3 + 0.14 * (1 - k)), 0, 0, 8 / 255, 10 / 255, 0.78 * k, 0, 0, 1, 0]);
   }
   const fishRow = (f) => {
     const L = f.size, rot = clamp(-f.vy / Math.abs(f.vx || 1), -0.35, 0.35);

@@ -220,21 +220,25 @@ void main(){
   float near = exp(-depth/22.);
   vec2 off = vec2(sin(p.y*.045+time*2.1)+sin(p.x*.021-time*1.3), cos(p.x*.038+time*1.7))*(1.4+2.4*near);
   off += -n*edge*10.*near + vec2(slope*24.*exp(-depth/120.), 0.);
-  off *= (1.-freeze)*mix(1., .2, smoothstep(.1,.5,obj));
+  off *= (1.-freeze)*mix(1., 1.35, smoothstep(.1,.5,obj));
+  float ob = smoothstep(.1,.5,obj)*below*(1.-freeze*.8);
+  off += vec2(sin(p.y*.11+time*2.6), cos(p.x*.09-time*2.2))*3.2*ob*(.4+.6*near) + vec2(0., -3.)*ob;   // icons ripple under the surface
   vec2 q = p + off;
   float oq = solid(q);
   float ca = 2.4*near + .8;
   vec3 col = vec3(img(q+vec2(ca,0)).r, img(q).g, img(q-vec2(ca,0)).b);
   float dd = max(depth, 4.);
-  col *= exp(-vec3(.0021,.0006,.00048)*dd);
-  col += vec3(.004,.085,.095)*(1.-exp(-dd*.0045));
+  col *= exp(-vec3(.0021,.0006,.00048)*dd*(1.+1.4*ob));
+  col += vec3(.004,.085,.095)*(1.-exp(-dd*.0045))*(1.+1.2*ob);
+  col *= 1. - ob*(.18 + .30*smoothstep(0.,240.,dd));            // a piece loses light as it sinks
+  col = mix(col, col*vec3(.78,.95,1.08), ob);
   float sh = 0.;
-  for(int i=1;i<=7;i++){ float k=float(i); sh += solid(q+vec2(.28,1.)*k*17.)/k; }
-  sh = clamp(sh*.7,0.,1.);
+  for(int i=1;i<=12;i++){ float k=float(i); sh += solid(q+vec2(.22,1.)*k*26.)*exp(-k*.16); }
+  sh = clamp(sh*.62,0.,1.);
   float c = caustic(q + vec2(0., dd*.2));
   float floorK = smoothstep(130.,20.,p.y);
   col += c*vec3(.45,.95,.85)*(.09 + .36*floorK + .16*oq)*exp(-dd/420.)*(1.-sh*.85)*(1.-freeze);
-  col *= 1. - sh*.3*(1.-oq);
+  col *= 1. - sh*.62*(1.-oq);
   float ax = p.x - p.y*.32;
   float ray = pow(noise(vec2(ax*.017+time*.11, 1.)), 3.)*.7 + pow(noise(vec2(ax*.049-time*.17, 4.)), 5.)*.5;
   col += ray*vec3(.20,.55,.55)*exp(-dd/300.)*(1.-sh)*(1.-oq*.7)*(1.-freeze)*.55;
