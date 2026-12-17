@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=14';
-import { Fluid } from './fluid.js?v=14';
-import { Electric } from './electric.js?v=14';
+import { Renderer, Snow } from './gpu.js?v=15';
+import { Fluid } from './fluid.js?v=15';
+import { Electric } from './electric.js?v=15';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);

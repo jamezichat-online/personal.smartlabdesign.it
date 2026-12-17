@@ -17,9 +17,13 @@ html,body{height:100%;overflow:hidden;background:#05070a;font-family:Inter,syste
 .nav{margin-left:20px;padding:8px 18px;border-radius:20px;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff18;color:#9aa4aa}.nav.r{margin-left:auto}
 .url{position:absolute;left:397px;width:542px;text-align:center;padding:9px;border-radius:20px;background:#ffffff0e;box-shadow:inset 0 0 0 1px #ffffff18;font-size:14px}
 #water{display:block;width:1337px;height:653px;touch-action:none;cursor:pointer}
-#panel{position:absolute;left:20px;top:150px;width:202px;max-height:780px;overflow:auto;scrollbar-width:none;z-index:8;padding:10px;border-radius:22px;background:linear-gradient(160deg,#ffffff24,#0d121870);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff38,0 18px 44px #0007}
-#panel header,#panel h2{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:#ffffffa8;padding:4px 8px 8px;cursor:grab}
-#panel h2{padding-top:11px;cursor:default}
+#panel{position:absolute;left:168px;top:803px;width:1337px;box-sizing:border-box;display:flex;gap:14px;align-items:flex-start;justify-content:space-between;overflow:hidden;z-index:8;padding:8px 14px 10px;border-radius:22px;background:linear-gradient(160deg,#ffffff24,#0d121870);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff38,0 18px 44px #0007}
+.grp{display:flex;flex-direction:column;min-width:0}.grp.sl{width:190px}
+#panel .grid.g3{grid-template-columns:repeat(3,92px)}#panel .grid.g1{grid-template-columns:118px}
+#panel label{margin-top:0}#panel label+label{margin-top:6px}
+#panel button{min-height:44px;padding:5px 9px}
+#panel header,#panel h2{font-size:10px;font-weight:600;letter-spacing:.14em;color:#ffffffa8;padding:2px 4px 6px;margin:0;cursor:grab;white-space:nowrap}
+#panel h2{cursor:default}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 button{font:600 11.5px Inter,sans-serif;color:#fff;text-align:left;padding:6px 9px;min-height:44px;border:0;border-radius:13px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1a;cursor:pointer}
 button i{display:block;font-style:normal;font-size:13px;opacity:.85}
