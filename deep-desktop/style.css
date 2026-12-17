@@ -19,9 +19,12 @@ html,body{height:100%;overflow:hidden;background:#05070a;font-family:Inter,syste
 #water{display:block;width:1337px;height:653px;touch-action:none;cursor:pointer}
 #panel{position:absolute;left:168px;top:803px;width:1337px;box-sizing:border-box;display:flex;gap:14px;align-items:flex-start;justify-content:space-between;overflow:hidden;z-index:8;padding:8px 14px 10px;border-radius:22px;background:linear-gradient(160deg,#ffffff24,#0d121870);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff38,0 18px 44px #0007}
 .grp{display:flex;flex-direction:column;min-width:0}.grp.sl{width:190px}
-#panel .grid.g3{grid-template-columns:repeat(3,92px)}#panel .grid.g1{grid-template-columns:118px}
-#panel label{margin-top:0}#panel label+label{margin-top:6px}
-#panel button{min-height:44px;padding:5px 9px}
+#panel{top:826px;gap:12px;padding:8px 14px 12px}
+#panel .grid{display:flex;gap:6px}
+#panel button{width:68px;height:68px;min-height:0;padding:7px 6px;font-size:10.5px;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between}
+#panel .grp.sl{width:auto;flex-direction:column}#panel .sl-row{display:flex;gap:6px}
+#panel label{margin:0!important;width:124px;height:68px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between}
+#panel label input{margin:0}
 #panel header,#panel h2{font-size:10px;font-weight:600;letter-spacing:.14em;color:#ffffffa8;padding:2px 4px 6px;margin:0;cursor:grab;white-space:nowrap}
 #panel h2{cursor:default}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
