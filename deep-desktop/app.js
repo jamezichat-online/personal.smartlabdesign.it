@@ -1,7 +1,7 @@
 // Deep Desktop · SmartLabDesign. Original engine: bodies, life, editions, controls.
-import { Renderer, Snow } from './gpu.js?v=13';
-import { Fluid } from './fluid.js?v=13';
-import { Electric } from './electric.js?v=13';
+import { Renderer, Snow } from './gpu.js?v=14';
+import { Fluid } from './fluid.js?v=14';
+import { Electric } from './electric.js?v=14';
 
 const W = 1337, H = 653, FLOOR = 46, G = 1500;
 const Q = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -71,7 +71,7 @@ const fx = {
 // ---------------------------------------------------------------- bodies
 class Body {
   constructor(o) {
-    Object.assign(this, { vx: 0, vy: 0, va: 0, angle: 0, rest: 0, density: 0.55, removed: false, userData: {}, wet: 0, flow: [0, 0], held: false, wait: 0, wl: null }, o);
+    Object.assign(this, { vx: 0, vy: 0, va: 0, angle: 0, rest: 0, density: 0.55, removed: false, userData: {}, wet: 0, flow: [0, 0], held: false, wait: 0, wl: null, intro: true }, o);
     this.spec = { w: this.w, h: this.h, radius: this.radius };
     this.m = (this.w * this.h) / 10000;
     this.I = (this.m * (this.w ** 2 + this.h ** 2)) / 12;
@@ -129,9 +129,12 @@ class Body {
     if (!(grab?.body === this)) fys += GV.y * this.m * (airK - 1);
     this.vx += (fxs / this.m) * dt; this.vy += (fys / this.m) * dt; this.va += (tq / this.I) * dt;
     this.vx *= Math.exp(-dt * 0.15);
+    // the first fall from above the screen: air resistance caps it, so the icons slide into the pool
+    // instead of slamming it (a 136 px slab at 1300 px/s throws the whole pool up the screen)
+    if (this.intro) { if (under > 0.02) this.intro = false; else if (this.vy < -640) this.vy += (-640 - this.vy) * Math.min(1, dt * 60); }
     // in water, small motions die out: no perpetual rocking
     if (under > 0.05 && !this.held) {
-      const sp = Math.hypot(this.vx, this.vy), q = Math.exp(-dt * under * (sp < 140 ? 5 : 0.6));
+      const sp = Math.hypot(this.vx, this.vy), q = Math.exp(-dt * under * (sp < 140 ? 5 : 0.6) - dt * under * 0.0042 * Math.max(0, sp - 160));   // + pressure drag: a slap into the water is braked hard
       this.vx *= q; this.vy *= q; this.va *= Math.exp(-dt * under * (Math.abs(this.va) < 1.2 ? 6 : 0.8));
       if (sp < 5 && Math.abs(this.va) < 0.04) { this.vx = this.vy = this.va = 0; }
     }

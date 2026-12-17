@@ -139,6 +139,7 @@ export class Fluid {
       // fast water stays lively; slow water is damped hard, so a pool comes to rest
       const sp2 = vel[2 * i] * vel[2 * i] + vel[2 * i + 1] * vel[2 * i + 1], kk = sp2 < 110 * 110 ? calm : keep;
       vel[2 * i] = vel[2 * i] * kk + gx * dt; vel[2 * i + 1] = vel[2 * i + 1] * kk + gy * dt;
+      if (sp2 > 1000 * 1000) { const s = 1000 / Math.sqrt(sp2); vel[2 * i] *= s; vel[2 * i + 1] *= s; }   // water is never flung faster than a splash can be
       pos[2 * i] += vel[2 * i] * dt; pos[2 * i + 1] += vel[2 * i + 1] * dt;
       const q = vel[2 * i] * vel[2 * i] + vel[2 * i + 1] * vel[2 * i + 1];
       if (q > m) m = q;
