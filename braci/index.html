@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark"><title>BRACI — Liquid / Pressure</title>
+<meta name="color-scheme" content="dark"><title>BRACI — Liquid / Filament</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090807'/%3E%3Cpath d='M32 6C39 20 24 24 40 33C46 26 45 19 46 16C61 37 52 54 32 58C12 54 6 39 19 23C17 35 25 36 27 31C20 22 31 16 32 6Z' fill='%23ff391e'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090807;color:#c0b9b6;font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}.top{position:fixed;top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));pointer-events:none;display:flex;align-items:center;gap:12px}.brand{font-weight:600;letter-spacing:.24em;font-size:12px;color:#ded6d1}.sub{color:#7d7470;font-size:10px;letter-spacing:.05em}.bar{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hint{font-size:11px;color:#8e8580;line-height:1.55}.tools{pointer-events:auto;display:flex;gap:8px;align-items:center}button{border:1px solid #ffffff1e;background:#181514b0;color:#d9d4d0;display:grid;place-items:center;min-width:42px;height:42px;border-radius:100px;padding:0 12px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}button:hover{background:#292420}button:focus-visible{outline:2px solid #eee;outline-offset:3px}button[aria-pressed=true]{border-color:#b9aaa3}.swatch{width:11px;height:11px;border-radius:50%;background:#ff3619;box-shadow:0 0 12px #ff37195c}.lime .swatch{background:#dbff00;box-shadow:0 0 12px #dbff0066}.error{position:fixed;inset:40% 10% auto;text-align:center;line-height:1.6}#stats{font:10px ui-monospace,monospace;color:#746d69;position:fixed;right:24px;top:24px;pointer-events:none;opacity:0;transition:opacity .2s}body.showstats #stats{opacity:1}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.top{left:16px;gap:8px}.sub{display:none}.bar{left:16px;right:16px}.hint{max-width:145px}.tools{gap:5px}button{min-width:40px;height:40px;padding:0 10px}#quality{display:none}}@media(max-width:380px){.hint{display:none}.bar{justify-content:flex-end}}
@@ -10,7 +10,7 @@
 </head>
 <body>
 <canvas id="scene" aria-label="Massa tridimensionale di particelle turbolente e incandescenti"></canvas>
-<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Liquid pressure</span></div>
+<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Liquid filament</span></div>
 <div id="stats"></div>
 <div class="bar"><span class="hint">Sfiora la materia per alimentare il nucleo.</span><div class="tools">
 <button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
@@ -183,7 +183,7 @@ void main(){
 const simVS=glsl+util+gridVertex+`
 layout(location=0)in vec4 base; layout(location=1)in vec4 prop;
 layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;
-uniform sampler2D liquid;uniform float time,dt;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost;
+uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost;
 uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
 uniform vec4 wave0,wave1,wave2;    // oriented direction xyz + age in seconds
 out vec4 outP;out vec4 outM;out vec4 outO;out vec4 outV;
@@ -259,7 +259,15 @@ void main(){
  // the more it recoils after the front has passed, then returns to quiet suspension.
  float recovery=smoothstep(.075,.32,length(off));
  float spring=mix(restoring*mobility,1.65,recovery);
- vec3 desired=(fluid*coupled+pull)*mobility-off*spring+shock;
+ // Wind fibers in helical orbits around the moving nucleus, not a rigid rotation of the cloud.
+ vec3 windingAxis=normalize(vec3(.86*sin(spinClock*.89)+.42*cos(spinClock*.47+1.),
+                         .77*cos(spinClock*.71)+.31*sin(spinClock*.83),
+                         .82*sin(spinClock*.63+2.1)+.26*cos(spinClock*1.23)));
+ vec3 radial=w-core;
+ float wrap=exp(-radiusToCore*radiusToCore*3.1)*(1.-smoothstep(.72,1.22,radiusToCore));
+ vec3 winding=cross(windingAxis,radial)*(1.55+1.05*magneticBoost)*wrap;
+ winding+=windingAxis*.10*sin(radiusToCore*8.-spinClock*.8)*wrap;
+ vec3 desired=(fluid*coupled+pull+winding)*mobility-off*spring+shock;
  float response=7.1+8.8*magneticBoost*attraction+5.0*min(1.,pressure);
  v=mix(v,desired,1.-exp(-dt*response));
  float maxSpeed=max(mix(.055,4.8,pow(mobility,1.8)),.055+pressure*1.12+recovery*.44);
@@ -495,30 +503,38 @@ uint mixBits(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u
 float random(inout uint x){x+=0x9e3779b9u;return float(mixBits(x)>>8u)*(1./16777216.);}
 float normal4(inout uint x){float a=random(x);float b=random(x);float c=random(x);float d=random(x);return (a+b+c+d-2.)*1.5;}
 void main(){
- int i=gl_VertexID,fi=i%15;bool clustered=i%64<42;bool sheet;
+ int i=gl_VertexID,fi=i%192;bool clustered=fi<144;bool sheet;
  uint p=mixBits(uint(i)+721u);float u,theta,r;int l;
+ vec3 strandAxis=vec3(0.,1.,0.);
  if(clustered){
-  // The same anchor is shared by each 15-particle segment, including block boundaries.
-  int anchor=max(i-fi,i-i%64);
+  // Long continuous cotton-like fibers: 144 correlated samples of the same
+  // irregular spherical winding, with a shared anchor and a thin fiber cross section.
+  int anchor=i-fi;
   uint f=mixBits(uint(anchor)+0x19a8c123u);
-  l=min(10,int(random(f)*11.));float fu=random(f)*1.90-.95;
+  l=min(10,int(random(f)*11.));float fu=random(f)*1.70-.85;
   float ft=random(f)*6.28318530718;
   int ring=min(2,int(random(f)*3.));
-  float fr=(ring==0?.59:(ring==1?.78:1.))+normal4(f)*.012;
-  float dir=random(f)*6.28318530718;
-  float span=.12+random(f)*.44;
-  float curve=normal4(f)*.22;float phase=random(f)*6.28;
-  float v=(float(fi)/14.-.5)*span;
-  theta=ft+v*cos(dir)+.018*sin(v*18.+phase);
-  u=clamp(fu+v*sin(dir)*.72+.012*sin(v*21.+phase),-.999,.999);
-  r=fr+curve*v*v+.019*normal4(p)+.018*sin(v*31.+phase);sheet=true;
+  float fr=(ring==0?.59:(ring==1?.78:1.))+normal4(f)*.018;
+  float az=random(f)*6.28318530718,axisZ=random(f)*2.-1.;
+  float axisXY=sqrt(max(0.,1.-axisZ*axisZ));
+  strandAxis=vec3(axisXY*cos(az),axisZ,axisXY*sin(az));
+  float span=1.35+random(f)*1.85;
+  float handed=random(f)<.5?-1.:1.;
+  float incline=normal4(f)*.18,phase=random(f)*6.28;
+  float v=float(fi)/143.-.5;
+  theta=ft+handed*v*span+.028*sin(v*13.+phase);
+  u=clamp(fu+v*incline+.075*sin(v*4.5+phase)+.013*sin(v*19.+phase),-.985,.985);
+  r=fr+.024*sin(v*8.+phase)+.013*sin(v*17.+phase)+.0035*normal4(p);sheet=true;
  }else{
   l=min(10,int(random(p)*11.));u=random(p)*2.-1.;theta=random(p)*6.28318530718;sheet=random(p)<.34;
   if(sheet){int ring=min(2,int(random(p)*3.));r=(ring==0?.63:(ring==1?.8:1.))+normal4(p)*.038;}
   else r=pow(random(p),1./3.);
  }
  float f=sqrt(max(0.,1.-u*u));r*=1.+.075*sin(theta*4.+u*5.)+.055*cos(theta*7.-u*3.);
- vec3 pos=centers[l]+radii[l]*vec3(f*cos(theta),u,f*sin(theta))*r;
+ vec3 reference=abs(strandAxis.y)<.96?vec3(0.,1.,0.):vec3(1.,0.,0.);
+ vec3 tangent=normalize(cross(reference,strandAxis));vec3 bitangent=normalize(cross(strandAxis,tangent));
+ vec3 fiberDirection=clustered?f*cos(theta)*tangent+u*strandAxis+f*sin(theta)*bitangent:vec3(f*cos(theta),u,f*sin(theta));
+ vec3 pos=centers[l]+radii[l]*fiberDirection*r;
  float e=clamp(length(pos)/.83,0.,1.);e=e*e*(3.-2.*e);
  pos*=1.+vec3(.11,.10,.23)*e;
  seedPosition=vec4(pos,random(p));
@@ -535,7 +551,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
  bright=program(screenVS,brightFS),blur=program(screenVS,blurFS),final=program(screenVS,finalFS);
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
-const S=loc(sim,"time dt core cursorForce activation liquid encoded magneticBoost flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
+const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
  D=loc(draw,"shadowMap radialLow radialHigh core aspect ps weight time hue flashGlow"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
 const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
@@ -725,7 +741,7 @@ function run(dt=0){
  advanceFluid(dt);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
- gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);
+ gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);
  [S.flash0,S.flash1,S.flash2].forEach((loc,i)=>gl.uniform4fv(loc,pulseUniforms[i]));
  [S.wave0,S.wave1,S.wave2].forEach((loc,i)=>gl.uniform4fv(loc,waveUniforms[i]));
  bindTex(0,velocity[velocityIndex].tex[0],S.liquid);
@@ -796,7 +812,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 resize();
-window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
+window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
 requestAnimationFrame(frame);
 }catch(e){fail(e.message||e);}
 })();
