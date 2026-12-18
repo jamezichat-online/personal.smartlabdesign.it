@@ -11,7 +11,7 @@ canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;
 .rotation-control{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:166px;padding:10px 12px 9px;border:1px solid #ffffff1e;border-radius:12px;background:#181514b0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 8px;touch-action:manipulation}
 .rotation-control label{font-size:11px;color:#b9afaa}.rotation-control output{font:11px ui-monospace,monospace;color:#e9dfd9;font-variant-numeric:tabular-nums}
 .rotation-control input{grid-column:1/-1;width:100%;margin:0;height:18px;accent-color:#e96e49;cursor:pointer;touch-action:pan-y}.rotation-control input:focus-visible{outline:2px solid #eee;outline-offset:3px}
-#stats{top:138px}@media(max-width:600px){.rotation-control{right:16px;width:144px;top:max(12px,env(safe-area-inset-top))}}
+#maxLights[hidden]{display:none}#stats{top:138px}@media(max-width:600px){.rotation-control{right:16px;width:144px;top:max(12px,env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -23,6 +23,7 @@ canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;
 <button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
 <button id="lime" class="lime" aria-label="Giallo fluo" aria-pressed="false" title="Giallo fluo"><span class="swatch"></span></button>
 <button id="quality" title="Qualità adattiva / massima">Auto</button>
+<button id="maxLights" type="button" aria-pressed="true" aria-label="Ottimizzazione luci in Max" title="Attiva o disattiva le luci ottimizzate di Max" hidden>Luci rapide</button>
 <button id="flashes" title="Attiva o disattiva i lampi" aria-label="Lampi" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-8l1-8Z"/></svg></button>
 <button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
 <button id="full" title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
@@ -760,9 +761,11 @@ const encoded=floatRT?0:1;
 function zeroFluid(rt){gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);gl.viewport(0,0,fluidW,fluidH);gl.clearColor(encoded*.5,encoded*.5,encoded*.5,1.);gl.clear(gl.COLOR_BUFFER_BIT);}
 for(const rt of [...velocity,advected,divRT,...pressureRT])zeroFluid(rt);
 let layers,sceneRT,brightRT,blurX,blurY,bw,bh;
-function gpuPassPlan(n,d,max){
+let maxLightsOptimized=true;
+try{maxLightsOptimized=localStorage.getItem("braci-max-lights")!=="original";}catch(_){}
+function gpuPassPlan(n,d,max,optimized=maxLightsOptimized){
  const immersion=1-Math.max(0,Math.min(1,(d-.52)/2.58));
- return max?{shadowCount:n,radialCount:n,pressureIterations:14,fluidInterval:0,shadowInterval:0,radialInterval:0,splatLimit:10}:
+ return max?{shadowCount:optimized?Math.round(n*.30):n,radialCount:optimized?Math.round(n*.34):n,pressureIterations:14,fluidInterval:0,shadowInterval:0,radialInterval:0,splatLimit:10}:
   {shadowCount:Math.round(n*(.43-.12*immersion)),radialCount:Math.round(n*(.46-.11*immersion)),
    pressureIterations:n<225000?6:immersion>.55?7:9,fluidInterval:n<225000?1/33:1/40,shadowInterval:n<225000?1/32:1/43,radialInterval:n<225000?1/34:1/48,
    splatLimit:7.5-2.0*immersion};
@@ -783,7 +786,7 @@ function tuneFrameBudget(ms,windows,quality,floor,n,min,max){
  }
  return {quality,count:n};
 }
-let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity;
+let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity,lightFrame=0,lightRefresh=false;
 const lastRadialCenter=[100,100,100];
 let perfAvg=16.667,slowWindows=0,fastWindows=0,perfElapsed=0;
 let resizePending=false;
@@ -995,7 +998,16 @@ document.getElementById("flashes").onclick=()=>{
  activePulses=[];clusterLeft=0;nextFlash=flashClock+.5/flashFrequency;advanceFlashes(0);
  if(paused&&ready)run(0);
 };
-document.getElementById("quality").onclick=()=>{maxQuality=!maxQuality;document.getElementById("quality").textContent=maxQuality?"Max":"Auto";if(maxQuality){count=MAX;renderQuality=1;}requestResize();};
+const qualityButton=document.getElementById("quality"),maxLightsButton=document.getElementById("maxLights");
+function updateLightMode(){
+ qualityButton.textContent=maxQuality?"Max":"Auto";
+ maxLightsButton.hidden=!maxQuality;
+ maxLightsButton.setAttribute("aria-pressed",String(maxLightsOptimized));
+ maxLightsButton.textContent=maxLightsOptimized?"Luci rapide":"Luci originali";
+}
+function invalidateLightMaps(){lastShadow=lastRadial=-Infinity;lightRefresh=true;}
+qualityButton.onclick=()=>{maxQuality=!maxQuality;if(maxQuality){count=MAX;renderQuality=1;}updateLightMode();invalidateLightMaps();requestResize();};
+maxLightsButton.onclick=()=>{maxLightsOptimized=!maxLightsOptimized;try{localStorage.setItem("braci-max-lights",maxLightsOptimized?"optimized":"original");}catch(_){}updateLightMode();invalidateLightMaps();};
 const pause=document.getElementById("pause");
 function toggle(){paused=!paused;pause.setAttribute("aria-label",paused?"Riprendi":"Pausa");pause.title=paused?"Riprendi":"Pausa";pause.innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';}
 pause.onclick=toggle;
@@ -1056,22 +1068,27 @@ function run(dt=0,viewOnly=false){
  gl.drawArrays(gl.POINTS,0,count);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);
  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
  activeState=next;
+ }
+ if(!viewOnly||lightRefresh){
+ const alternate=maxQuality&&maxLightsOptimized;
+ const mapTurn=(++lightFrame)&1;
  // Directional fill and radial source shadows are independent depth maps of the same particles.
  for(let i=0;i<5;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null);}
- if(t-lastShadow>=budget.shadowInterval*1.32-.0004){
+ if((!alternate||mapTurn===0||lastShadow===-Infinity)&&t-lastShadow>=budget.shadowInterval*1.32-.0004){
    setupRT(shadow,shadowSize,shadowSize);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(light);gl.bindVertexArray(particleVAO[activeState]);
    gl.uniform1f(L.psize,4.0);gl.uniform1f(L.weight,(floatRT?.046:.022)*1000000/budget.shadowCount);
    gl.drawArrays(gl.POINTS,0,budget.shadowCount);lastShadow=t;
  }
  const sourceTravel=Math.hypot(core[0]-lastRadialCenter[0],core[1]-lastRadialCenter[1],core[2]-lastRadialCenter[2]);
- if(refreshRadial(t-lastRadial,budget.radialInterval,sourceTravel,count)){
+ if((!alternate||mapTurn===1||lastRadial===-Infinity)&&refreshRadial(t-lastRadial,budget.radialInterval,sourceTravel,count)){
    setupRT(deep,radialSize,radialSize);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(radial);gl.bindVertexArray(particleVAO[activeState]);gl.uniform3fv(R.core,core);
    gl.uniform1f(R.psize,2.85);gl.uniform1f(R.weight,(floatRT?.058:.028)*1000000/budget.radialCount);
    gl.drawArrays(gl.POINTS,0,budget.radialCount);lastRadial=t;
    lastRadialCenter[0]=core[0];lastRadialCenter[1]=core[1];lastRadialCenter[2]=core[2];
  }
+ lightRefresh=false;
  }
  for(let i=0;i<5;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null);}
  // Back-to-front compositing via four weighted-depth accumulators.
@@ -1122,7 +1139,7 @@ function frame(now){
  rotationSpeed+=(rotationTarget-rotationSpeed)*(1.-Math.exp(-dt*5.));
  advanceSpin(dt);
  run(dt);ready=true;
- }else if(cameraMoved||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
+ }else if(cameraMoved||lightRefresh||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
  if(raw>.002&&raw<.16&&!paused&&!maxQuality){
    perfAvg+=(1000*raw-perfAvg)*.11;perfElapsed+=raw;
    if(perfElapsed>=.48){
