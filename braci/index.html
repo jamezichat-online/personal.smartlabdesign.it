@@ -16,7 +16,7 @@
 <body>
 <canvas id="scene" aria-label="Massa tridimensionale di particelle turbolente e incandescenti"></canvas>
 <div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Liquid filament</span></div>
-<div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="5" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
+<div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="10" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
 <div id="stats"></div>
 <div class="bar"><span class="hint">Sfiora la materia per alimentare il nucleo.</span><div class="tools">
 <button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
@@ -240,7 +240,7 @@ vec3 pressureWave(vec3 p,vec4 pulse,vec4 wave){
 }
 // The slider grows both the radial pull and the reach of the burning sphere.
 float captureEnvelope(float r,float speed){
- float reach=.70+.1275*(clamp(speed,1.,5.)-1.);
+ float reach=.70+.1275*(clamp(speed,1.,5.)-1.)+.13*smoothstep(5.,10.,speed);
  return (1.-smoothstep(reach*.36,reach,r))/(1.+r*r*1.65);
 }
 float captureMagnitude(float r,float speed,float boost){
@@ -299,7 +299,7 @@ void main(){
  vec3 n=radial/max(.065,radiusToCore);
  vec3 sideways=swirl-n*dot(swirl,n);
  // Keep capture curved and legible, rather than flinging the new grains past the center.
- float orbitalLimit=1.20+.13*rotationSpeed;
+ float orbitalLimit=1.20+.13*min(5.,rotationSpeed)+.045*max(0.,rotationSpeed-5.);
  float captureBlend=smoothstep(.04,.40,attraction);
  swirl-=sideways*(1.-min(1.,orbitalLimit/max(.001,length(sideways))))*captureBlend;
  vec3 desired=swirl*mobility+pull*mix(mobility,1.,attraction*.68)*(1.-.86*smoothstep(.35,2.1,pressure))-off*spring+shock;
@@ -410,6 +410,11 @@ uniform sampler2D shadowMap,radialLow,radialHigh;
 uniform vec3 core;
 uniform vec2 aspect;uniform float ps,weight,time,hue,flashGlow;
 out vec3 rgb;out float tau;out vec4 slice;
+vec2 coreLightFalloff(float radius){
+ // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
+ float r2=radius*radius;
+ return vec2(.63+1.14*exp(-r2*5.0),.24+2.01*exp(-r2*4.50));
+}
 void main(){
  vec3 w=a.xyz;
  vec3 p=w;
@@ -447,10 +452,13 @@ void main(){
  float ridge=pow(1.-abs(sin(wave)),6.);
  float folds=.50+.50*n3(w*5.2+vec3(time*.07,-time*.08,time*.06));
  float incident=(.36+.70*min(1.7,flashGlow))/(.28+r*r*1.65);
- vec3 scattered=tint*incident*trans*phase*(.62+ridge*.82)*folds;
+ vec2 coreLight=coreLightFalloff(r);
+ vec3 scattered=tint*incident*trans*phase*(.62+ridge*.82*coreLight.y)*folds;
  // Broad orange flare, kept separate from the subdued quiet ember.
  float hot=pow(max(0.,h-.09),1.47);
- vec3 incandescent=tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92;
+ // The pressure flash still lights the particles it reaches; it is not clipped to the core.
+ float steadyGain=mix(coreLight.x,1.,smoothstep(.055,.34,b.w));
+ vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
  rgb=ash+incandescent+ash*tint*h*.55+scattered;
  tau=a.w*weight*(.88+.12*lit);
@@ -775,7 +783,7 @@ cvs.addEventListener("pointercancel",()=>hover=false);
 cvs.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")hover=false;});
 const rotation=document.getElementById("rotation"),rotationValue=document.getElementById("rotationValue");
 rotation.addEventListener("input",()=>{
- rotationTarget=Math.max(.5,Math.min(5,Number(rotation.value)||1));
+ rotationTarget=Math.max(.5,Math.min(10,Number(rotation.value)||1));
  rotationValue.value=rotationTarget.toFixed(1)+"×";
  rotation.setAttribute("aria-valuetext",rotationTarget.toFixed(1)+" volte");
 });
