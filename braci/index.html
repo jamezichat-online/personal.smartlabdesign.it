@@ -238,6 +238,14 @@ vec3 pressureWave(vec3 p,vec4 pulse,vec4 wave){
  float amplitude=5.5*sqrt(pulse.w)*(band+wake)*anisotropy/(1.+.38*r*r);
  return dir*amplitude*smoothstep(.025,.12,r);
 }
+// The slider grows both the radial pull and the reach of the burning sphere.
+float captureEnvelope(float r,float speed){
+ float reach=.70+.1275*(clamp(speed,1.,5.)-1.);
+ return (1.-smoothstep(reach*.36,reach,r))/(1.+r*r*1.65);
+}
+float captureMagnitude(float r,float speed,float boost){
+ return clamp(r-.165,-.13,.69)*(3.30*speed+1.15*boost)*captureEnvelope(r,speed);
+}
 // Soft radial mobility: the center remains energetic while the distant matter is almost suspended.
 float mobilityAt(float distanceToCore){
  return mix(.045,1.,1.-smoothstep(.34,1.38,distanceToCore));
@@ -267,9 +275,9 @@ void main(){
  float restoring=mix(.95,.50,proximity);
  // Softened magnetic entrainment: strong close to the sphere, negligible outside
  // its immediate influence. A small equilibrium radius prevents singular collapse.
- float attraction=exp(-radiusToCore*radiusToCore*8.9)*(1.-smoothstep(.65,1.04,radiusToCore));
+ float attraction=captureEnvelope(radiusToCore,rotationSpeed);
  float coupled=1.12+.94*magneticBoost*attraction;
- vec3 pull=toCore/max(.065,radiusToCore)*(radiusToCore-.16)*attraction*(.50+1.85*magneticBoost);
+ vec3 pull=toCore/max(.065,radiusToCore)*captureMagnitude(radiusToCore,rotationSpeed,magneticBoost);
  // The pressure front overrides radial suspension only for the duration of a burst.
  vec3 shock=pressureWave(w,flash0,wave0)+pressureWave(w,flash1,wave1)+pressureWave(w,flash2,wave2);
  float pressure=length(shock);
@@ -278,7 +286,7 @@ void main(){
  // the more it recoils after the front has passed, then returns to quiet suspension.
  float recovery=smoothstep(.075,.32,length(off));
  float spring=mix(restoring*mobility,1.65,recovery);
- float orbitGrip=1.-smoothstep(.20,.62,radiusToCore);
+ float orbitGrip=max(1.-smoothstep(.20,.62,radiusToCore),attraction*.91);
  spring*=mix(1.,.28,orbitGrip);
  // Wind fibers in helical orbits around the moving nucleus, not a rigid rotation of the cloud.
  vec3 windingAxis=spinAxis;
@@ -286,15 +294,24 @@ void main(){
  float wrap=exp(-radiusToCore*radiusToCore*3.1)*(1.-smoothstep(.72,1.22,radiusToCore));
  vec3 winding=cross(windingAxis,radial)*spinAngular*.92*wrap;
  winding+=windingAxis*.10*sin(radiusToCore*8.-spinClock*.8)*wrap;
- vec3 desired=(fluid*coupled+pull+winding)*mobility-off*spring+shock;
+ // Pull carries selected outer particles inwards without speeding up the idle fog.
+ vec3 swirl=fluid*coupled+winding;
+ vec3 n=radial/max(.065,radiusToCore);
+ vec3 sideways=swirl-n*dot(swirl,n);
+ // Keep capture curved and legible, rather than flinging the new grains past the center.
+ float orbitalLimit=1.20+.13*rotationSpeed;
+ float captureBlend=smoothstep(.04,.40,attraction);
+ swirl-=sideways*(1.-min(1.,orbitalLimit/max(.001,length(sideways))))*captureBlend;
+ vec3 desired=swirl*mobility+pull*mix(mobility,1.,attraction*.68)*(1.-.86*smoothstep(.35,2.1,pressure))-off*spring+shock;
  float response=7.1+8.8*magneticBoost*attraction+5.0*min(1.,pressure);
  v=mix(v,desired,1.-exp(-dt*response));
  float maxSpeed=max(mix(.055,4.8*(1.+.65*max(0.,rotationSpeed-1.)*wrap),pow(mobility,1.8)),.055+pressure*1.12+recovery*.44);
  v*=min(1.,maxSpeed/max(.001,length(v)));
  off+=v*dt;
  float stretch=length(off);
- if(stretch>.67){
-   off*=.67/stretch;
+ float stretchLimit=.67+.34*smoothstep(.04,.44,attraction)*clamp((rotationSpeed-1.)*.25,0.,1.);
+ if(stretch>stretchLimit){
+   off*=stretchLimit<=.6701 ? stretchLimit/stretch : mix(1.,stretchLimit/stretch,1.-exp(-dt*32.));
    v-=normalize(off)*max(0.,dot(v,normalize(off)));
  }
  w=rest+off;
