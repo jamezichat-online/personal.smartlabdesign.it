@@ -539,7 +539,12 @@ void main(){
  vec3 lowEmber=mix(vec3(.81,.021,.005),vec3(.39,.65,.005),hue);
  vec3 hotEmber=mix(vec3(1.,.32,.061),vec3(.81,1.,.12),hue);
  vec3 afterglow=mix(lowEmber,hotEmber,smoothstep(.22,.91,b.y))*tail*1.55;
- rgb=ash+incandescent+ash*tint*h*.55+scattered+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
+ // Light the smoke itself as the flash arrives. Only the local, current wave contributes;
+ // cooling embers and absolute flash energy cannot brighten untouched parts of the cloud.
+ float reachedLight=1.-exp(-max(0.,b.w)*1.80);
+ vec3 flashColor=mix(vec3(1.,.32,.19),vec3(.84,1.,.34),hue);
+ vec3 flashSmoke=flashColor*reachedLight*(.63+1.24*lit)*(.78+.22*trans);
+ rgb=ash+incandescent+ash*tint*h*.55+scattered+flashSmoke+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
  float wanted=clamp(ps*perspective*grainDiameter(b.z,h),.25,mix(11.,6.15,smoothstep(1.3,4.,cameraDistance)));
  // Subpixel grains conserve coverage via energy below, rather than snapping to the same apparent size.
  gl_PointSize=clamp(wanted,1.,splatLimit);
