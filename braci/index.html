@@ -835,20 +835,24 @@ function resize(){
 }
 let mouse=[0,0],hover=false,core=[0,0,0],force=[0,0,0],lastCore=[0,0,0],energy=0,t=0,last=0;
 // A randomly wandering 3D focus: depth is smooth and independent of the screen-plane cursor.
-let depthFocus=0,depthGoal=0,depthTimer=0,depthTravel=0,wasHover=false;
+let depthFocus=0,depthGoal=0,depthFrom=0,depthAge=0,depthDuration=.55,depthHold=.24,depthTravel=0,wasHover=false;
 function advanceDepth(dt){
  if(hover){
-  depthTimer-=dt;
-  if(!wasHover||depthTimer<=0||depthTravel>.38){
-   const sign=(Math.random()<.54&&Math.abs(depthGoal)>.07)?-Math.sign(depthGoal):(Math.random()<.5?-1:1);
-   depthGoal=sign*(.26+Math.random()*(sign<0?.58:.42));
-   depthTimer=.43+Math.random()*.94;depthTravel=0;
+  depthAge+=dt;
+  const landed=depthAge>=depthDuration;
+  // A fast sweep may request an excursion, but must let the current dive take shape.
+  const swept=depthTravel>.22&&depthAge>=depthDuration*.82;
+  if(!wasHover||swept||(landed&&depthAge>=depthDuration+depthHold)){
+   const side=Math.abs(depthGoal)>.12&&Math.random()<.85?-Math.sign(depthGoal):(Math.random()<.5?-1:1);
+   depthFrom=depthFocus;
+   depthGoal=side*(.66+Math.random()*.27);
+   depthDuration=.50+Math.random()*.29;depthHold=.17+Math.random()*.30;
+   depthAge=0;depthTravel=0;
   }
-  const cap=Math.min(.81,.85*Math.sqrt(Math.max(.10,1.-.58*(mouse[0]*mouse[0]+mouse[1]*mouse[1]))));
-  const z=Math.max(-cap,Math.min(cap,depthGoal));
-  depthFocus+=(z-depthFocus)*(1.-Math.exp(-dt*3.9));
+  const u=Math.min(1,depthAge/depthDuration);
+  depthFocus=depthFrom+(depthGoal-depthFrom)*u*u*(3.-2.*u);
  }else{
-  depthFocus+=(.35*Math.cos(t*.32)-.08-depthFocus)*(1.-Math.exp(-dt*2.1));
+  depthFocus+=(.29*Math.cos(t*.32)-.05-depthFocus)*(1.-Math.exp(-dt*2.1));
  }
  wasHover=hover;
 }
@@ -950,16 +954,28 @@ function pointer(e){
  if(rr>.74){x*=.74/rr;y*=.74/rr;}
  depthTravel+=Math.hypot(x-mouse[0],y-mouse[1]);mouse=[x,y];
 }
+function coreRayDepth(a,b,focus,near){
+ // Clip the cursor ray to the interior of the same ellipsoid that bounds the core.
+ const ax=a[0]/.84,ay=a[1]/.78,az=a[2]/.90,bx=b[0]/.84,by=b[1]/.78,bz=b[2]/.90;
+ const qa=bx*bx+by*by+bz*bz,qb=ax*bx+ay*by+az*bz,qc=ax*ax+ay*ay+az*az-.96*.96;
+ const mid=-qb/qa, disc=qb*qb-qa*qc;
+ if(disc<=0)return Math.min(mid,near);
+ const half=Math.sqrt(disc)/qa;
+ const lo=mid-half,hi=Math.min(mid+half,near);
+ return hi<=lo?hi:lo+(hi-lo)*(.5+.5*focus);
+}
 function pointerInWorld(){
- const z=Math.min(depthFocus,viewDistance-.24);
  const u=Math.max(0,Math.min(1,(viewDistance-.42)/3.38));
  const lens=.64+.36*u*u*(3-2*u);
- const depthFactor=.095*(viewDistance-z)/lens;
- let x=mouse[0]*depthFactor,y=mouse[1]*depthFactor;
+ const mx=mouse[0]*.095/lens,my=mouse[1]*.095/lens;
  const pitch=viewPitch+.075*Math.sin(t*.21),yaw=viewYaw+.13*Math.sin(t*.27);
  const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
- const rotatedY=y*cp-z*sp,rotatedZ=y*sp+z*cp;
- return [x*cy-rotatedZ*sy,rotatedY,x*sy+rotatedZ*cy];
+ const ax=mx*viewDistance,ay=my*viewDistance*cp,az=my*viewDistance*sp;
+ const a=[ax*cy-az*sy,ay,ax*sy+az*cy];
+ const bx=-mx,by=-my*cp-sp,bz=cp-my*sp;
+ const b=[bx*cy-bz*sy,by,bx*sy+bz*cy];
+ const z=coreRayDepth(a,b,depthFocus,viewDistance-.19);
+ return [a[0]+b[0]*z,a[1]+b[1]*z,a[2]+b[2]*z];
 }
 function endDrag(e,resume){
  if(dragPointer!==e.pointerId)return;
