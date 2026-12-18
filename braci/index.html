@@ -16,7 +16,7 @@
 <body>
 <canvas id="scene" aria-label="Massa tridimensionale di particelle turbolente e incandescenti"></canvas>
 <div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Liquid filament</span></div>
-<div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="3" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
+<div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="5" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
 <div id="stats"></div>
 <div class="bar"><span class="hint">Sfiora la materia per alimentare il nucleo.</span><div class="tools">
 <button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
@@ -693,7 +693,7 @@ function rotateOrientation(angle){
 }
 function advanceSpin(dt){
  // Integrate an actual angular phase: 2–5 full turns before gradual axis precession.
- spinAngular=Math.min(25,(3.8+energy*1.7)*(1.+1.45*spinDrive)*rotationSpeed);
+ spinAngular=Math.min(25,(3.8+energy*1.7)*(1.+1.45*spinDrive))*rotationSpeed;
  let remaining=dt*spinAngular;
  while(remaining>1e-8){
   const limit=spinSteering?TAU*.65:TAU*spinCycleTurns;
@@ -758,7 +758,7 @@ cvs.addEventListener("pointercancel",()=>hover=false);
 cvs.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")hover=false;});
 const rotation=document.getElementById("rotation"),rotationValue=document.getElementById("rotationValue");
 rotation.addEventListener("input",()=>{
- rotationTarget=Math.max(.5,Math.min(3,Number(rotation.value)||1));
+ rotationTarget=Math.max(.5,Math.min(5,Number(rotation.value)||1));
  rotationValue.value=rotationTarget.toFixed(1)+"×";
  rotation.setAttribute("aria-valuetext",rotationTarget.toFixed(1)+" volte");
 });
