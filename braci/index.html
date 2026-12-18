@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark"><title>BRACI — Volumetric · Retention</title>
+<meta name="color-scheme" content="dark"><title>BRACI — Volumetric · No Burst</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090807'/%3E%3Cpath d='M32 6C39 20 24 24 40 33C46 26 45 19 46 16C61 37 52 54 32 58C12 54 6 39 19 23C17 35 25 36 27 31C20 22 31 16 32 6Z' fill='%23ff391e'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090807;color:#c0b9b6;font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}.top{position:fixed;top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));pointer-events:none;display:flex;align-items:center;gap:12px}.brand{font-weight:600;letter-spacing:.24em;font-size:12px;color:#ded6d1}.sub{color:#7d7470;font-size:10px;letter-spacing:.05em}.bar{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hint{font-size:11px;color:#8e8580;line-height:1.55}.tools{pointer-events:auto;display:flex;gap:8px;align-items:center}button{border:1px solid #ffffff1e;background:#181514b0;color:#d9d4d0;display:grid;place-items:center;min-width:42px;height:42px;border-radius:100px;padding:0 12px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}button:hover{background:#292420}button:focus-visible{outline:2px solid #eee;outline-offset:3px}button[aria-pressed=true]{border-color:#b9aaa3}.swatch{width:11px;height:11px;border-radius:50%;background:#ff3619;box-shadow:0 0 12px #ff37195c}.lime .swatch{background:#dbff00;box-shadow:0 0 12px #dbff0066}.error{position:fixed;inset:40% 10% auto;text-align:center;line-height:1.6}#stats{font:10px ui-monospace,monospace;color:#746d69;position:fixed;right:24px;top:24px;pointer-events:none;opacity:0;transition:opacity .2s}body.showstats #stats{opacity:1}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.top{left:16px;gap:8px}.sub{display:none}.bar{left:16px;right:16px}.hint{max-width:145px}.tools{gap:5px}button{min-width:40px;height:40px;padding:0 10px}#quality{display:none}}@media(max-width:380px){.hint{display:none}.bar{justify-content:flex-end}}
@@ -16,7 +16,7 @@ canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="Nebulosa interattiva. Trascina per ruotare la vista, usa la rotella per entrare nella nube."></canvas>
-<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Volumetric · Retention</span></div>
+<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Volumetric · No Burst</span></div>
 <div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="10" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
 <div id="stats"></div>
 <div class="bar"><span class="hint">Sfiora per alimentare · Trascina per ruotare · Rotella per entrare</span><div class="tools">
@@ -209,7 +209,7 @@ layout(location=7)in vec4 leftV;layout(location=8)in vec4 rightV;
 layout(location=9)in vec4 oldP;
 uniform int liveCount,fluxFrame;
 uniform float fluxClock,fluxAgitation;
-uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core,coreDelta;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
+uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
 uniform vec3 spinAxis;uniform float spinAngular;
 uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
 uniform vec4 wave0,wave1,wave2;    // oriented direction xyz + age in seconds
@@ -273,7 +273,7 @@ float captureEnvelope(float r,float speed){
 float captureMagnitude(float r,float speed,float boost){
  float ramp=smoothstep(.70,10.,speed);
  float pull=3.45*speed*(1.+.27*ramp)+1.15*boost;
- return clamp(r-.064,0.,.69)*pull*captureEnvelope(r,speed);
+ return clamp(r-.064,-.048,.69)*pull*captureEnvelope(r,speed);
 }
 // Rotation packs captured fibers into uneven helical folds instead of closing a solid shell.
 vec3 spinPacking(vec3 radial,float r,vec3 axis,float clock,float speed){
@@ -284,7 +284,7 @@ vec3 spinPacking(vec3 radial,float r,vec3 axis,float clock,float speed){
  float shape=sin(twist+.68*sin(dot(radial,vec3(-7.,3.8,9.1))+clock*.31));
  float target=.16+.063*shape+.045*sin(axial*15.-clock*.62+shape);
  float strength=drive*captureEnvelope(r,speed)*smoothstep(.082,.20,r);
- return -radial/max(.08,r)*clamp((r-target)*1.45,0.,.91)*strength;
+ return -radial/max(.08,r)*clamp((r-target)*1.45,-.14,.91)*strength;
 }
 // Soft radial mobility: the center remains energetic while the distant matter is almost suspended.
 float mobilityAt(float distanceToCore){
@@ -303,7 +303,7 @@ vec3 foldWake(vec3 radial,vec3 travel,vec3 spin){
  // Uneven lobes and a variable radius keep the folds from becoming a fixed tube.
  float target=.17+.060*dot(side/max(.06,width),spin)+.055*smoothstep(-.56,-.11,along);
  float grip=trail*(1.-smoothstep(.31,.53,width))*drive;
- return -side/max(.075,width)*clamp((width-target)*3.,0.,.72)*grip*.92;
+ return -side/max(.075,width)*clamp((width-target)*3.,-.24,.72)*grip*.92;
 }
 void main(){
  float t=time;
@@ -324,16 +324,9 @@ void main(){
  float cycle=smoothstep(.04,.40,phase)*(1.-smoothstep(.66,.98,phase));
  float mobileRibbon=step(.49,groupSeed);
  float transfer=mobileRibbon*cycle*(.52+.48*fluxAgitation);
- // Density still recycles with agitation; the geometric return is independent of
- // the flash envelope, preventing a synchronized rebound as each flash fades.
- float geometricTransfer=mobileRibbon*cycle*.64;
- rest=mix(rest,core+rest*.51,geometricTransfer*.74);
- vec3 oldRelative=oldP.xyz-(core-coreDelta);
- float oldRadius=length(oldRelative);
- float reachShift=.27*smoothstep(1.,9.,rotationSpeed);
- float retention=prevO.w>0.?1.-smoothstep(.68+reachShift,1.40+reachShift,oldRadius):0.;
- // Different ribbon groups settle on different orbital radii, avoiding one hard shell.
- float holdRadius=.09+.19*groupSeed;
+ // The same birth-space ribbon is advected toward the force, then expands out again.
+ // Translation and contraction are continuous even across the cycle boundary.
+ rest=mix(rest,core+rest*.51,transfer*.74);
  float pulse=max(flash0.w,max(flash1.w,flash2.w));
  float radiusPrev=length(oldP.xyz-core);
  // Half-rate expensive update in remote, nearly stationary material only.
@@ -351,10 +344,7 @@ void main(){
  }
  vec3 off=prevO.xyz;
  vec3 v=prevV.xyz;
- // Captured fibres integrate their actual previous positions rather than inheriting
- // the outward motion of a recycled anchor. Peripheral material retains its drift.
- vec3 w=mix(rest+off,oldP.xyz,retention);
- off=w-rest;
+ vec3 w=rest+off;
  // Particles follow the continuous projected velocity field with viscous drag.
  // A gentle elastic memory preserves long filaments without rigid grouping.
  vec3 fluid=velocityAt(liquid,w);
@@ -374,7 +364,7 @@ void main(){
  float gripSpeed=min(10.,rotationSpeed+drive*3.7);
  float attraction=captureEnvelope(radiusToCore,gripSpeed);
  float coupled=1.12+.94*magneticBoost*attraction;
- vec3 pull=toCore/max(.065,radiusToCore)*captureMagnitude(radiusToCore,gripSpeed,magneticBoost)*mix(1.,.73,min(1.,drive))*smoothstep(holdRadius,holdRadius+.11,radiusToCore);
+ vec3 pull=toCore/max(.065,radiusToCore)*captureMagnitude(radiusToCore,gripSpeed,magneticBoost)*mix(1.,.73,min(1.,drive));
  // Elastic memory retains coherence after ordinary stretching and dragging.
  float recovery=smoothstep(.075,.32,length(off));
  float spring=mix(restoring*mobility*.60,.88,recovery);
@@ -391,7 +381,7 @@ void main(){
  // Short-range change in momentum from the moving sphere, strongest in its wake.
  float trailBias=.75+.25*dot(toCore,cursorForce)/max(.001,radiusToCore*travel);
  vec3 carry=cursorForce*(.28+.57*tow)*attraction*trailBias;
- vec3 n=radial/max(.0001,radiusToCore);
+ vec3 n=radial/max(.065,radiusToCore);
  vec3 sideways=swirl-n*dot(swirl,n);
  // Keep capture curved and legible, rather than flinging the new grains past the center.
  float orbitalLimit=1.20+.13*min(5.,rotationSpeed)+.045*max(0.,rotationSpeed-5.);
@@ -406,10 +396,6 @@ void main(){
  float drift=smoothstep(.45,1.19,radiusToCore)*(1.-.54*smoothstep(1.38,2.1,radiusToCore));
  desired+=cross(n,eddy)*(.148*drift);
  desired+=foldWake(radial,cursorForce,windingAxis)+spinPacking(radial,radiusToCore,windingAxis,spinClock,gripSpeed);
- // Outward spring, advection and carry cannot overcome the orbital capture.
- vec3 coreMotion=coreDelta/max(.001,dt);
- float outward=dot(desired-coreMotion,n);
- desired-=n*max(0.,outward)*retention;
  // Fast engagement, slower release only for tangential momentum.
  float engage=drive*sqrt(attraction);
  float response=8.+19.*engage;
@@ -443,25 +429,10 @@ void main(){
  float stretch=length(off);
  float stretchLimit=.77+.28*smoothstep(.04,.44,attraction)*clamp((rotationSpeed-1.)*.25,0.,1.);
  if(stretch>stretchLimit){
-   float correction=stretchLimit<=.6701 ? stretchLimit/stretch : mix(1.,stretchLimit/stretch,1.-exp(-dt*32.));
-   off*=mix(correction,1.,retention);
-   v-=normalize(off)*max(0.,dot(v,normalize(off)))*(1.-retention);
+   off*=stretchLimit<=.6701 ? stretchLimit/stretch : mix(1.,stretchLimit/stretch,1.-exp(-dt*32.));
+   v-=normalize(off)*max(0.,dot(v,normalize(off)));
  }
  w=rest+off;
- if(prevO.w>0. && dt>0. && retention>.001 && oldRadius>.0001){
-   // Integrate an orbit without the Euler step creating centrifugal drift.
-   // In the captured region the new radius can shrink, but never expand.
-   vec3 prevDirection=oldRelative/oldRadius;
-   float radialStep=dot(v*dt-coreDelta,prevDirection);
-   float targetRadius=max(min(oldRadius,holdRadius),oldRadius+min(0.,radialStep));
-   vec3 newRelative=w-core;
-   float newRadius=length(newRelative);
-   if(newRadius>.0001 && newRadius>targetRadius){
-     w=core+newRelative*mix(1.,targetRadius/newRadius,retention);
-   }
-   off=w-rest;
-   v=mix(v,(w-oldP.xyz)/dt,retention);
- }
  vec3 d=w-core;
  float r=length(d);
  float grain=n3(w*13.2+vec3(slow*.26,-slow*.21,slow*.16));
@@ -1105,7 +1076,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
 const voxel=program(voxelVS,voxelFS),volumeLight=program(screenVS,volumeLightFS),volumeRay=program(screenVS,volumeRayFS);
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
-const S=loc(sim,"liveCount fluxFrame fluxClock fluxAgitation time dt spinClock core coreDelta cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
+const S=loc(sim,"liveCount fluxFrame fluxClock fluxAgitation time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
  D=loc(draw,"screenScale drawCount shadowMap radialLow radialHigh litVolume useVolume core radialOrigin aspect viewAngles cameraDistance viewCoreZ splatLimit ps weight time hue flashGlow"),
  PC=loc(persistentCore,"core aspect viewAngles time cameraDistance corePixels hue"),
  C=loc(compose,"a b c d volumeImage volumeVisibility useVolume"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
@@ -1222,7 +1193,7 @@ function resize(){
  scale=Math.min(w,h)*.280;ratio=w/h;
  sizeScale=Math.max(.94,Math.min(1.62,Math.min(w,h)/720));gl.bindFramebuffer(gl.FRAMEBUFFER,null);ready=false;
 }
-let mouse=[0,0],hover=false,core=[0,0,0],coreDelta=[0,0,0],force=[0,0,0],lastCore=[0,0,0],energy=0,t=0,last=0;
+let mouse=[0,0],hover=false,core=[0,0,0],force=[0,0,0],lastCore=[0,0,0],energy=0,t=0,last=0;
 // A randomly wandering 3D focus: depth is smooth and independent of the screen-plane cursor.
 let depthFocus=0,depthGoal=0,depthFrom=0,depthAge=0,depthDuration=.55,depthHold=.24,depthTravel=0,wasHover=false;
 function advanceDepth(dt){
@@ -1522,7 +1493,7 @@ function run(dt=0,viewOnly=false){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1i(S.liveCount,count);
  gl.uniform1i(S.fluxFrame,fluxFrame++);gl.uniform1f(S.fluxClock,fluxClock);gl.uniform1f(S.fluxAgitation,fluxAgitation);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
- gl.uniform3fv(S.core,core);gl.uniform3fv(S.coreDelta,coreDelta);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);gl.uniform3fv(S.spinAxis,spinAxis);gl.uniform1f(S.spinAngular,spinAngular);
+ gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);gl.uniform3fv(S.spinAxis,spinAxis);gl.uniform1f(S.spinAngular,spinAngular);
  [S.flash0,S.flash1,S.flash2].forEach((loc,i)=>gl.uniform4fv(loc,pulseUniforms[i]));
  [S.wave0,S.wave1,S.wave2].forEach((loc,i)=>gl.uniform4fv(loc,waveUniforms[i]));
  bindTex(0,velocity[velocityIndex].tex[0],S.liquid);
@@ -1628,13 +1599,12 @@ function frame(now){
  advanceDepth(dt);
  if(hover||dragPointer!==null)roamActive=false;
  const target=dragPointer!==null?core:hover?pointerInWorld():advanceCoreRoam(dt);
- for(let i=0;i<3;i++)core[i]+=(target[i]-core[i])*(1-Math.exp(-dt*5.1));
- boundCore(core);
  for(let i=0;i<3;i++){
-  coreDelta[i]=core[i]-lastCore[i];
-  force[i]+=(Math.max(-3.5,Math.min(3.5,coreDelta[i]/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
+  core[i]+=(target[i]-core[i])*(1-Math.exp(-dt*5.1));
+  force[i]+=(Math.max(-3.5,Math.min(3.5,(core[i]-lastCore[i])/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
   lastCore[i]=core[i];
  }
+ boundCore(core);
  hue+=(targetHue-hue)*(1-Math.exp(-dt*4));
  advanceFlashes(dt);
  const drive=Math.min(1.65,flashGlow);
@@ -1662,7 +1632,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 resize();
-window.__braci={get state(){return {count,poolFraction,fluxClock,fluxAgitation,volumetric:volumetricEnabled,volumeGrid:volumetricEnabled?80:0,volumeWidth,volumeHeight,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:false,orbitalRetention:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;requestResize();}};
+window.__braci={get state(){return {count,poolFraction,fluxClock,fluxAgitation,volumetric:volumetricEnabled,volumeGrid:volumetricEnabled?80:0,volumeWidth,volumeHeight,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:false,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;requestResize();}};
 requestAnimationFrame(frame);
 }catch(e){fail(e.message||e);}
 })();
