@@ -424,6 +424,14 @@ vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
  float steady=1.-.78*buried*outside*exp(-radius*radius*9.2);
  return vec2(foreground,steady);
 }
+vec3 focusEmission(float r,float heat,float hue,float visibility){
+ // A white-hot heart embedded in the same live grains, never an overlaid sphere.
+ float pin=exp(-r*r*27.)*(1.-smoothstep(.20,.35,r));
+ float fuel=smoothstep(.22,.62,heat);
+ vec3 gold=mix(vec3(1.,.51,.115),vec3(.85,1.,.22),hue);
+ vec3 whiteHot=mix(vec3(1.,.92,.67),vec3(.97,1.,.74),hue);
+ return (gold*pin*3.35+whiteHot*pin*pin*4.85)*fuel*visibility*visibility;
+}
 vec2 coreLightFalloff(float radius){
  // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
  float r2=radius*radius;
@@ -481,7 +489,7 @@ void main(){
  float steadyGain=mix(coreLight.x*veil.y,1.,smoothstep(.055,.34,b.w));
  vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
- rgb=ash+incandescent+ash*tint*h*.55+scattered;
+ rgb=ash+incandescent+ash*tint*h*.55+scattered+focusEmission(r,max(0.,h-b.w),hue,veil.y);
  tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x;
  gl_PointSize=clamp(ps*perspective*mix(.73,1.26,b.z),1.,mix(10.,4.5,smoothstep(1.3,4.,cameraDistance)));
 }
