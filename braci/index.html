@@ -320,7 +320,11 @@ void main(){
  float r=length(d);
  float grain=n3(w*13.2+vec3(slow*.26,-slow*.21,slow*.16));
  float coarse=n3(w*3.6+vec3(slow*.1,-slow*.08,slow*.13));
- float rib=abs(sin(dot(w,vec3(9.5,-8.2,6.1))+3.9*sin(w.z*5.+w.x*2.8+slow*.31)));
+ // Correlated 3D folds continually cross and break up; no single stack of ridges.
+ float curlPhase=11.4*coarse+3.4*sin(dot(w,vec3(.8,2.1,-1.7))+slow*.35);
+ float rip1=abs(sin(dot(w,vec3(8.7,-6.8,4.2))+curlPhase));
+ float rip2=abs(sin(dot(w,vec3(-4.6,7.2,8.5))-curlPhase*.81+4.0*grain));
+ float rib=mix(rip1,rip2,smoothstep(.22,.80,coarse));
  float edge=smoothstep(.35,1.42,length(w*vec3(.93,1.,.98)));
  float shell=prop.x;
  float density=(.30+.70*pow(grain,.62))*(.48+.85*coarse);
@@ -463,10 +467,10 @@ void main(){
  float trans=exp(-radialTau*1.38);
  float phase=.48+.52*pow(.5+.5*direction.z,1.6);
  // Sculpted light bands: the moving source catches ridges and gaps in the cloud.
- float wave=dot(direction,normalize(vec3(sin(time*.8),cos(time*.57),sin(time*.61+1.))))*13.
-     +3.0*sin(direction.y*6.+direction.z*5.+time*1.1)+r*7.;
- float ridge=pow(1.-abs(sin(wave)),6.);
  float folds=.50+.50*n3(w*5.2+vec3(time*.07,-time*.08,time*.06));
+ float wave=dot(direction,normalize(vec3(sin(time*.8),cos(time*.57),sin(time*.61+1.))))*10.
+     +3.0*sin(direction.y*6.+direction.z*5.+time*1.1)+r*4.8+9.*folds;
+ float ridge=pow(1.-abs(sin(wave)),5.)*smoothstep(.48,.84,folds);
  float incident=(.36+.70*min(1.7,flashGlow))/(.28+r*r*1.65);
  vec2 coreLight=coreLightFalloff(r);
  vec3 scattered=tint*incident*trans*phase*(.62+ridge*.82*coreLight.y)*folds;
@@ -566,6 +570,10 @@ const vec3 radii[11]=vec3[11](
 uint mixBits(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return x;}
 float random(inout uint x){x+=0x9e3779b9u;return float(mixBits(x)>>8u)*(1./16777216.);}
 float normal4(inout uint x){float a=random(x);float b=random(x);float c=random(x);float d=random(x);return (a+b+c+d-2.)*1.5;}
+float fiberRadius(float u,float v,float w){
+ // Each filament keeps a shared anchor, but anchors fill a continuous volume.
+ return .35+.75*pow(u,.63)+.105*(v-w);
+}
 void main(){
  int i=gl_VertexID,fi=i%192;bool clustered=fi<144;bool sheet;
  uint p=mixBits(uint(i)+721u);float u,theta,r;int l;
@@ -577,8 +585,8 @@ void main(){
   uint f=mixBits(uint(anchor)+0x19a8c123u);
   l=min(10,int(random(f)*11.));float fu=random(f)*1.70-.85;
   float ft=random(f)*6.28318530718;
-  int ring=min(2,int(random(f)*3.));
-  float fr=(ring==0?.59:(ring==1?.78:1.))+normal4(f)*.018;
+  float radiusPick=random(f);
+  float fr=fiberRadius(radiusPick,(float(mixBits(f^0x28a1739bu)&0xffffffu)/16777216.),(float(mixBits(f^0x51c4d23fu)&0xffffffu)/16777216.));
   float az=random(f)*6.28318530718,axisZ=random(f)*2.-1.;
   float axisXY=sqrt(max(0.,1.-axisZ*axisZ));
   strandAxis=vec3(axisXY*cos(az),axisZ,axisXY*sin(az));
@@ -588,10 +596,13 @@ void main(){
   float v=float(fi)/143.-.5;
   theta=ft+handed*v*span+.028*sin(v*13.+phase);
   u=clamp(fu+v*incline+.075*sin(v*4.5+phase)+.013*sin(v*19.+phase),-.985,.985);
-  r=fr+.024*sin(v*8.+phase)+.013*sin(v*17.+phase)+.0035*normal4(p);sheet=true;
+  float warp=(float(mixBits(f^0x9e3779b9u)&0xffffffu)/16777216.);
+  r=fr+(warp-.5)*v*.42+(.043+warp*.072)*sin(v*(4.6+warp*8.)+phase)
+       +.023*sin(v*(10.3+warp*11.)-phase)+.008*normal4(p);
+  sheet=true;
  }else{
   l=min(10,int(random(p)*11.));u=random(p)*2.-1.;theta=random(p)*6.28318530718;sheet=random(p)<.34;
-  if(sheet){int ring=min(2,int(random(p)*3.));r=(ring==0?.63:(ring==1?.8:1.))+normal4(p)*.038;}
+  if(sheet){float radiusPick=random(p);r=fiberRadius(radiusPick,(float(mixBits(p^0x39ca51abu)&0xffffffu)/16777216.),(float(mixBits(p^0xb47c6d23u)&0xffffffu)/16777216.));}
   else r=pow(random(p),1./3.);
  }
  float f=sqrt(max(0.,1.-u*u));r*=1.+.075*sin(theta*4.+u*5.)+.055*cos(theta*7.-u*3.);
