@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>BRACI — Filato</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090807'/%3E%3Cpath d='M32 6C39 20 24 24 40 33C46 26 45 19 46 16C61 37 52 54 32 58C12 54 6 39 19 23C17 35 25 36 27 31C20 22 31 16 32 6Z' fill='%23ff391e'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090807;color:#c0b9b6;font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}.top{position:fixed;top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));pointer-events:none;display:flex;align-items:center;gap:12px}.brand{font-weight:600;letter-spacing:.24em;font-size:12px;color:#ded6d1}.sub{color:#7d7470;font-size:10px;letter-spacing:.05em}.bar{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hint{font-size:11px;color:#8e8580;line-height:1.55}.tools{pointer-events:auto;display:flex;gap:8px;align-items:center}button{border:1px solid #ffffff1e;background:#181514b0;color:#d9d4d0;display:grid;place-items:center;min-width:42px;height:42px;border-radius:100px;padding:0 12px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}button:hover{background:#292420}button:focus-visible{outline:2px solid #eee;outline-offset:3px}button[aria-pressed=true]{border-color:#b9aaa3}.swatch{width:11px;height:11px;border-radius:50%;background:#ff3619;box-shadow:0 0 12px #ff37195c}.lime .swatch{background:#dbff00;box-shadow:0 0 12px #dbff0066}.error{position:fixed;inset:40% 10% auto;text-align:center;line-height:1.6}#stats{font:10px ui-monospace,monospace;color:#746d69;position:fixed;right:24px;top:24px;pointer-events:none;opacity:0;transition:opacity .2s}body.showstats #stats{opacity:1}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.top{left:16px;gap:8px}.sub{display:none}.bar{left:16px;right:16px}.hint{max-width:145px}.tools{gap:5px}button{min-width:40px;height:40px;padding:0 10px}#quality{display:none}}@media(max-width:380px){.hint{display:none}.bar{justify-content:flex-end}}
+
+canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;outline-offset:-3px}
+.rotation-control{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:166px;padding:10px 12px 9px;border:1px solid #ffffff1e;border-radius:12px;background:#181514b0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 8px;touch-action:manipulation}
+.rotation-control label{font-size:11px;color:#b9afaa}.rotation-control output{font:11px ui-monospace,monospace;color:#e9dfd9;font-variant-numeric:tabular-nums}
+.rotation-control input{grid-column:1/-1;width:100%;margin:0;height:18px;accent-color:#e96e49;cursor:pointer;touch-action:pan-y}.rotation-control input:focus-visible{outline:2px solid #eee;outline-offset:3px}
+#maxLights[hidden]{display:none}#stats{top:138px}@media(max-width:600px){.rotation-control{right:16px;width:144px;top:max(12px,env(safe-area-inset-top))}}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="Nebulosa interattiva. Trascina per ruotare la vista, usa la rotella per entrare nella nube."></canvas>
+<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Filato</span></div>
+<div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="10" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
+<div id="stats"></div>
+<div class="bar"><span class="hint">Sfiora per alimentare · Trascina per ruotare · Rotella per entrare</span><div class="tools">
+<button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
+<button id="lime" class="lime" aria-label="Giallo fluo" aria-pressed="false" title="Giallo fluo"><span class="swatch"></span></button>
+<button id="quality" title="Qualità adattiva / massima">Auto</button>
+<button id="maxLights" type="button" aria-pressed="true" aria-label="Ottimizzazione luci in Max" title="Attiva o disattiva le luci ottimizzate di Max" hidden>Luci rapide</button>
+<button id="flashes" title="Attiva o disattiva i lampi" aria-label="Lampi" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-8l1-8Z"/></svg></button>
+<button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+<button id="full" title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+</div></div>
+<div class="error" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const cvs=document.getElementById("scene"), error=document.querySelector(".error");
+const gl=cvs.getContext("webgl2",{alpha:false,antialias:false,powerPreference:"high-performance",preserveDrawingBuffer:false});
+function fail(e){error.hidden=false;error.textContent="Impossibile avviare il rendering GPU. "+e; console.error(e);}
+if(!gl){fail("È necessario WebGL 2.");return;}
+try {
+const floatRT=!!gl.getExtension("EXT_color_buffer_float");gl.getExtension("EXT_float_blend");
+const ext=gl.getExtension("WEBGL_debug_renderer_info");
+const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"GPU";
+const software=/swiftshader|llvmpipe|software/i.test(renderer);
+const extraParticles=30000;
+const MAX=(software?880000:(innerWidth<600?1050000:1800000))+extraParticles, MIN=(software?58000:90000)+extraParticles;
+let count=(software?145000:(innerWidth<600?350000:745000))+extraParticles, maxQuality=false, paused=false, hue=0, targetHue=0;
+let width=0,height=0,scale=1,ratio=1, sizeScale=1, renderQuality=1;
+const quad=gl.createVertexArray();
+const glsl=`#version 300 es
+precision highp float;
+precision highp int;
+`;
+const util=`
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){
+vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 flow(vec3 p,float t){
+ // Alternating spatial rotations and shear: folds thin continuous particle sheets.
+ p.xy=rot(.69*sin(p.z*2.35+t*.43)+.36*cos(p.y*2.5-t*.36))*p.xy;
+ p.yz=rot(.88*sin(p.x*2.55-t*.28)+.31*cos(p.z*3.1+t*.39))*p.yz;
+ p.xz=rot(.55*sin(p.y*3.1+t*.31)-.26*cos(p.x*3.9+t*.48))*p.xz;
+ vec3 q=p;
+ p+=.26*sin(q.yzx*4.5+vec3(1.7,-1.2,.35)*t*.39+vec3(0,2,4));
+ q=p;
+ p+=.115*sin(q.zxy*10.4-vec3(.23,.52,-.47)*t+vec3(1,4,0));
+ q=p;
+ p+=.045*sin(q.yzx*23.0+vec3(.34,-.51,.59)*t+vec3(3,0,2));
+ // Local eddies stretch nearby sheets around moving vortex axes.
+ vec2 v0=vec2(.34*sin(t*.37),.25*cos(t*.43));
+ vec2 e0=p.xy-v0; e0=rot(1.7*exp(-dot(e0,e0)*2.1)*sin(p.z*2.7+t*.41+.8))*e0;
+ p.xy=v0+e0;
+ vec2 v1=vec2(-.28*cos(t*.31),.28*sin(t*.44));
+ vec2 e1=p.yz-v1; e1=rot(-1.32*exp(-dot(e1,e1)*2.3)*cos(p.x*3.1-t*.37))*e1;
+ p.yz=v1+e1;
+ p*=vec3(1.02,1.08,.96);
+ return p;
+}
+`;
+const fluidGrid=`
+const int GRID=32;
+const float BOX=2.30;
+const float DX=2.*BOX/float(GRID);
+const vec2 ATLAS=vec2(256.,128.);
+uniform float encoded;
+ivec3 gridCell(){
+ ivec2 px=ivec2(gl_FragCoord.xy);
+ return ivec3(px.x%GRID,px.y%GRID,px.x/GRID+8*(px.y/GRID));
+}
+ivec2 atlasCell(ivec3 g){
+ g=clamp(g,ivec3(0),ivec3(GRID-1));
+ return ivec2(g.x+(g.z%8)*GRID,g.y+(g.z/8)*GRID);
+}
+vec3 worldCell(ivec3 g){return (vec3(g)+.5)*DX-BOX;}
+vec3 decodeV(vec3 v){return mix(v,(v-.5)*8.,encoded);}
+vec3 encodeV(vec3 v){return mix(v,clamp(.5+v/8.,0.,1.),encoded);}
+float decodeS(float v,float range){return mix(v,(v-.5)*2.*range,encoded);}
+float encodeS(float v,float range){return mix(v,clamp(.5+v/(2.*range),0.,1.),encoded);}
+vec3 gridV(sampler2D tex,ivec3 g){
+ return decodeV(texelFetch(tex,atlasCell(g),0).xyz);
+}
+float gridS(sampler2D tex,ivec3 g,float range){
+ return decodeS(texelFetch(tex,atlasCell(g),0).r,range);
+}
+vec2 sliceUV(vec2 xy,int z){
+ return (xy+vec2(float((z%8)*GRID),float((z/8)*GRID))+.5)/ATLAS;
+}
+vec3 velocityAt(sampler2D tex,vec3 pos){
+ vec3 g=clamp((pos+BOX)/DX-.5,vec3(0.),vec3(float(GRID-1)));
+ int z0=int(floor(g.z)),z1=min(z0+1,GRID-1);
+ vec3 a=texture(tex,sliceUV(g.xy,z0)).rgb,b=texture(tex,sliceUV(g.xy,z1)).rgb;
+ return decodeV(mix(a,b,fract(g.z)));
+}
+`;
+// Vertex shaders cannot reference gl_FragCoord; omit the fragment-only cell helper.
+const gridVertex=fluidGrid.replace(/ivec3 gridCell\(\)\{[\s\S]*?\}\s*/,'');
+const advectFS=glsl+fluidGrid+`
+uniform sampler2D previousVelocity,curlHistory;
+float spinAt(ivec3 cell){return texelFetch(curlHistory,atlasCell(cell),0).g;}
+uniform float time,dt,activation,spinClock,ignitionBoost,rotationSpeed;
+uniform vec3 core,coreVelocity,spinAxis;
+uniform float spinAngular;
+out vec4 outColor;
+void main(){
+ ivec3 cell=gridCell();vec3 p=worldCell(cell);
+ vec3 v=gridV(previousVelocity,cell);
+ // Semi-Lagrangian midpoint backtrace transports momentum through the liquid.
+ vec3 mid=p-v*dt*.5;
+ vec3 adv=velocityAt(previousVelocity,p-velocityAt(previousVelocity,mid)*dt);
+ // Recover rolling eddies from the gradient of curl magnitude on the previous grid.
+ ivec3 X=ivec3(1,0,0),Y=ivec3(0,1,0),Z=ivec3(0,0,1);
+ vec3 xp=gridV(previousVelocity,cell+X),xm=gridV(previousVelocity,cell-X);
+ vec3 yp=gridV(previousVelocity,cell+Y),ym=gridV(previousVelocity,cell-Y);
+ vec3 zp=gridV(previousVelocity,cell+Z),zm=gridV(previousVelocity,cell-Z);
+ vec3 dx=xp-xm,dy=yp-ym,dz=zp-zm;
+ vec3 curl=vec3(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x)/(2.*DX);
+ vec3 grad=vec3(spinAt(cell+X)-spinAt(cell-X),spinAt(cell+Y)-spinAt(cell-Y),spinAt(cell+Z)-spinAt(cell-Z));
+ vec3 confine=cross(grad/max(.009,length(grad)),curl)*DX;
+ vec3 next=mix(adv,(xp+xm+yp+ym+zp+zm)/6.,min(.25,dt*1.65));
+ next+=dt*confine*min(1.38,1.9/max(.01,length(confine)));
+ vec3 ambient=vec3(sin(p.y*1.65+time*.24)+.46*cos(p.z*2.0-time*.13),
+                  sin(p.z*1.58+time*.19)+.46*cos(p.x*2.1+time*.15),
+                  sin(p.x*1.7-time*.20)+.46*cos(p.y*2.2+time*.17))*.055;
+ next=mix(next,ambient,1.-exp(-dt*.43));
+ // Moving spherical stirrer: continuously rotating axis; momentum is injected
+ // into liquid cells, not by teleporting particles or rotating the whole cloud.
+ vec3 d=p-core;float r=length(d);
+ vec3 axis=spinAxis;
+ float field=exp(-r*r*5.8)*(1.-smoothstep(.72,1.12,r));
+ // Every ignition increases the angular speed of the local spherical stirrer.
+ float angular=spinAngular;
+ vec3 target=cross(axis,d)*angular+coreVelocity*.91;
+ // A little helical drift makes the eddies roll and curl around the nucleus.
+ target+=axis*.16*sin(4.5*r-spinClock*.8);
+ next=mix(next,target,1.-exp(-dt*(5.1+3.0*ignitionBoost)*field));
+ next*=1.-smoothstep(1.78,2.08,max(abs(p.x),max(abs(p.y),abs(p.z))));
+ float spinLimit=mix(4.1,4.1*(1.+max(0.,rotationSpeed-1.)*.65*field),1.-encoded);
+ next*=min(1.,spinLimit/max(.001,length(next)));
+ outColor=vec4(encodeV(next),1.);
+}
+`;
+const divergenceFS=glsl+fluidGrid+`
+uniform sampler2D velocity;out vec4 outColor;
+void main(){
+ ivec3 c=gridCell();
+ vec3 dx=gridV(velocity,c+ivec3(1,0,0))-gridV(velocity,c-ivec3(1,0,0));
+ vec3 dy=gridV(velocity,c+ivec3(0,1,0))-gridV(velocity,c-ivec3(0,1,0));
+ vec3 dz=gridV(velocity,c+ivec3(0,0,1))-gridV(velocity,c-ivec3(0,0,1));
+ float div=(dx.x+dy.y+dz.z)/(2.*DX);
+ vec3 curl=vec3(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x)/(2.*DX);
+ outColor=vec4(encodeS(div,8.),min(1.,length(curl)/28.),0.,1.);
+}
+`;
+const pressureFS=glsl+fluidGrid+`
+uniform sampler2D divergence,pressure;out vec4 outColor;
+void main(){
+ ivec3 c=gridCell();
+ float sum=gridS(pressure,c+ivec3(1,0,0),2.)+gridS(pressure,c-ivec3(1,0,0),2.)
+ +gridS(pressure,c+ivec3(0,1,0),2.)+gridS(pressure,c-ivec3(0,1,0),2.)
+ +gridS(pressure,c+ivec3(0,0,1),2.)+gridS(pressure,c-ivec3(0,0,1),2.);
+ float p=(sum-gridS(divergence,c,8.)*DX*DX)/6.;
+ outColor=vec4(encodeS(p,2.),0.,0.,1.);
+}
+`;
+const projectFS=glsl+fluidGrid+`
+uniform sampler2D pressure,velocity;out vec4 outColor;
+void main(){
+ ivec3 c=gridCell();vec3 p=worldCell(c);
+ vec3 grad=vec3(gridS(pressure,c+ivec3(1,0,0),2.)-gridS(pressure,c-ivec3(1,0,0),2.),
+ gridS(pressure,c+ivec3(0,1,0),2.)-gridS(pressure,c-ivec3(0,1,0),2.),
+ gridS(pressure,c+ivec3(0,0,1),2.)-gridS(pressure,c-ivec3(0,0,1),2.))/(2.*DX);
+ vec3 v=gridV(velocity,c)-grad;
+ if(c.x==0||c.x==GRID-1)v.x=0.;
+ if(c.y==0||c.y==GRID-1)v.y=0.;
+ if(c.z==0||c.z==GRID-1)v.z=0.;
+ outColor=vec4(encodeV(v),1.);
+}
+`;
+const simVS=glsl+util+gridVertex+`
+layout(location=0)in vec4 base; layout(location=1)in vec4 prop;
+layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;layout(location=4)in vec4 prevM;
+layout(location=5)in vec4 leftP;layout(location=6)in vec4 rightP;
+layout(location=7)in vec4 leftV;layout(location=8)in vec4 rightV;
+layout(location=9)in vec4 oldP;
+uniform int liveCount;
+uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
+uniform vec3 spinAxis;uniform float spinAngular;
+uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
+uniform vec4 wave0,wave1,wave2;    // oriented direction xyz + age in seconds
+out vec4 outP;out vec4 outM;out vec4 outO;out vec4 outV;
+float strandTransmission(float radius,float rib,float coarse,float phase,float edge){
+ // Open the gaps between coherent strands; keep the burning particle bed intact.
+ float carrier=rib*.70+coarse*.30;
+ float ridge=smoothstep(.22,.80,carrier+.018*sin(phase*.48));
+ float outer=smoothstep(.27,.96,radius);
+ float airy=mix(.25,1.10,ridge)*(1.-.46*edge*edge*(1.-ridge));
+ return mix(1.,airy,outer);
+}
+float coreEmission(vec3 offset,float drive,float t){
+ float q=dot(offset,offset);
+ // A compact hot seed and one cool skirt, both centered on the same origin.
+ return (1.58+.42*drive+.12*sin(t*1.72))*exp(-q*112.)
+       +(.17+.06*drive)*exp(-q*12.);
+}
+float coolEmber(float stored,float pulse,float dt,float seed,float r){
+ // Outer grains cool sooner; the memory is attached to each moving grain.
+ float cooling=1.02+.39*seed+2.55*smoothstep(.15,1.10,r);
+ return max(stored*exp(-dt*cooling),min(1.33,pulse*.62));
+}
+float ignition(vec3 p,vec4 pulse,vec4 wave,float grain,float fold){
+ if(pulse.w<.001)return 0.;
+ vec3 d=p-pulse.xyz;
+ float r=length(d);vec3 dir=d/max(.015,r);
+ float ahead=.32+.68*pow(.5+.5*dot(dir,wave.xyz),2.);
+ // Fast volumetric ignition and an outward-moving, irregular wavefront.
+ // An anisotropic ignition volume, elongated along the direction of the discharge.
+ float axial=dot(d,wave.xyz);
+ float perpendicular=max(0.,dot(d,d)-axial*axial);
+ float mainGlow=exp(-perpendicular*3.0-axial*1.65)*(.67+.33*ahead);
+ float ripple=dot(dir,wave.xyz.yzx)*12.+r*13.+3.*sin(dot(dir,wave.xyz.zxy)*7.+r*5.);
+ float branch=pow(1.-abs(sin(ripple)),5.);
+ float radius=.10+wave.w*2.7;
+ float traveling=exp(-pow((r-radius)*6.8,2.))*ahead;
+ return pulse.w*(mainGlow*2.55+traveling*(.42+1.05*branch))*(.60+.40*grain)*(.65+.35*fold);
+}
+// Transient expanding pressure front, driven by the existing optical ignition events.
+ // A compressive gas burst is applied directly to particles after liquid projection:
+ // a divergence-free liquid solver alone would otherwise cancel radial expansion.
+vec3 pressureWave(vec3 p,vec4 pulse,vec4 wave){
+ if(pulse.w<.001)return vec3(0.);
+ vec3 d=p-pulse.xyz;float r=length(d);vec3 dir=d/max(.065,r);
+ float age=wave.w;
+ float anisotropy=.82+.18*dot(dir,wave.xyz);
+ // Broaden and corrugate the spherical front coherently, not per-particle noise.
+ float front=.21+11.7*age+.055*sin(dot(dir,vec3(7.5,-4.8,5.3))+age*5.);
+ float dr=r-front;
+ float band=exp(-dr*dr*5.9);
+ float wake=.14*exp(-7.3*(dr+.28)*(dr+.28));
+ float amplitude=4.65*sqrt(pulse.w)*(band+wake)*anisotropy/(1.+.58*r*r);
+ return dir*amplitude*smoothstep(.025,.12,r);
+}
+// The slider grows both the radial pull and the reach of the burning sphere.
+float captureEnvelope(float r,float speed){
+ float ramp=smoothstep(.70,10.,speed);
+ float reach=.66+.96*ramp;
+ return (1.-smoothstep(reach*.30,reach,r))/(1.+r*r*1.52);
+}
+float captureMagnitude(float r,float speed,float boost){
+ float ramp=smoothstep(.70,10.,speed);
+ float pull=3.45*speed*(1.+.27*ramp)+1.15*boost;
+ return clamp(r-.064,-.048,.69)*pull*captureEnvelope(r,speed);
+}
+// Rotation packs captured fibers into uneven helical folds instead of closing a solid shell.
+vec3 spinPacking(vec3 radial,float r,vec3 axis,float clock,float speed){
+ float drive=smoothstep(1.15,9.5,speed);
+ if(drive<.001||r>=1.55)return vec3(0.);
+ float axial=dot(radial,axis);
+ float twist=dot(radial,vec3(6.7,-8.6,4.1))+axial*9.5-clock*.87;
+ float shape=sin(twist+.68*sin(dot(radial,vec3(-7.,3.8,9.1))+clock*.31));
+ float target=.16+.063*shape+.045*sin(axial*15.-clock*.62+shape);
+ float strength=drive*captureEnvelope(r,speed)*smoothstep(.082,.20,r);
+ return -radial/max(.08,r)*clamp((r-target)*1.45,-.14,.91)*strength;
+}
+// Soft radial mobility: the center remains energetic while the distant matter is almost suspended.
+float mobilityAt(float distanceToCore){
+ return mix(.045,1.,1.-smoothstep(.34,1.38,distanceToCore));
+}
+// A moving nucleus compresses nearby filaments into a short, broken 3D wake.
+vec3 foldWake(vec3 radial,vec3 travel,vec3 spin){
+ float speedSq=dot(travel,travel);
+ float drive=smoothstep(.04,1.95,speedSq);
+ if(drive<.001||dot(radial,radial)>.61)return vec3(0.);
+ vec3 axis=travel*inversesqrt(max(speedSq,.001));
+ float along=dot(radial,axis);
+ float trail=smoothstep(-.69,-.39,along)*(1.-smoothstep(-.11,.16,along));
+ vec3 side=radial-axis*along;
+ float width=length(side);
+ // Uneven lobes and a variable radius keep the folds from becoming a fixed tube.
+ float target=.17+.060*dot(side/max(.06,width),spin)+.055*smoothstep(-.56,-.11,along);
+ float grip=trail*(1.-smoothstep(.31,.53,width))*drive;
+ return -side/max(.075,width)*clamp((width-target)*3.,-.24,.72)*grip*.92;
+}
+void main(){
+ float t=time;
+ // Store an integrated local clock in the existing GPU feedback buffer.
+ // Unlike time*distance, this does not jump when the moving nucleus changes distance.
+ float lastRadius=prevO.w>0.?prevV.w:length(base.xyz-core);
+ float slow=prevO.w+dt*.2904*mobilityAt(lastRadius);
+ vec3 p=base.xyz;
+ // Preserve the original filament topology, but let the liquid provide the actual motion.
+ p.xz=rot(slow*.055+sin(slow*.19)*.27)*p.xz;
+ p.xy=rot(.21*sin(slow*.31+p.z*.8))*p.xy;
+ p+=.10*sin(p.yzx*2.7+vec3(slow*.42,-slow*.36,slow*.28));
+ vec3 rest=flow(p,slow);
+ vec3 off=prevO.xyz;
+ vec3 v=prevV.xyz;
+ vec3 w=rest+off;
+ // Particles follow the continuous projected velocity field with viscous drag.
+ // A gentle elastic memory preserves long filaments without rigid grouping.
+ vec3 fluid=velocityAt(liquid,w);
+ vec3 toCore=core-w;
+ float radiusToCore=length(toCore);
+ float proximity=exp(-radiusToCore*radiusToCore*3.2);
+ float mobility=mobilityAt(radiusToCore);
+ float restoring=mix(.95,.50,proximity);
+ // Softened magnetic entrainment: strong close to the sphere, negligible outside
+ // its immediate influence. A small equilibrium radius prevents singular collapse.
+ // Couple capture to actual travel and angular velocity. A bounded gain
+ // leaves the idle periphery free even when the axis is spinning quickly.
+ float travel=length(cursorForce);
+ float surge=clamp((spinAngular/max(3.8*rotationSpeed,.1)-1.)*.65,0.,1.35);
+ float tow=smoothstep(.15,2.25,travel);
+ float drive=min(1.45,surge+.72*tow);
+ float gripSpeed=min(10.,rotationSpeed+drive*3.7);
+ float attraction=captureEnvelope(radiusToCore,gripSpeed);
+ float coupled=1.12+.94*magneticBoost*attraction;
+ vec3 pull=toCore/max(.065,radiusToCore)*captureMagnitude(radiusToCore,gripSpeed,magneticBoost)*mix(1.,.73,min(1.,drive));
+ // The pressure front overrides radial suspension only for the duration of a burst.
+ vec3 shock=pressureWave(w,flash0,wave0)+pressureWave(w,flash1,wave1)+pressureWave(w,flash2,wave2);
+ float pressure=length(shock);
+ shock*=min(1.,5.8/max(.001,pressure));pressure=min(5.8,pressure);
+ // A displaced sheet has an elastic memory. The stronger the outward stretch,
+ // the more it recoils after the front has passed, then returns to quiet suspension.
+ float recovery=smoothstep(.075,.32,length(off));
+ float spring=mix(restoring*mobility*.65,1.02,recovery);
+ float orbitGrip=max(1.-smoothstep(.20,.62,radiusToCore),attraction*.91);
+ spring*=mix(1.,.28,orbitGrip);
+ // Wind fibers in helical orbits around the moving nucleus, not a rigid rotation of the cloud.
+ vec3 windingAxis=spinAxis;
+ vec3 radial=w-core;
+ float wrap=exp(-radiusToCore*radiusToCore*3.1)*(1.-smoothstep(.72,1.22,radiusToCore));
+ vec3 winding=cross(windingAxis,radial)*spinAngular*.92*wrap;
+ winding+=windingAxis*.10*sin(radiusToCore*8.-spinClock*.8)*wrap;
+ // Pull carries selected outer particles inwards without speeding up the idle fog.
+ vec3 swirl=fluid*coupled+winding;
+ // Short-range change in momentum from the moving sphere, strongest in its wake.
+ float trailBias=.75+.25*dot(toCore,cursorForce)/max(.001,radiusToCore*travel);
+ vec3 carry=cursorForce*(.28+.57*tow)*attraction*trailBias;
+ vec3 n=radial/max(.065,radiusToCore);
+ vec3 sideways=swirl-n*dot(swirl,n);
+ // Keep capture curved and legible, rather than flinging the new grains past the center.
+ float orbitalLimit=1.20+.13*min(5.,rotationSpeed)+.045*max(0.,rotationSpeed-5.);
+ orbitalLimit+=drive*1.65;
+ float captureBlend=smoothstep(.04,.40,attraction);
+ swirl-=sideways*(1.-min(1.,orbitalLimit/max(.001,length(sideways))))*captureBlend;
+ // Preserve inward capture and tangential drag while the wave crosses the cloud.
+ vec3 desired=swirl*mobility+carry+pull*mix(mobility,1.,attraction*.68)*(1.-.38*smoothstep(.35,2.1,pressure))-off*spring+shock;
+ float quiet=1.-.56*smoothstep(.22,1.35,pressure);
+ desired+=(foldWake(radial,cursorForce,windingAxis)+spinPacking(radial,radiusToCore,windingAxis,spinClock,gripSpeed))*quiet;
+ // Fast engagement, slower release only for tangential momentum.
+ float engage=drive*sqrt(attraction);
+ float response=8.+19.*engage+16.*min(1.,pressure);
+ vec3 dv=desired-v;
+ vec3 tangentDelta=dv-n*dot(n,dv);
+ float release=smoothstep(.04,.65,-dot(tangentDelta,v))*smoothstep(.06,.42,attraction);
+ float tangentialRate=mix(response,4.6,release*(1.-smoothstep(.1,.75,engage)));
+ v+=dv*(1.-exp(-dt*response))+tangentDelta*(exp(-dt*response)-exp(-dt*tangentialRate));
+ // Kelvin-Voigt links along the 144-sample strand. The remaining grains stay free.
+ float compression=0.;
+ int fi=gl_VertexID%192;
+ if(fi<144 && prevO.w>0. && dt>0.){
+   vec3 L=leftP.xyz-oldP.xyz,R=rightP.xyz-oldP.xyz;
+   float left=fi>0&&leftP.w>0.?1.:0.;
+   float right=fi<143&&gl_VertexID+1<liveCount&&rightP.w>0.?1.:0.;
+   float dl=length(L),dr=length(R);
+   vec3 tangent=(R*right-L*left);
+   tangent/=max(.001,length(tangent));
+   vec3 shear=((leftV.xyz-prevV.xyz)*left+(rightV.xyz-prevV.xyz)*right)*.5;
+   vec3 tension=L*left*smoothstep(.024,.135,dl)+R*right*smoothstep(.024,.135,dr);
+   vec3 along=tangent*dot(tangent,tension);
+   float link=mix(.14,1.,mobility);
+   v+=link*(shear*(1.-exp(-dt*12.))+(tension*1.6+along*2.9)*(1.-exp(-dt*9.)));
+   float spacing=(dl*left+dr*right)/max(1.,left+right);
+   float closing=dot(leftV.xyz-rightV.xyz,tangent)*left*right;
+   compression=clamp(.42-smoothstep(.018,.096,spacing)+.42*clamp(closing,-1.,1.),-.8,.8);
+ }
+ float maxSpeed=max(mix(.055,4.8*(1.+.65*max(0.,rotationSpeed-1.)*wrap),pow(mobility,1.8)),.055+pressure*1.12+recovery*.44);
+ v*=min(1.,maxSpeed/max(.001,length(v)));
+ off+=v*dt;
+ float stretch=length(off);
+ float stretchLimit=.77+.28*smoothstep(.04,.44,attraction)*clamp((rotationSpeed-1.)*.25,0.,1.);
+ if(stretch>stretchLimit){
+   off*=stretchLimit<=.6701 ? stretchLimit/stretch : mix(1.,stretchLimit/stretch,1.-exp(-dt*32.));
+   v-=normalize(off)*max(0.,dot(v,normalize(off)));
+ }
+ w=rest+off;
+ vec3 d=w-core;
+ float r=length(d);
+ float grain=n3(w*13.2+vec3(slow*.26,-slow*.21,slow*.16));
+ float coarse=n3(w*3.6+vec3(slow*.1,-slow*.08,slow*.13));
+ // Correlated 3D folds continually cross and break up; no single stack of ridges.
+ float curlPhase=11.4*coarse+3.4*sin(dot(w,vec3(.8,2.1,-1.7))+slow*.35);
+ float rip1=abs(sin(dot(w,vec3(8.7,-6.8,4.2))+curlPhase));
+ float rip2=abs(sin(dot(w,vec3(-4.6,7.2,8.5))-curlPhase*.81+4.0*grain));
+ float rib=mix(rip1,rip2,smoothstep(.22,.80,coarse));
+ float edge=smoothstep(.35,1.42,length(w*vec3(.93,1.,.98)));
+ float shell=prop.x;
+ float density=(.30+.70*pow(grain,.62))*(.48+.85*coarse);
+ density*=mix(.9,1.16,shell)*(1.-.49*edge*edge);
+ density*=mix(.65,1.18,smoothstep(.05,.46,rib))*strandTransmission(r,rib,coarse,slow,edge);
+ density*=mix(.40,1.30,prop.y);
+ density*=exp(compression*.96);
+ if(prevO.w>0.)density=mix(oldP.w,density,1.-exp(-dt*10.));
+ float hfield=n3(w*5.2+vec3(t*.12,-t*.13,t*.18));
+ // Heat shares the exact attraction center; no orbiting hot lobes.
+ float heat=coreEmission(d,activation,t);
+ // Every flash is emitted by the existing particles only, in their actual fluid-simulated positions.
+ float burst=ignition(w,flash0,wave0,grain,hfield)+ignition(w,flash1,wave1,grain,hfield)+ignition(w,flash2,wave2,grain,hfield);
+ heat=heat*.80+burst;
+ heat*=.58+.42*grain;
+ float flicker=.90+.10*sin(prop.z*100.0+t*2.1);
+ outP=vec4(w,density);
+ float emberHeat=coolEmber(prevM.y,burst*(.66+.34*grain),dt,prop.w,r);
+ outM=vec4(heat*flicker,emberHeat,prop.y,burst*flicker);
+ outO=vec4(off,slow);outV=vec4(v,length(w-core));
+ gl_Position=vec4(0,0,0,1);
+}`;
+const emptyFS=glsl+`out vec4 o;void main(){o=vec4(0);}`;
+const projection=`
+const vec3 LIGHT=vec3(-.478,.769,.423);
+const vec3 LR=vec3(.663,0.,.748);
+const vec3 LU=vec3(.575,.638,-.510);
+vec3 lightCoord(vec3 p){return vec3(dot(p,LR),dot(p,LU),dot(p,LIGHT));}
+vec4 bins(float z){return max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-clamp(z,0.,3.)));}
+vec2 octUV(vec3 n){
+ n/=max(.0001,abs(n.x)+abs(n.y)+abs(n.z));
+ if(n.z<0.)n.xy=(1.-abs(n.yx))*sign(n.xy+vec2(.000001));
+ return n.xy*.5+.5;
+}
+vec4 rbins(float z,float shift){return max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)+shift-clamp(z,0.,7.)));}
+vec4 integralBins(float z,float shift){return clamp(z-(vec4(0.,1.,2.,3.)+shift)+.16,0.,1.);}
+`;
+const lightVS=glsl+projection+`
+layout(location=0)in vec4 a;layout(location=1)in vec4 b;
+uniform float psize,weight;
+out float opacity;out vec4 slice;
+void main(){
+ vec3 p=lightCoord(a.xyz);
+ gl_Position=vec4(p.xy/2.16,0.,1.);
+ gl_PointSize=psize*(.78+.45*b.z);
+ opacity=a.w*weight;
+ slice=bins((p.z/2.16*.5+.5)*3.);
+}
+`;
+const lightFS=glsl+`
+in float opacity;in vec4 slice;out vec4 fragColor;
+void main(){float r=dot(gl_PointCoord-.5,gl_PointCoord-.5)*4.;if(r>1.)discard;fragColor=slice*opacity*exp(-r*3.7);}
+`;
+const radialVS=glsl+projection+`
+layout(location=0)in vec4 a;layout(location=1)in vec4 b;
+uniform vec3 core;uniform float weight,psize;
+out vec4 lo;out vec4 hi;out float opacity;
+void main(){
+ vec3 d=a.xyz-core;float r=length(d);vec2 uv=octUV(d/max(.0001,r));
+ gl_Position=vec4(uv*2.-1.,0.,1.);
+ float z=clamp(r/2.8*7.,0.,7.);
+ lo=rbins(z,0.);hi=rbins(z,4.);
+ gl_PointSize=clamp(psize/(.36+r),1.25,8.0);
+ // A finite-area emitter: the fuel region does not fully attenuate its own light.
+ opacity=a.w*weight*smoothstep(.15,.34,r);
+}
+`;
+const radialFS=glsl+`
+in vec4 lo;in vec4 hi;in float opacity;
+layout(location=0)out vec4 first;layout(location=1)out vec4 second;
+void main(){
+ float r=dot(gl_PointCoord-.5,gl_PointCoord-.5)*4.;
+ if(r>1.)discard;
+ float a=opacity*exp(-r*3.4);first=lo*a;second=hi*a;
+}
+`;
+const renderVS=glsl+projection+util+`
+layout(location=2)in vec4 adjacent;
+uniform float screenScale;uniform int drawCount;
+out vec4 silk;
+layout(location=0)in vec4 a;layout(location=1)in vec4 b;
+uniform sampler2D shadowMap,radialLow,radialHigh;
+uniform vec3 core,radialOrigin;
+uniform vec2 aspect,viewAngles;uniform float cameraDistance,viewCoreZ,splatLimit,ps,weight,time,hue,flashGlow;
+out vec3 rgb;out float tau;out vec4 slice;
+vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
+ // Foreground grains, not a dark sprite, carry extra extinction over a buried core.
+ float buried=1.-smoothstep(-.78,-.19,sourceZ);
+ float outside=smoothstep(.66,1.66,eye);
+ float front=smoothstep(.04,.65,pointZ-sourceZ);
+ float foreground=1.+.86*front*exp(-radius*radius*.32)*buried*outside;
+ float steady=1.-.78*buried*outside*exp(-radius*radius*9.2);
+ return vec2(foreground,steady);
+}
+vec3 focusEmission(float r,float heat,float hue,float visibility){
+ if(r>=.137)return vec3(0.);
+ // A tight white-hot point carried by the particle volume, not a screen overlay.
+ float pin=exp(-r*r*390.)*(1.-smoothstep(.085,.137,r));
+ float fuel=.62+.38*smoothstep(.17,.95,heat);
+ vec3 gold=mix(vec3(1.,.55,.14),vec3(.85,1.,.22),hue);
+ vec3 whiteHot=mix(vec3(1.,.97,.83),vec3(.98,1.,.82),hue);
+ return (gold*pin*3.1+whiteHot*pin*pin*pin*pin*5.2)*fuel*visibility;
+}
+vec2 coreLightFalloff(float radius){
+ // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
+ float r2=radius*radius;
+ return vec2(.63+1.14*exp(-r2*5.0),.24+2.01*exp(-r2*4.50));
+}
+void main(){
+ silk=vec4(0.,0.,1.,0.);
+ vec3 w=a.xyz;
+ vec3 p=w;
+ p.xz=rot(viewAngles.x+.13*sin(time*.27))*p.xz;
+ p.yz=rot(viewAngles.y+.075*sin(time*.21))*p.yz;
+ float eyeDepth=cameraDistance-p.z;
+ if(eyeDepth<.055){
+   gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;rgb=vec3(0.);tau=0.;slice=vec4(0.);return;
+ }
+ float lens=mix(.64,1.,smoothstep(.42,3.8,cameraDistance));
+ float perspective=lens/(.095*eyeDepth);
+ gl_Position=vec4(p.xy*aspect*perspective,0.,1.);
+ float nearFade=smoothstep(.055,.245,eyeDepth);
+ float z=clamp((p.z+2.16)/(2.16+min(2.16,cameraDistance-.055))*3.,0.,3.);
+ slice=bins(z);
+ vec3 L=lightCoord(w);
+ vec4 depth=texture(shadowMap,L.xy/4.32+.5);
+ float lz=clamp((L.z/2.16*.5+.5)*3.,0.,3.);
+ vec4 front=clamp(vec4(0.,1.,2.,3.)-lz,0.,1.);
+ float optical=dot(depth,front+vec4(.06));
+ // The directional fill defines the folds; deep optical thickness preserves black cavities.
+ float lit=exp(-optical*2.50);
+ float h=b.x;
+ float micro=.90+.10*b.z;
+ float key=pow(lit,1.30);
+ vec3 ash=mix(vec3(.016,.012,.011),vec3(.43,.375,.344),key)*micro;
+ ash*=.29+.59*lit;
+ vec3 tint=mix(vec3(1.,.026,.003),vec3(.68,1.,.004),hue);
+ vec3 orange=mix(vec3(1.,.139,.012),vec3(.98,1.,.030),hue);
+ // True particle-density attenuation seen from the moving incandescent source.
+ vec3 toPoint=w-core;float r=length(toPoint);vec3 direction=toPoint/max(.001,r);
+ // Sample the attenuation from the same origin that wrote this cached map.
+ vec3 opticalRay=w-radialOrigin;float opticalRadius=length(opticalRay);
+ vec2 duv=octUV(opticalRay/max(.001,opticalRadius));
+ vec4 d0=texture(radialLow,duv),d1=texture(radialHigh,duv);
+ float rz=clamp(opticalRadius/2.8*7.,0.,7.);
+ float radialTau=dot(d0,integralBins(rz,0.))+dot(d1,integralBins(rz,4.));
+ float trans=exp(-radialTau*1.60);
+ // Broad indirect light is strongest at intermediate optical depths.
+ float indirect=(1.-trans)*exp(-radialTau*.42);
+ float phase=.48+.52*pow(.5+.5*direction.z,1.6);
+ // Sculpted light bands: the moving source catches ridges and gaps in the cloud.
+ float folds=.50+.50*n3(w*5.2+vec3(time*.07,-time*.08,time*.06));
+ float wave=dot(direction,normalize(vec3(sin(time*.8),cos(time*.57),sin(time*.61+1.))))*10.
+     +3.0*sin(direction.y*6.+direction.z*5.+time*1.1)+r*4.8+9.*folds;
+ float ridge=pow(1.-abs(sin(wave)),5.)*smoothstep(.48,.84,folds);
+ float incident=(.36+.70*min(1.7,flashGlow))/(.28+r*r*1.65);
+ vec2 coreLight=coreLightFalloff(r);
+ vec3 scattered=tint*incident*trans*phase*(.66+ridge*.92*coreLight.y)*folds;
+ scattered+=mix(tint,orange,.42)*indirect*incident*(.29+.85*min(1.4,flashGlow))*(.36+.64*phase);
+ // Broad orange flare, kept separate from the subdued quiet ember.
+ float hot=pow(max(0.,h-.09),1.47);
+ // The pressure flash still lights the particles it reaches; it is not clipped to the core.
+ vec2 veil=coreVeil(viewCoreZ,p.z,r,cameraDistance);
+ float steadyGain=mix(coreLight.x*veil.y,1.,smoothstep(.055,.34,b.w));
+ vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
+ // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
+ // Bright flashes still peak normally; the embers reveal themselves on the way down.
+ float tail=b.y*(1.-smoothstep(.10,.56,b.w));
+ vec3 lowEmber=mix(vec3(.81,.021,.005),vec3(.39,.65,.005),hue);
+ vec3 hotEmber=mix(vec3(1.,.32,.061),vec3(.81,1.,.12),hue);
+ vec3 afterglow=mix(lowEmber,hotEmber,smoothstep(.22,.91,b.y))*tail*1.55;
+ rgb=ash+incandescent+ash*tint*h*.55+scattered+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
+ // Integrate opacity along a short projected strand. Stop at discontinuities
+ // and at both the fiber and adaptive draw boundaries.
+ int strand=gl_VertexID%192;
+ float widthPx=clamp(ps*perspective*(.87+.23*b.z),1.25,3.8);
+ vec2 seg=vec2(0.);
+ float blend=0.;
+ if(strand<143&&gl_VertexID+1<drawCount&&adjacent.w>0.){
+   vec3 q=adjacent.xyz;
+   q.xz=rot(viewAngles.x+.13*sin(time*.27))*q.xz;
+   q.yz=rot(viewAngles.y+.075*sin(time*.21))*q.yz;
+   float zq=cameraDistance-q.z;
+   vec2 dp=(q.xy*lens/(.095*max(.055,zq))-p.xy*perspective)*screenScale;
+   float span=length(dp);
+   blend=(1.-smoothstep(.085,.225,length(w-adjacent.xyz)))*smoothstep(.09,.24,zq);
+   seg=dp*min(blend,max(.0,splatLimit-widthPx)/max(.001,span));
+   gl_Position.xy+=.5*seg*aspect/screenScale;
+ }
+ float len=length(seg);
+ gl_PointSize=min(splatLimit,widthPx+max(abs(seg.x),abs(seg.y)));
+ silk=vec4(seg.x,-seg.y,gl_PointSize/widthPx,len/widthPx);
+ // Conserve integrated optical weight over each segment. Loose grains
+ // contribute a low-contrast haze instead of individually bright dots.
+ float mass= mix(.66,1.08,blend)*(.86+.28*b.z);
+ float area=widthPx*widthPx*(1.+1.72*len/widthPx);
+ float energy=min(2.2,ps*ps*perspective*perspective*mass/area);
+ tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x*energy;
+
+}
+`;
+const renderFS=glsl+`
+in vec4 silk;
+in vec3 rgb;in float tau;in vec4 slice;
+layout(location=0)out vec4 layer0;layout(location=1)out vec4 layer1;
+layout(location=2)out vec4 layer2;layout(location=3)out vec4 layer3;
+void main(){
+ vec2 uv=(gl_PointCoord-.5)*silk.z;
+ vec2 dir=silk.xy*inversesqrt(max(.000001,dot(silk.xy,silk.xy)));
+ vec2 delta=uv-dir*clamp(dot(uv,dir),-.5*silk.w,.5*silk.w);
+ float d=dot(delta,delta)*4.;
+ if(d>1.)discard;
+ float a=tau*exp(-d*3.2);
+ vec4 v=vec4(rgb*a,a);
+ layer0=v*slice.x;layer1=v*slice.y;layer2=v*slice.z;layer3=v*slice.w;
+}
+`;
+// The continuous emitter stays at the physics center even if a pressure wave displaces its grains.
+// It is composited in the same four volume layers, so foreground smoke can still veil it.
+const persistentCoreVS=glsl+projection+util+`
+out vec4 silk;
+uniform vec3 core;uniform vec2 aspect,viewAngles;
+uniform float time,cameraDistance,corePixels,hue;
+out vec3 rgb;out float tau;out vec4 slice;
+void main(){
+ silk=vec4(0.,0.,1.,0.);
+ vec3 p=core;
+ p.xz=rot(viewAngles.x+.13*sin(time*.27))*p.xz;
+ p.yz=rot(viewAngles.y+.075*sin(time*.21))*p.yz;
+ float eyeDepth=cameraDistance-p.z;
+ if(eyeDepth<.055){gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;rgb=vec3(0.);tau=0.;slice=vec4(0.);return;}
+ float lens=mix(.64,1.,smoothstep(.42,3.8,cameraDistance));
+ float perspective=lens/(.095*eyeDepth);
+ gl_Position=vec4(p.xy*aspect*perspective,0.,1.);
+ gl_PointSize=clamp(corePixels*perspective,1.35,5.75);
+ slice=bins((p.z+2.16)/(2.16+min(2.16,cameraDistance-.055))*3.);
+ rgb=mix(vec3(13.8,10.7,7.9),vec3(12.8,14.4,8.0),hue);
+ tau=.88*smoothstep(.055,.245,eyeDepth);
+}
+`;
+const screenVS=glsl+`
+out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}
+`;
+const screenFS=glsl+`
+in vec2 uv;uniform sampler2D a,b,c,d;out vec4 color;
+// Filter premultiplied radiance and extinction together inside each depth
+// slice. Thin threads remain sharp over a wider translucent veil.
+vec4 fibers(sampler2D layer,vec2 q){
+ vec2 h=vec2(.73)/vec2(textureSize(layer,0));
+ vec4 localLayer=texture(layer,q);
+ vec4 soft=texture(layer,q+h)+texture(layer,q-h)+texture(layer,q+vec2(h.x,-h.y))+texture(layer,q+vec2(-h.x,h.y));
+ return localLayer*.29+soft*.1775;
+}
+vec3 over(vec3 bg,vec4 L){float op=1.-exp(-L.a*1.40);return bg*(1.-op)+L.rgb/max(.00001,L.a)*op;}
+void main(){
+ vec2 q=uv-.5;
+ vec3 col=vec3(.0068,.0056,.0051)*(1.-.38*dot(q,q));
+ col=over(col,fibers(a,uv));col=over(col,fibers(b,uv));col=over(col,fibers(c,uv));col=over(col,fibers(d,uv));
+ color=vec4(col,1.);
+}
+`;
+const brightFS=glsl+`
+in vec2 uv;uniform sampler2D scene;uniform vec2 pixel;out vec4 color;
+vec3 pick(vec2 p){
+ vec3 v=texture(scene,p).rgb;float m=max(v.r,max(v.g,v.b));
+ // Compress the HDR peak before spreading light; only emissive particles can generate bloom.
+ return v*smoothstep(.35,1.35,m)/(1.+m*.52);
+}
+void main(){
+ vec2 d=pixel*1.4;
+ vec3 c=pick(uv)*.24;
+ c+=(pick(uv+vec2(d.x,d.y))+pick(uv+vec2(d.x,-d.y))+pick(uv+vec2(-d.x,d.y))+pick(uv-d))*.19;
+ color=vec4(c,1.);
+}
+`;
+const blurFS=glsl+`
+in vec2 uv;uniform sampler2D source;uniform vec2 axis;out vec4 color;
+void main(){
+ vec3 c=texture(source,uv).rgb*.203;
+ c+=(texture(source,uv+axis*1.41).rgb+texture(source,uv-axis*1.41).rgb)*.177;
+ c+=(texture(source,uv+axis*3.29).rgb+texture(source,uv-axis*3.29).rgb)*.123;
+ c+=(texture(source,uv+axis*5.18).rgb+texture(source,uv-axis*5.18).rgb)*.068;
+ c+=(texture(source,uv+axis*7.12).rgb+texture(source,uv-axis*7.12).rgb)*.030;
+ color=vec4(c,1.);
+}
+`;
+const finalFS=glsl+`
+in vec2 uv;uniform sampler2D scene,bloom;uniform float flashGlow;uniform vec2 pixel;out vec4 color;
+void main(){
+ vec3 sharp=texture(scene,uv).rgb;
+ // Resolve subpixel grain into nearby smoke, keeping a sharp fine component.
+ vec2 tap=pixel*1.10;
+ vec3 diffuse=(texture(scene,uv+vec2(tap.x,0)).rgb+texture(scene,uv-vec2(tap.x,0)).rgb+
+               texture(scene,uv+vec2(0,tap.y)).rgb+texture(scene,uv-vec2(0,tap.y)).rgb)*.25;
+ float localHeat=smoothstep(.08,1.05,max(diffuse.r,diffuse.g));
+ sharp=mix(sharp,diffuse,.36+.27*localHeat);
+ // A broad, soft optical spill during an ignition. Quiet-state detail remains sharp.
+ vec3 local=texture(bloom,uv).rgb*.44;
+ vec2 d=pixel*18.;
+ local+=(texture(bloom,uv+vec2(d.x,0)).rgb+texture(bloom,uv-vec2(d.x,0)).rgb
+        +texture(bloom,uv+vec2(0,d.y)).rgb+texture(bloom,uv-vec2(0,d.y)).rgb)*.14;
+ float f=min(1.,flashGlow*.83);
+ // Bloom is local to emitted light, never a global screen flash.
+ float veil=f*smoothstep(.04,.40,local.r+local.g)*.55;
+ vec3 col=mix(sharp,local,veil)+local*(.17+2.18*f);
+ // Roll off the secondary channel in hot red material without altering lime.
+ float redFire=smoothstep(.14,.80,col.r-col.g)*smoothstep(.10,.56,local.r);
+ col.gb=mix(col.gb,col.gb/(1.+col.gb*vec2(1.62,3.8)),redFire);
+ col=1.-exp(-col*1.62);
+ col=pow(max(col,vec3(0)),vec3(.91));
+ color=vec4(col,1.);
+}
+`;
+// One-time procedural population directly into a GPU buffer, no JS per-particle allocation.
+const seedVS=glsl+`
+out vec4 seedPosition;out vec4 seedProperties;
+const vec3 centers[11]=vec3[11](
+ vec3(-.44,.28,.04),vec3(.39,.33,.15),vec3(-.28,-.35,.20),
+ vec3(.28,-.35,-.18),vec3(.01,.54,-.27),vec3(-.48,-.02,-.35),
+ vec3(.48,-.06,.05),vec3(.03,-.43,.37),vec3(.04,.00,.03),
+ vec3(-.16,.12,.16),vec3(.12,.02,-.17));
+const vec3 radii[11]=vec3[11](
+ vec3(.68,.72,.67),vec3(.65,.63,.61),vec3(.63,.67,.59),
+ vec3(.67,.68,.65),vec3(.64,.65,.60),vec3(.55,.69,.56),
+ vec3(.55,.62,.56),vec3(.70,.54,.56),vec3(.92,.89,.82),
+ vec3(.55,.49,.59),vec3(.54,.66,.54));
+uint mixBits(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return x;}
+float random(inout uint x){x+=0x9e3779b9u;return float(mixBits(x)>>8u)*(1./16777216.);}
+float normal4(inout uint x){float a=random(x);float b=random(x);float c=random(x);float d=random(x);return (a+b+c+d-2.)*1.5;}
+float fiberRadius(float u,float v,float w){
+ // Each filament keeps a shared anchor, but anchors fill a continuous volume.
+ return .35+.75*pow(u,.63)+.105*(v-w);
+}
+// Fold only selected complete filaments into local, curved density zones.
+vec3 gatherFilament(vec3 p,uint anchor){
+ uint group=mixBits(anchor^0x5bc021a7u);
+ if((group&255u)>=178u)return p;
+ float phase=float((group>>8u)&255u)*(1./255.);
+ float x=p.x,y=p.y;
+ // Separate crests at different depths and angles, each tapered off away from its own lobe.
+ vec4 surface=vec4(
+  -.63+.25*sin(x*3.1+y*1.35)+.14*y,
+  -.26+.26*sin(y*3.6-x*1.80+.45)-.16*x,
+   .22+.24*sin(x*3.7+y*2.00+1.30)-.14*y,
+   .60+.22*sin(y*4.2-x*1.25+2.10)+.14*x);
+ vec4 d=vec4(p.z)-surface;
+ vec4 sq=d*d;
+ vec4 lobe=vec4(
+  (x+.24)*(x+.24)+.85*(y-.13)*(y-.13),
+  .85*(x-.25)*(x-.25)+(y+.24)*(y+.24),
+  (x+.32)*(x+.32)+.80*(y+.17)*(y+.17),
+  .85*(x-.24)*(x-.24)+(y-.20)*(y-.20));
+ vec4 w=exp(-sq*22.-lobe*2.2);
+ float norm=dot(w,vec4(1.));
+ float delta=dot(d,w)/(norm+.22);
+ p.z-=delta*(.68+.20*phase);
+ return p;
+}
+void main(){
+ int i=gl_VertexID,fi=i%192;bool clustered=fi<144;bool sheet;
+ uint p=mixBits(uint(i)+721u);float u,theta,r;int l;
+ vec3 strandAxis=vec3(0.,1.,0.);
+ if(clustered){
+  // Long continuous cotton-like fibers: 144 correlated samples of the same
+  // irregular spherical winding, with a shared anchor and a thin fiber cross section.
+  int anchor=i-fi;
+  uint f=mixBits(uint(anchor)+0x19a8c123u);
+  l=min(10,int(random(f)*11.));float fu=random(f)*1.70-.85;
+  float ft=random(f)*6.28318530718;
+  float radiusPick=random(f);
+  float fr=fiberRadius(radiusPick,(float(mixBits(f^0x28a1739bu)&0xffffffu)/16777216.),(float(mixBits(f^0x51c4d23fu)&0xffffffu)/16777216.));
+  float az=random(f)*6.28318530718,axisZ=random(f)*2.-1.;
+  float axisXY=sqrt(max(0.,1.-axisZ*axisZ));
+  strandAxis=vec3(axisXY*cos(az),axisZ,axisXY*sin(az));
+  float span=1.35+random(f)*1.85;
+  float handed=random(f)<.5?-1.:1.;
+  float incline=normal4(f)*.18,phase=random(f)*6.28;
+  float v=float(fi)/143.-.5;
+  theta=ft+handed*v*span+.028*sin(v*13.+phase);
+  u=clamp(fu+v*incline+.075*sin(v*4.5+phase)+.013*sin(v*19.+phase),-.985,.985);
+  float warp=(float(mixBits(f^0x9e3779b9u)&0xffffffu)/16777216.);
+  r=fr+(warp-.5)*v*.42+(.043+warp*.072)*sin(v*(4.6+warp*8.)+phase)
+       +.023*sin(v*(10.3+warp*11.)-phase)+.008*normal4(p);
+  sheet=true;
+ }else{
+  l=min(10,int(random(p)*11.));u=random(p)*2.-1.;theta=random(p)*6.28318530718;sheet=random(p)<.34;
+  if(sheet){float radiusPick=random(p);r=fiberRadius(radiusPick,(float(mixBits(p^0x39ca51abu)&0xffffffu)/16777216.),(float(mixBits(p^0xb47c6d23u)&0xffffffu)/16777216.));}
+  else r=pow(random(p),1./3.);
+ }
+ float f=sqrt(max(0.,1.-u*u));r*=1.+.075*sin(theta*4.+u*5.)+.055*cos(theta*7.-u*3.);
+ vec3 reference=abs(strandAxis.y)<.96?vec3(0.,1.,0.):vec3(1.,0.,0.);
+ vec3 tangent=normalize(cross(reference,strandAxis));vec3 bitangent=normalize(cross(strandAxis,tangent));
+ vec3 fiberDirection=clustered?f*cos(theta)*tangent+u*strandAxis+f*sin(theta)*bitangent:vec3(f*cos(theta),u,f*sin(theta));
+ vec3 pos=centers[l]+radii[l]*fiberDirection*r;
+ if(clustered)pos=gatherFilament(pos,uint(i-fi));
+ float e=clamp(length(pos)/.83,0.,1.);e=e*e*(3.-2.*e);
+ pos*=1.+vec3(.11,.10,.52)*e;
+ pos.z=sign(pos.z)*(min(abs(pos.z),1.69)+.33*(1.-exp(-max(0.,abs(pos.z)-1.69)/.33)));
+ seedPosition=vec4(pos,random(p));
+ float a=random(p),b=random(p),c=random(p);
+ seedProperties=vec4(sheet?1.:0.,a,b,c);
+ gl_Position=vec4(0.,0.,0.,1.);gl_PointSize=1.;
+}
+`;
+
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function program(v,f,vary){let p=gl.createProgram();let vs=compile(gl.VERTEX_SHADER,v),fs=compile(gl.FRAGMENT_SHADER,f);gl.attachShader(p,vs);gl.attachShader(p,fs);if(vary)gl.transformFeedbackVaryings(p,vary,gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.deleteShader(vs);gl.deleteShader(fs);return p;}
+const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lightVS,lightFS),
+ radial=program(radialVS,radialFS),draw=program(renderVS,renderFS),persistentCore=program(persistentCoreVS,renderFS),compose=program(screenVS,screenFS),
+ bright=program(screenVS,brightFS),blur=program(screenVS,blurFS),final=program(screenVS,finalFS);
+const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
+function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
+const S=loc(sim,"liveCount time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
+ D=loc(draw,"screenScale drawCount shadowMap radialLow radialHigh core radialOrigin aspect viewAngles cameraDistance viewCoreZ splatLimit ps weight time hue flashGlow"),
+ PC=loc(persistentCore,"core aspect viewAngles time cameraDistance corePixels hue"),
+ C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
+const A=loc(advect,"previousVelocity curlHistory time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed spinAxis spinAngular"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
+function buffer(data,usage){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,usage);return b;}
+function attributes(b,stride,attrs){
+ gl.bindBuffer(gl.ARRAY_BUFFER,b);
+ for(const [location,offset] of attrs){gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,4,gl.FLOAT,false,stride,offset);}
+}
+const input=buffer(MAX*32,gl.STATIC_COPY);
+// Create all 1.5 million correlated particle seeds via transform feedback on the GPU.
+const seedProgram=program(seedVS,emptyFS,["seedPosition","seedProperties"]);
+const seedTF=gl.createTransformFeedback();
+gl.bindBuffer(gl.ARRAY_BUFFER,null);
+gl.useProgram(seedProgram);gl.bindVertexArray(quad);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,seedTF);
+gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,input);
+gl.enable(gl.RASTERIZER_DISCARD);gl.beginTransformFeedback(gl.POINTS);
+gl.drawArrays(gl.POINTS,0,MAX);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);
+gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
+gl.bindVertexArray(null);gl.deleteTransformFeedback(seedTF);gl.deleteProgram(seedProgram);
+
+const state=[buffer((MAX+2)*64,gl.DYNAMIC_COPY),buffer((MAX+2)*64,gl.DYNAMIC_COPY)];
+function simVAO(b){
+ const v=gl.createVertexArray();gl.bindVertexArray(v);
+ attributes(input,32,[[0,0],[1,16]]);
+ // Guard entries permit two-sided adjacency without reading across fiber ends.
+ attributes(b,64,[[2,96],[3,112],[4,80],[5,0],[6,128],[7,48],[8,176],[9,64]]);
+ gl.bindVertexArray(null);return v;
+}
+function renderVAO(b){
+ const v=gl.createVertexArray();gl.bindVertexArray(v);attributes(b,64,[[0,64],[1,80],[2,128]]);
+ gl.bindVertexArray(null);return v;
+}
+const sourceVAO=state.map(simVAO),particleVAO=state.map(renderVAO);
+let activeState=0;
+gl.bindBuffer(gl.ARRAY_BUFFER,null);const tf=gl.createTransformFeedback();
+function texture(w,h,linear=true){
+ let t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,linear?gl.LINEAR:gl.NEAREST);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texImage2D(gl.TEXTURE_2D,0,floatRT?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,floatRT?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);return t;
+}
+function makeRT(w,h,n){let f=gl.createFramebuffer(),tex=[],attachments=[];gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+ for(let i=0;i<n;i++){const t=texture(w,h);tex.push(t);let a=gl.COLOR_ATTACHMENT0+i;attachments.push(a);gl.framebufferTexture2D(gl.FRAMEBUFFER,a,gl.TEXTURE_2D,t,0);}
+ gl.drawBuffers(attachments);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Framebuffer non supportato");
+ return {f,tex,attachments};
+}
+function drop(rt){if(!rt)return;for(let t of rt.tex)gl.deleteTexture(t);gl.deleteFramebuffer(rt.f);}
+const shadowSize=384,shadow=makeRT(shadowSize,shadowSize,1);
+const radialSize=384,deep=makeRT(radialSize,radialSize,2);
+const fluidW=256,fluidH=128;
+const velocity=[makeRT(fluidW,fluidH,1),makeRT(fluidW,fluidH,1)];
+const advected=makeRT(fluidW,fluidH,1),divRT=makeRT(fluidW,fluidH,1);
+const pressureRT=[makeRT(fluidW,fluidH,1),makeRT(fluidW,fluidH,1)];
+let velocityIndex=0;
+const encoded=floatRT?0:1;
+function zeroFluid(rt){gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);gl.viewport(0,0,fluidW,fluidH);gl.clearColor(encoded*.5,encoded*.5,encoded*.5,1.);gl.clear(gl.COLOR_BUFFER_BIT);}
+for(const rt of [...velocity,advected,divRT,...pressureRT])zeroFluid(rt);
+let layers,sceneRT,brightRT,blurX,blurY,bw,bh;
+let maxLightsOptimized=true;
+try{maxLightsOptimized=localStorage.getItem("braci-max-lights")!=="original";}catch(_){}
+function gpuPassPlan(n,d,max,optimized=maxLightsOptimized){
+ const immersion=1-Math.max(0,Math.min(1,(d-.52)/2.58));
+ return max?{shadowCount:optimized?Math.round(n*.30):n,radialCount:optimized?Math.round(n*.34):n,pressureIterations:14,fluidInterval:0,shadowInterval:0,radialInterval:0,splatLimit:10}:
+  {shadowCount:Math.round(n*(.43-.12*immersion)),radialCount:Math.round(n*(.46-.11*immersion)),
+   pressureIterations:n<225000?6:immersion>.55?7:9,fluidInterval:n<225000?1/33:1/40,shadowInterval:n<225000?1/32:1/43,radialInterval:n<225000?1/34:1/48,
+   splatLimit:7.5-2.0*immersion};
+}
+function refreshRadial(elapsed,interval,travel,count){
+ // In Auto a fast sweep can request an early refresh, but never regenerate the map at every 60 Hz frame.
+ return interval===0||elapsed>=interval*1.32-.0004||
+   (elapsed>=.025&&travel>(count<225000?.071:.043));
+}
+function tuneFrameBudget(ms,windows,quality,floor,n,min,max){
+ if(ms>17.85){
+  if(quality>floor+.025)return {quality:Math.max(floor,quality*(ms>24?.86:.91)),count:n};
+  if(windows>=2||ms>24)return {quality,count:Math.max(min,Math.floor(n*(ms>24?.79:.88)))};
+ }
+ if(ms<16.95&&windows>=12){
+  if(quality<.98)return {quality:Math.min(1,quality+.045),count:n};
+  return {quality,count:Math.min(max,Math.floor(n*1.022))};
+ }
+ return {quality,count:n};
+}
+let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity,lightFrame=0,lightRefresh=false;
+const lastRadialCenter=[100,100,100];
+let perfAvg=16.667,slowWindows=0,fastWindows=0,perfElapsed=0;
+let resizePending=false;
+function requestResize(){resizePending=true;}
+function resize(){
+ resizePending=false;
+ const pixelBudget=maxQuality?5200000:1490000;
+ let dpr=Math.min(devicePixelRatio||1,software?1:1.65,Math.sqrt(pixelBudget/Math.max(1,innerWidth*innerHeight)))*renderQuality;
+ let w=Math.max(2,Math.round(innerWidth*dpr)),h=Math.max(2,Math.round(innerHeight*dpr));
+ if(w===width&&h===height)return;
+ width=w;height=h;cvs.width=w;cvs.height=h;
+ drop(layers);drop(sceneRT);drop(brightRT);drop(blurX);drop(blurY);
+ layers=makeRT(w,h,4);sceneRT=makeRT(w,h,1);
+ bw=Math.max(2,Math.ceil(w/4));bh=Math.max(2,Math.ceil(h/4));brightRT=makeRT(bw,bh,1);blurX=makeRT(bw,bh,1);blurY=makeRT(bw,bh,1);
+ // The sculpture stays inside the smaller viewport dimension.
+ scale=Math.min(w,h)*.280;ratio=w/h;
+ sizeScale=Math.max(.94,Math.min(1.62,Math.min(w,h)/720));gl.bindFramebuffer(gl.FRAMEBUFFER,null);ready=false;
+}
+let mouse=[0,0],hover=false,core=[0,0,0],force=[0,0,0],lastCore=[0,0,0],energy=0,t=0,last=0;
+// A randomly wandering 3D focus: depth is smooth and independent of the screen-plane cursor.
+let depthFocus=0,depthGoal=0,depthFrom=0,depthAge=0,depthDuration=.55,depthHold=.24,depthTravel=0,wasHover=false;
+function advanceDepth(dt){
+ if(hover){
+  depthAge+=dt;
+  const landed=depthAge>=depthDuration;
+  // A fast sweep may request an excursion, but must let the current dive take shape.
+  const swept=depthTravel>.22&&depthAge>=depthDuration*.82;
+  if(!wasHover||swept||(landed&&depthAge>=depthDuration+depthHold)){
+   const side=Math.abs(depthGoal)>.12&&Math.random()<.85?-Math.sign(depthGoal):(Math.random()<.5?-1:1);
+   depthFrom=depthFocus;
+   depthGoal=side*(.66+Math.random()*.27);
+   depthDuration=.50+Math.random()*.29;depthHold=.17+Math.random()*.30;
+   depthAge=0;depthTravel=0;
+  }
+  const u=Math.min(1,depthAge/depthDuration);
+  depthFocus=depthFrom+(depthGoal-depthFrom)*u*u*(3.-2.*u);
+ }else{
+  depthFocus+=(.29*Math.cos(t*.32)-.05-depthFocus)*(1.-Math.exp(-dt*2.1));
+ }
+ wasHover=hover;
+}
+// The reference alternates short single peaks and groups of 2-3 discharges.
+// Rise ~40-70 ms, decay ~120-200 ms, irregular pauses; no global screen strobe.
+let flashesEnabled=true,flashClock=0,nextFlash=.70,clusterLeft=0,activePulses=[],flashGlow=0,flashFrequency=1,flashCount=0;
+let spinClock=0,spinDrive=0,rotationSpeed=1,rotationTarget=1;
+const TAU=Math.PI*2;
+function randomSpinAxis(){
+ const z=Math.random()*2-1,a=Math.random()*TAU,r=Math.sqrt(1-z*z);
+ return [r*Math.cos(a),r*Math.sin(a),z];
+}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const randomTurns=()=>2+Math.floor(Math.random()*4);
+let spinAxis=randomSpinAxis(),axisFrom=spinAxis.slice(),axisTo=spinAxis.slice();
+let spinCycleTurns=randomTurns(),spinCycleAngle=0,spinSteering=false,spinCycles=0,spinAngular=3.8;
+const spinOrientation=new Float32Array([1,0,0,0,1,0,0,0,1]);
+function steerSpin(){
+ axisFrom=spinAxis.slice();
+ do{axisTo=randomSpinAxis();}while(Math.abs(dot3(axisFrom,axisTo))>.87);
+ spinSteering=true;spinCycleAngle=0;
+}
+function rotateOrientation(angle){
+ const [x,y,z]=spinAxis,c=Math.cos(angle),s=Math.sin(angle),k=1-c;
+ for(let i=0;i<9;i+=3){
+  const a=spinOrientation[i],b=spinOrientation[i+1],d=spinOrientation[i+2],h=(x*a+y*b+z*d)*k;
+  spinOrientation[i]=a*c+(y*d-z*b)*s+x*h;
+  spinOrientation[i+1]=b*c+(z*a-x*d)*s+y*h;
+  spinOrientation[i+2]=d*c+(x*b-y*a)*s+z*h;
+ }
+}
+// Independent, irregular torque pulses with fast attack and a longer coast.
+let torque=0,torqueGoal=0,torqueTime=.65,torqueSeed=0x8a5c9d;
+function torqueRand(){torqueSeed=(Math.imul(torqueSeed,1664525)+1013904223)>>>0;return torqueSeed/4294967296;}
+function advanceSpin(dt){
+ torqueTime-=dt;
+ if(torqueTime<=0){
+  if(torqueGoal>0){torqueGoal=-.10-.17*torqueRand();torqueTime=.54+1.78*torqueRand();}
+  else{torqueGoal=.43+.77*torqueRand();torqueTime=.11+.29*torqueRand();}
+ }
+ torque+=(torqueGoal-torque)*(1.-Math.exp(-dt*(torqueGoal>torque?14:3.1)));
+ // Integrate an actual angular phase: 2–5 full turns before gradual axis precession.
+ spinAngular=Math.min(25,(3.8+energy*1.7)*(1.+torque+1.45*spinDrive))*rotationSpeed;
+ let remaining=dt*spinAngular;
+ while(remaining>1e-8){
+  const limit=spinSteering?TAU*.65:TAU*spinCycleTurns;
+  const delta=Math.min(remaining,limit-spinCycleAngle);
+  if(spinSteering){
+   const f=Math.min(1,(spinCycleAngle+delta*.5)/limit),u=f*f*(3-2*f);
+   const v=axisFrom.map((x,i)=>x+(axisTo[i]-x)*u),m=Math.hypot(...v);
+   spinAxis=v.map(x=>x/m);
+  }
+  rotateOrientation(delta);
+  spinClock+=delta;spinCycleAngle+=delta;remaining-=delta;
+  if(spinCycleAngle>=limit-1e-8){
+   if(spinSteering){spinAxis=axisTo.slice();spinSteering=false;spinCycleAngle=0;spinCycleTurns=randomTurns();}
+   else {spinCycles++;steerSpin();}
+  }
+ }
+}
+const pulseUniforms=Array.from({length:3},()=>new Float32Array(4)),waveUniforms=Array.from({length:3},()=>new Float32Array([0,0,1,1]));
+function makePulse(){
+ flashCount++;
+ const z=Math.random()*2-1,az=Math.random()*Math.PI*2,xy=Math.sqrt(1-z*z);
+ const axis=[xy*Math.cos(az),xy*Math.sin(az),z];
+ // Snapshot the nucleus position at ignition; waves remain anchored there as it moves.
+ const origin=core.slice();
+ activePulses.push({origin,axis,start:flashClock,strength:.74+Math.random()*.65,attack:.035+Math.random()*.030,decay:.113+Math.random()*.075});
+ if(activePulses.length>3)activePulses.shift();
+}
+function advanceFlashes(dt){
+ flashClock+=dt;
+ if(flashesEnabled&&flashClock>=nextFlash){
+  if(clusterLeft===0){const u=Math.random();clusterLeft=u<.37?1:u<.80?2:3;}
+  makePulse();clusterLeft--;
+  // Scale only the scheduling interval, not the physical attack, decay or pressure wave.
+  const interval=clusterLeft>0?.19+Math.random()*.22:.75+Math.random()*1.55;
+  nextFlash=flashClock+Math.max(clusterLeft>0?.14:.35,interval/flashFrequency);
+ }
+ while(activePulses.length&&flashClock-activePulses[0].start>=.60)activePulses.shift();
+ flashGlow=0;
+ for(let i=0;i<3;i++){
+  const p=activePulses[i];
+  if(!p||!flashesEnabled){pulseUniforms[i].fill(0);const w=waveUniforms[i];w[0]=0;w[1]=0;w[2]=1;w[3]=1;continue;}
+  const age=Math.max(0,flashClock-p.start);
+  const x=Math.min(1,age/p.attack);
+  const envelope=(x*x*(3-2*x))*Math.exp(-Math.max(0,age-p.attack)/p.decay);
+  const level=p.strength*envelope;
+  pulseUniforms[i].set(p.origin);pulseUniforms[i][3]=level;waveUniforms[i].set(p.axis);waveUniforms[i][3]=age;flashGlow+=level;
+ }
+}
+const HOME_VIEW=1/.095,NEAR_VIEW=.42,FAR_VIEW=17;
+let viewYaw=0,viewPitch=0,viewDistance=HOME_VIEW,yawGoal=0,pitchGoal=0,distanceGoal=HOME_VIEW;
+let dragPointer=null,dragX=0,dragY=0;
+function advanceView(dt){
+ const moving=Math.abs(yawGoal-viewYaw)+Math.abs(pitchGoal-viewPitch)+Math.abs(distanceGoal-viewDistance)>.0001;
+ if(moving){const e=1-Math.exp(-dt*15.);viewYaw+=(yawGoal-viewYaw)*e;viewPitch+=(pitchGoal-viewPitch)*e;viewDistance+=(distanceGoal-viewDistance)*e;}
+ // Rebase equivalent yaw angles to keep oscillator precision after many turns.
+ if(Math.abs(viewYaw)>24&&Math.abs(viewYaw-yawGoal)<.01){
+  const turn=Math.round(viewYaw/(2*Math.PI))*2*Math.PI;viewYaw-=turn;yawGoal-=turn;
+ }
+ return moving;
+}
+function pointer(e){
+ const b=cvs.getBoundingClientRect(),width=Math.min(b.width,b.height);
+ let x=(e.clientX-b.left-b.width*.5)/width*3.51,y=-(e.clientY-b.top-b.height*.5)/width*3.51;
+ const rr=Math.hypot(x,y);hover=rr<1.6;
+ if(rr>.74){x*=.74/rr;y*=.74/rr;}
+ depthTravel+=Math.hypot(x-mouse[0],y-mouse[1]);mouse=[x,y];
+}
+function coreRayDepth(a,b,focus,near){
+ // Clip the cursor ray to the interior of the same ellipsoid that bounds the core.
+ const ax=a[0]/.84,ay=a[1]/.78,az=a[2]/.90,bx=b[0]/.84,by=b[1]/.78,bz=b[2]/.90;
+ const qa=bx*bx+by*by+bz*bz,qb=ax*bx+ay*by+az*bz,qc=ax*ax+ay*ay+az*az-.96*.96;
+ const mid=-qb/qa, disc=qb*qb-qa*qc;
+ if(disc<=0)return Math.min(mid,near);
+ const half=Math.sqrt(disc)/qa;
+ const lo=mid-half,hi=Math.min(mid+half,near);
+ return hi<=lo?hi:lo+(hi-lo)*(.5+.5*focus);
+}
+function pointerInWorld(){
+ const u=Math.max(0,Math.min(1,(viewDistance-.42)/3.38));
+ const lens=.64+.36*u*u*(3-2*u);
+ const mx=mouse[0]*.095/lens,my=mouse[1]*.095/lens;
+ const pitch=viewPitch+.075*Math.sin(t*.21),yaw=viewYaw+.13*Math.sin(t*.27);
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const ax=mx*viewDistance,ay=my*viewDistance*cp,az=my*viewDistance*sp;
+ const a=[ax*cy-az*sy,ay,ax*sy+az*cy];
+ const bx=-mx,by=-my*cp-sp,bz=cp-my*sp;
+ const b=[bx*cy-bz*sy,by,bx*sy+bz*cy];
+ const z=coreRayDepth(a,b,depthFocus,viewDistance-.19);
+ return [a[0]+b[0]*z,a[1]+b[1]*z,a[2]+b[2]*z];
+}
+function endDrag(e,resume){
+ if(dragPointer!==e.pointerId)return;
+ dragPointer=null;cvs.classList.remove('orbiting');
+ if(cvs.hasPointerCapture(e.pointerId))cvs.releasePointerCapture(e.pointerId);
+ if(resume&&e.pointerType==='mouse')pointer(e);else hover=false;
+}
+cvs.addEventListener('pointermove',e=>{
+ if(dragPointer!==null){
+  if(e.pointerId!==dragPointer)return;
+  yawGoal+=(e.clientX-dragX)*.0065;
+  pitchGoal=Math.max(-1.51,Math.min(1.51,pitchGoal-(e.clientY-dragY)*.0065));
+  dragX=e.clientX;dragY=e.clientY;
+ }else pointer(e);
+});
+cvs.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'||e.button!==0){if(e.pointerType==='touch')pointer(e);return;}
+ dragPointer=e.pointerId;dragX=e.clientX;dragY=e.clientY;hover=false;cvs.classList.add('orbiting');
+ cvs.setPointerCapture(e.pointerId);e.preventDefault();
+});
+cvs.addEventListener('pointerup',e=>{endDrag(e,true);if(e.pointerType==='touch')hover=false;});
+cvs.addEventListener('pointerleave',()=>{if(dragPointer===null)hover=false;});
+cvs.addEventListener('pointercancel',e=>{endDrag(e,false);hover=false;});
+cvs.addEventListener('lostpointercapture',e=>endDrag(e,false));
+function moveView(delta){distanceGoal=Math.max(NEAR_VIEW,Math.min(FAR_VIEW,distanceGoal*Math.exp(delta)));}
+cvs.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+ moveView(Math.max(-.55,Math.min(.55,pixels*.0026)));
+},{passive:false});
+cvs.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft')yawGoal-=.16;
+ else if(e.key==='ArrowRight')yawGoal+=.16;
+ else if(e.key==='ArrowUp')pitchGoal=Math.max(-1.51,pitchGoal-.16);
+ else if(e.key==='ArrowDown')pitchGoal=Math.min(1.51,pitchGoal+.16);
+ else if(e.key==='+'||e.key==='=')moveView(-.24);
+ else if(e.key==='-')moveView(.24);
+ else if(e.key==='0'){yawGoal=0;pitchGoal=0;distanceGoal=HOME_VIEW;}
+ else return;e.preventDefault();
+});
+const rotation=document.getElementById("rotation"),rotationValue=document.getElementById("rotationValue");
+rotation.addEventListener("input",()=>{
+ rotationTarget=Math.max(.5,Math.min(10,Number(rotation.value)||1));
+ rotationValue.value=rotationTarget.toFixed(1)+"×";
+ rotation.setAttribute("aria-valuetext",rotationTarget.toFixed(1)+" volte");
+});
+const flashFrequencyInput=document.getElementById("flashFrequency"),flashFrequencyValue=document.getElementById("flashFrequencyValue");
+flashFrequencyInput.addEventListener("input",()=>{
+ const value=Math.max(.25,Math.min(2,Number(flashFrequencyInput.value)||1));
+ // Retain the fraction of the interval already elapsed when the user adjusts it.
+ if(flashesEnabled)nextFlash=flashClock+Math.max(0,nextFlash-flashClock)*flashFrequency/value;
+ flashFrequency=value;
+ flashFrequencyValue.value=String(value)+"×";
+ flashFrequencyInput.setAttribute("aria-valuetext",String(value)+" volte");
+});
+document.getElementById("red").onclick=()=>palette(0);
+document.getElementById("lime").onclick=()=>palette(1);
+function palette(v){targetHue=v;document.getElementById("red").setAttribute("aria-pressed",v===0);document.getElementById("lime").setAttribute("aria-pressed",v===1);}
+document.getElementById("flashes").onclick=()=>{
+ flashesEnabled=!flashesEnabled;
+ document.getElementById("flashes").setAttribute("aria-pressed",flashesEnabled);
+ activePulses=[];clusterLeft=0;nextFlash=flashClock+.5/flashFrequency;advanceFlashes(0);
+ if(paused&&ready)run(0);
+};
+const qualityButton=document.getElementById("quality"),maxLightsButton=document.getElementById("maxLights");
+function updateLightMode(){
+ qualityButton.textContent=maxQuality?"Max":"Auto";
+ maxLightsButton.hidden=!maxQuality;
+ maxLightsButton.setAttribute("aria-pressed",String(maxLightsOptimized));
+ maxLightsButton.textContent=maxLightsOptimized?"Luci rapide":"Luci originali";
+}
+function invalidateLightMaps(){lastShadow=lastRadial=-Infinity;lightRefresh=true;}
+qualityButton.onclick=()=>{maxQuality=!maxQuality;if(maxQuality){count=MAX;renderQuality=1;}updateLightMode();invalidateLightMaps();requestResize();};
+maxLightsButton.onclick=()=>{maxLightsOptimized=!maxLightsOptimized;try{localStorage.setItem("braci-max-lights",maxLightsOptimized?"optimized":"original");}catch(_){}updateLightMode();invalidateLightMaps();};
+const pause=document.getElementById("pause");
+function toggle(){paused=!paused;pause.setAttribute("aria-label",paused?"Riprendi":"Pausa");pause.title=paused?"Riprendi":"Pausa";pause.innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';}
+pause.onclick=toggle;
+document.getElementById("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){console.warn(e);}};
+addEventListener("keydown",e=>{if(e.code==="Space"&&e.target===document.body){e.preventDefault();toggle();}if(e.key==="f")document.getElementById("full").click();if(e.key==="d")document.body.classList.toggle("showstats");});
+addEventListener("resize",requestResize);
+document.addEventListener("visibilitychange",()=>{last=0;acc=0;nFrames=0;perfAvg=16.667;perfElapsed=0;slowWindows=fastWindows=0;});
+function setupRT(rt,w,h,clear=true){gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);gl.viewport(0,0,w,h);if(clear){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);}}
+function bindTex(i,tex,uniform){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);if(uniform!==null)gl.uniform1i(uniform,i);}
+function fluidPass(rt,p){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);gl.viewport(0,0,fluidW,fluidH);gl.useProgram(p);
+}
+// Constant solver state: uniforms persist per program rather than being resent for each Jacobi pass.
+gl.useProgram(pressure);gl.uniform1i(P.divergence,0);gl.uniform1i(P.pressure,1);gl.uniform1f(P.encoded,encoded);
+function advanceFluid(dt,iterations){
+ if(dt<=0)return;
+ gl.disable(gl.BLEND);gl.bindVertexArray(quad);
+ // Each grid pass reads only other textures. Pressure is reset for each solve,
+ // iteratively relaxed, and then used to project the velocity.
+ fluidPass(advected,advect);
+ bindTex(0,velocity[velocityIndex].tex[0],A.previousVelocity);bindTex(1,divRT.tex[0],A.curlHistory);
+ gl.uniform1f(A.encoded,encoded);gl.uniform1f(A.time,t);gl.uniform1f(A.dt,dt);
+ gl.uniform1f(A.activation,energy);gl.uniform3fv(A.core,core);gl.uniform3fv(A.coreVelocity,force);
+ gl.uniform1f(A.spinClock,spinClock);gl.uniform1f(A.ignitionBoost,spinDrive);gl.uniform1f(A.rotationSpeed,rotationSpeed);gl.uniform3fv(A.spinAxis,spinAxis);gl.uniform1f(A.spinAngular,spinAngular);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ fluidPass(divRT,divergence);bindTex(0,advected.tex[0],V.velocity);gl.uniform1f(V.encoded,encoded);gl.drawArrays(gl.TRIANGLES,0,3);
+ zeroFluid(pressureRT[0]);
+ let j=0;
+ // Approximate incompressibility with Jacobi pressure relaxation on the 3D grid.
+ gl.useProgram(pressure);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,divRT.tex[0]);
+ gl.activeTexture(gl.TEXTURE1);
+ for(let k=0;k<iterations;k++){
+  const next=1-j;gl.bindFramebuffer(gl.FRAMEBUFFER,pressureRT[next].f);
+  gl.bindTexture(gl.TEXTURE_2D,pressureRT[j].tex[0]);gl.drawArrays(gl.TRIANGLES,0,3);j=next;
+ }
+ const next=1-velocityIndex;fluidPass(velocity[next],project);
+ bindTex(0,pressureRT[j].tex[0],J.pressure);bindTex(1,advected.tex[0],J.velocity);
+ gl.uniform1f(J.encoded,encoded);gl.drawArrays(gl.TRIANGLES,0,3);velocityIndex=next;
+}
+function run(dt=0,viewOnly=false){
+ const budget=gpuPassPlan(count,viewDistance,maxQuality);
+ if(!viewOnly){
+ fluidClock+=dt;
+ if(dt>0&&(budget.fluidInterval===0||fluidClock+.002>=budget.fluidInterval)){
+   advanceFluid(Math.min(.052,fluidClock),budget.pressureIterations);fluidClock=0;
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1i(S.liveCount,count);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
+ gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);gl.uniform3fv(S.spinAxis,spinAxis);gl.uniform1f(S.spinAngular,spinAngular);
+ [S.flash0,S.flash1,S.flash2].forEach((loc,i)=>gl.uniform4fv(loc,pulseUniforms[i]));
+ [S.wave0,S.wave1,S.wave2].forEach((loc,i)=>gl.uniform4fv(loc,waveUniforms[i]));
+ bindTex(0,velocity[velocityIndex].tex[0],S.liquid);
+ const next=1-activeState;
+ gl.bindVertexArray(sourceVAO[activeState]);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf);
+ gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER,0,state[next],64,MAX*64);
+ gl.enable(gl.RASTERIZER_DISCARD);gl.beginTransformFeedback(gl.POINTS);
+ gl.drawArrays(gl.POINTS,0,count);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);
+ gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
+ activeState=next;
+ }
+ if(!viewOnly||lightRefresh){
+ const alternate=maxQuality&&maxLightsOptimized;
+ const mapTurn=(++lightFrame)&1;
+ // Directional fill and radial source shadows are independent depth maps of the same particles.
+ for(let i=0;i<5;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null);}
+ if((!alternate||mapTurn===0||lastShadow===-Infinity)&&t-lastShadow>=budget.shadowInterval*1.32-.0004){
+   setupRT(shadow,shadowSize,shadowSize);
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(light);gl.bindVertexArray(particleVAO[activeState]);
+   gl.uniform1f(L.psize,4.0);gl.uniform1f(L.weight,(floatRT?.046:.022)*1000000/budget.shadowCount);
+   gl.drawArrays(gl.POINTS,0,budget.shadowCount);lastShadow=t;
+ }
+ const sourceTravel=Math.hypot(core[0]-lastRadialCenter[0],core[1]-lastRadialCenter[1],core[2]-lastRadialCenter[2]);
+ if((!alternate||mapTurn===1||lastRadial===-Infinity)&&refreshRadial(t-lastRadial,budget.radialInterval,sourceTravel,count)){
+   setupRT(deep,radialSize,radialSize);
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(radial);gl.bindVertexArray(particleVAO[activeState]);gl.uniform3fv(R.core,core);
+   gl.uniform1f(R.psize,2.85);gl.uniform1f(R.weight,(floatRT?.058:.028)*1000000/budget.radialCount);
+   gl.drawArrays(gl.POINTS,0,budget.radialCount);lastRadial=t;
+   lastRadialCenter[0]=core[0];lastRadialCenter[1]=core[1];lastRadialCenter[2]=core[2];
+ }
+ lightRefresh=false;
+ }
+ for(let i=0;i<5;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null);}
+ // Back-to-front compositing via four weighted-depth accumulators.
+ setupRT(layers,width,height);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(particleVAO[activeState]);gl.useProgram(draw);
+ bindTex(0,shadow.tex[0],D.shadowMap);bindTex(1,deep.tex[0],D.radialLow);bindTex(2,deep.tex[1],D.radialHigh);
+ gl.uniform3fv(D.core,core);gl.uniform3fv(D.radialOrigin,lastRadialCenter);gl.uniform1f(D.flashGlow,flashGlow);
+ gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform2f(D.viewAngles,viewYaw,viewPitch);gl.uniform1f(D.cameraDistance,viewDistance);gl.uniform1f(D.splatLimit,budget.splatLimit);
+ const yaw=viewYaw+.13*Math.sin(t*.27),pitch=viewPitch+.075*Math.sin(t*.21);
+ const coreZ=(-Math.sin(yaw)*core[0]+Math.cos(yaw)*core[2])*Math.cos(pitch)-Math.sin(pitch)*core[1];
+ gl.uniform1f(D.viewCoreZ,coreZ);gl.uniform1f(D.ps,1.64*sizeScale);gl.uniform1f(D.screenScale,scale);gl.uniform1i(D.drawCount,count);
+ gl.uniform1f(D.weight,(floatRT?.99:.165)*1000000/count);gl.uniform1f(D.time,t);gl.uniform1f(D.hue,hue);gl.drawArrays(gl.POINTS,0,count);
+ gl.useProgram(persistentCore);gl.bindVertexArray(quad);
+ gl.uniform3fv(PC.core,core);gl.uniform2f(PC.aspect,2*scale/width,2*scale/height);gl.uniform2f(PC.viewAngles,viewYaw,viewPitch);
+ gl.uniform1f(PC.time,t);gl.uniform1f(PC.cameraDistance,viewDistance);gl.uniform1f(PC.corePixels,scale*.012);gl.uniform1f(PC.hue,hue);
+ gl.drawArrays(gl.POINTS,0,1);
+ gl.disable(gl.BLEND);
+ setupRT(sceneRT,width,height,false);gl.useProgram(compose);[C.a,C.b,C.c,C.d].forEach((u,i)=>bindTex(i,layers.tex[i],u));gl.drawArrays(gl.TRIANGLES,0,3);
+ // Quarter-resolution HDR bright-pass and separable blur.
+ setupRT(brightRT,bw,bh,false);gl.useProgram(bright);bindTex(0,sceneRT.tex[0],B.scene);gl.uniform2f(B.pixel,1/width,1/height);gl.drawArrays(gl.TRIANGLES,0,3);
+ setupRT(blurX,bw,bh,false);gl.useProgram(blur);bindTex(0,brightRT.tex[0],U.source);gl.uniform2f(U.axis,1/bw,0);gl.drawArrays(gl.TRIANGLES,0,3);
+ setupRT(blurY,bw,bh,false);gl.useProgram(blur);bindTex(0,blurX.tex[0],U.source);gl.uniform2f(U.axis,0,1/bh);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);gl.useProgram(final);
+ bindTex(0,sceneRT.tex[0],F.scene);bindTex(1,blurY.tex[0],F.bloom);gl.uniform2f(F.pixel,1/width,1/height);gl.uniform1f(F.flashGlow,flashGlow);gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function boundCore(core){
+ const radius=Math.hypot(core[0]/.84,core[1]/.78,core[2]/.90);
+ if(radius>1.)for(let i=0;i<3;i++)core[i]/=radius;
+}
+// Idle uses its own continuous three-dimensional route. On pointer exit, start at
+// the actual core position and inherit part of its velocity instead of snapping.
+const roamStart=[0,0,0],roamA=[0,0,0],roamB=[0,0,0],roamEnd=[0,0,0],roamVelocity=[0,0,0],roamPoint=[0,0,0];
+let roamActive=false,roamAge=0,roamDuration=0;
+function advanceCoreRoam(dt){
+ if(!roamActive||roamAge>=roamDuration){
+  const entering=!roamActive;
+  roamActive=true;roamAge=0;roamDuration=2.1+Math.random()*1.55;
+  for(let i=0;i<3;i++){roamStart[i]=entering?core[i]:roamEnd[i];roamA[i]=roamStart[i]+(entering?force[i]*.32:roamVelocity[i])*roamDuration/3;}
+  boundCore(roamA);
+  for(let retry=0;retry<5;retry++){
+   const z=Math.random()*2.-1.,phi=Math.random()*Math.PI*2.,xy=Math.sqrt(1.-z*z),r=.56+Math.random()*.35;
+   roamEnd[0]=.84*r*xy*Math.cos(phi);roamEnd[1]=.78*r*xy*Math.sin(phi);roamEnd[2]=.90*r*z;
+   if(Math.hypot(roamEnd[0]-roamStart[0],roamEnd[1]-roamStart[1],roamEnd[2]-roamStart[2])>.46)break;
+  }
+  for(let i=0;i<3;i++)roamB[i]=roamEnd[i]-(roamEnd[i]-roamStart[i])*.21+(Math.random()-.5)*.24;
+  boundCore(roamB);
+  for(let i=0;i<3;i++)roamVelocity[i]=(roamEnd[i]-roamB[i])*3/roamDuration;
+ }
+ roamAge=Math.min(roamDuration,roamAge+dt);
+ const u=roamAge/roamDuration,v=1-u;
+ for(let i=0;i<3;i++)roamPoint[i]=v*v*v*roamStart[i]+3*v*v*u*roamA[i]+3*v*u*u*roamB[i]+u*u*u*roamEnd[i];
+ return roamPoint;
+}
+let nFrames=0,acc=0,avg=60,ready=false;
+function frame(now){
+ if(document.hidden){last=0;requestAnimationFrame(frame);return;}
+ if(!last)last=now;
+ let raw=(now-last)/1000;last=now;let dt=Math.min(.10,Math.max(0,raw));
+ // Resize and redraw in the same animation callback: resizing after run clears the presented canvas.
+ if(resizePending)resize();
+ const cameraMoved=advanceView(dt);
+ if(!paused||!ready){
+ t+=dt*1.32;
+ energy+=( (hover?1:0)-energy)*(1-Math.exp(-dt*3.9));
+ advanceDepth(dt);
+ if(hover||dragPointer!==null)roamActive=false;
+ const target=dragPointer!==null?core:hover?pointerInWorld():advanceCoreRoam(dt);
+ for(let i=0;i<3;i++){
+  core[i]+=(target[i]-core[i])*(1-Math.exp(-dt*5.1));
+  force[i]+=(Math.max(-3.5,Math.min(3.5,(core[i]-lastCore[i])/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
+  lastCore[i]=core[i];
+ }
+ boundCore(core);
+ hue+=(targetHue-hue)*(1-Math.exp(-dt*4));
+ advanceFlashes(dt);
+ const drive=Math.min(1.65,flashGlow);
+ spinDrive+=(drive-spinDrive)*(1.-Math.exp(-dt*(drive>spinDrive?48.:8.5)));
+ rotationSpeed+=(rotationTarget-rotationSpeed)*(1.-Math.exp(-dt*5.));
+ advanceSpin(dt);
+ run(dt);ready=true;
+ }else if(cameraMoved||lightRefresh||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
+ if(raw>.002&&raw<.16&&!paused&&!maxQuality){
+   perfAvg+=(1000*raw-perfAvg)*.11;perfElapsed+=raw;
+   if(perfElapsed>=.48){
+     slowWindows=perfAvg>17.85?slowWindows+1:0;fastWindows=perfAvg<16.95?fastWindows+1:0;
+     const next=tuneFrameBudget(perfAvg,slowWindows||fastWindows,renderQuality,.55,count,MIN,MAX);
+     if(next.quality!==renderQuality){renderQuality=next.quality;requestResize();}
+     count=next.count;perfElapsed=0;
+   }
+ }
+ if(raw>0&&raw<1){acc+=raw;nFrames++;}
+ if(acc>2){avg=nFrames/acc;if(document.body.classList.contains("showstats"))document.getElementById("stats").textContent=Math.round(avg)+" FPS · "+count.toLocaleString("it-IT")+" particles · GPU compute";
+
+ acc=0;nFrames=0;}
+ requestAnimationFrame(frame);
+}
+resize();
+window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
+requestAnimationFrame(frame);
+}catch(e){fail(e.message||e);}
+})();
+</script>
+</body></html>
