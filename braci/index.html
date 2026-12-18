@@ -468,7 +468,7 @@ vec3 focusEmission(float r,float heat,float hue,float visibility){
  float fuel=.62+.38*smoothstep(.17,.95,heat);
  vec3 gold=mix(vec3(1.,.55,.14),vec3(.85,1.,.22),hue);
  vec3 whiteHot=mix(vec3(1.,.97,.83),vec3(.98,1.,.82),hue);
- return (gold*pin*3.1+whiteHot*pin*pin*5.2)*fuel*visibility;
+ return (gold*pin*3.1+whiteHot*pin*pin*pin*pin*5.2)*fuel*visibility;
 }
 vec2 coreLightFalloff(float radius){
  // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
@@ -569,7 +569,7 @@ void main(){
  float lens=mix(.64,1.,smoothstep(.42,3.8,cameraDistance));
  float perspective=lens/(.095*eyeDepth);
  gl_Position=vec4(p.xy*aspect*perspective,0.,1.);
- gl_PointSize=clamp(corePixels*perspective,3.,26.);
+ gl_PointSize=clamp(corePixels*perspective,1.35,5.75);
  slice=bins((p.z+2.16)/(2.16+min(2.16,cameraDistance-.055))*3.);
  rgb=mix(vec3(13.8,10.7,7.9),vec3(12.8,14.4,8.0),hue);
  tau=.88*smoothstep(.055,.245,eyeDepth);
@@ -1144,7 +1144,7 @@ function run(dt=0,viewOnly=false){
  gl.uniform1f(D.weight,(floatRT?.99:.165)*1000000/count);gl.uniform1f(D.time,t);gl.uniform1f(D.hue,hue);gl.drawArrays(gl.POINTS,0,count);
  gl.useProgram(persistentCore);gl.bindVertexArray(quad);
  gl.uniform3fv(PC.core,core);gl.uniform2f(PC.aspect,2*scale/width,2*scale/height);gl.uniform2f(PC.viewAngles,viewYaw,viewPitch);
- gl.uniform1f(PC.time,t);gl.uniform1f(PC.cameraDistance,viewDistance);gl.uniform1f(PC.corePixels,scale*.039);gl.uniform1f(PC.hue,hue);
+ gl.uniform1f(PC.time,t);gl.uniform1f(PC.cameraDistance,viewDistance);gl.uniform1f(PC.corePixels,scale*.012);gl.uniform1f(PC.hue,hue);
  gl.drawArrays(gl.POINTS,0,1);
  gl.disable(gl.BLEND);
  setupRT(sceneRT,width,height,false);gl.useProgram(compose);[C.a,C.b,C.c,C.d].forEach((u,i)=>bindTex(i,layers.tex[i],u));gl.drawArrays(gl.TRIANGLES,0,3);
