@@ -116,7 +116,8 @@ const gridVertex=fluidGrid.replace(/ivec3 gridCell\(\)\{[\s\S]*?\}\s*/,'');
 const advectFS=glsl+fluidGrid+`
 uniform sampler2D previousVelocity;
 uniform float time,dt,activation,spinClock,ignitionBoost,rotationSpeed;
-uniform vec3 core,coreVelocity;
+uniform vec3 core,coreVelocity,spinAxis;
+uniform float spinAngular;
 out vec4 outColor;
 void main(){
  ivec3 cell=gridCell();vec3 p=worldCell(cell);
@@ -136,12 +137,10 @@ void main(){
  // Moving spherical stirrer: continuously rotating axis; momentum is injected
  // into liquid cells, not by teleporting particles or rotating the whole cloud.
  vec3 d=p-core;float r=length(d);
- vec3 axis=normalize(vec3(.86*sin(spinClock*.89)+.42*cos(spinClock*.47+1.),
-                         .77*cos(spinClock*.71)+.31*sin(spinClock*.83),
-                         .82*sin(spinClock*.63+2.1)+.26*cos(spinClock*1.23)));
+ vec3 axis=spinAxis;
  float field=exp(-r*r*5.8)*(1.-smoothstep(.72,1.12,r));
  // Every ignition increases the angular speed of the local spherical stirrer.
- float angular=(2.6+activation*3.1)*(1.+2.45*min(1.6,ignitionBoost))*rotationSpeed;
+ float angular=spinAngular;
  vec3 target=cross(axis,d)*angular+coreVelocity*.91;
  // A little helical drift makes the eddies roll and curl around the nucleus.
  target+=axis*.16*sin(4.5*r-spinClock*.8);
@@ -191,6 +190,7 @@ const simVS=glsl+util+gridVertex+`
 layout(location=0)in vec4 base; layout(location=1)in vec4 prop;
 layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;
 uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
+uniform vec3 spinAxis;uniform float spinAngular;uniform mat3 spinOrientation;
 uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
 uniform vec4 wave0,wave1,wave2;    // oriented direction xyz + age in seconds
 out vec4 outP;out vec4 outM;out vec4 outO;out vec4 outV;
@@ -266,13 +266,13 @@ void main(){
  // the more it recoils after the front has passed, then returns to quiet suspension.
  float recovery=smoothstep(.075,.32,length(off));
  float spring=mix(restoring*mobility,1.65,recovery);
+ float orbitGrip=1.-smoothstep(.20,.62,radiusToCore);
+ spring*=mix(1.,.28,orbitGrip);
  // Wind fibers in helical orbits around the moving nucleus, not a rigid rotation of the cloud.
- vec3 windingAxis=normalize(vec3(.86*sin(spinClock*.89)+.42*cos(spinClock*.47+1.),
-                         .77*cos(spinClock*.71)+.31*sin(spinClock*.83),
-                         .82*sin(spinClock*.63+2.1)+.26*cos(spinClock*1.23)));
+ vec3 windingAxis=spinAxis;
  vec3 radial=w-core;
  float wrap=exp(-radiusToCore*radiusToCore*3.1)*(1.-smoothstep(.72,1.22,radiusToCore));
- vec3 winding=cross(windingAxis,radial)*(1.55+1.05*magneticBoost)*wrap*rotationSpeed;
+ vec3 winding=cross(windingAxis,radial)*spinAngular*.92*wrap;
  winding+=windingAxis*.10*sin(radiusToCore*8.-spinClock*.8)*wrap;
  vec3 desired=(fluid*coupled+pull+winding)*mobility-off*spring+shock;
  float response=7.1+8.8*magneticBoost*attraction+5.0*min(1.,pressure);
@@ -298,9 +298,10 @@ void main(){
  density*=mix(.65,1.18,smoothstep(.05,.46,rib));
  density*=mix(.40,1.30,prop.y);
  float hfield=n3(w*5.2+vec3(t*.12,-t*.13,t*.18));
- vec3 c1=core+vec3(.22*sin(t*.69),.15*cos(t*.57),.22*sin(t*.53+1.6));
- vec3 c2=core+vec3(.58*cos(t*.53+2.7),.53*sin(t*.53+2.7),.30*sin(t*.59));
- vec3 c3=core+vec3(.53*cos(t*.43+.85),.50*sin(t*.43+.85),-.26+.14*cos(t*.47));
+ // The emissive lobes share the continuous spherical orientation of the stirrer.
+ vec3 c1=core+spinOrientation*vec3(.19+.03*sin(t*.69),.09+.025*cos(t*.57),.14+.025*sin(t*.53+1.6));
+ vec3 c2=core+spinOrientation*vec3(-.44+.06*cos(t*.53),.29+.05*sin(t*.43),.21+.04*sin(t*.59));
+ vec3 c3=core+spinOrientation*vec3(.31+.045*cos(t*.43),-.40+.045*sin(t*.43),-.26+.045*cos(t*.47));
  c1*=min(1.,.70/max(.001,length(c1)));c2*=min(1.,.77/max(.001,length(c2)));c3*=min(1.,.77/max(.001,length(c3)));
  // The hot areas are emissive *particles*, not a separate flame or background blob.
  vec3 e1=(w-c1)*vec3(1.04,.80,1.12),e2=(w-c2)*vec3(.99,1.12,.96),e3=(w-c3)*vec3(.98,.93,1.1);
@@ -558,10 +559,10 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
  bright=program(screenVS,brightFS),blur=program(screenVS,blurFS),final=program(screenVS,finalFS);
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
-const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
+const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular spinOrientation flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
  D=loc(draw,"shadowMap radialLow radialHigh core aspect ps weight time hue flashGlow"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
-const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
+const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed spinAxis spinAngular"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
 function buffer(data,usage){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,usage);return b;}
 function attributes(b,stride,attrs){
  gl.bindBuffer(gl.ARRAY_BUFFER,b);
@@ -652,6 +653,50 @@ function advanceDepth(dt){
 // Rise ~40-70 ms, decay ~120-200 ms, irregular pauses; no global screen strobe.
 let flashesEnabled=true,flashClock=0,nextFlash=.70,clusterLeft=0,activePulses=[],flashGlow=0,flashFrequency=1,flashCount=0;
 let spinClock=0,spinDrive=0,rotationSpeed=1,rotationTarget=1;
+const TAU=Math.PI*2;
+function randomSpinAxis(){
+ const z=Math.random()*2-1,a=Math.random()*TAU,r=Math.sqrt(1-z*z);
+ return [r*Math.cos(a),r*Math.sin(a),z];
+}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const randomTurns=()=>2+Math.floor(Math.random()*4);
+let spinAxis=randomSpinAxis(),axisFrom=spinAxis.slice(),axisTo=spinAxis.slice();
+let spinCycleTurns=randomTurns(),spinCycleAngle=0,spinSteering=false,spinCycles=0,spinAngular=3.8;
+const spinOrientation=new Float32Array([1,0,0,0,1,0,0,0,1]);
+function steerSpin(){
+ axisFrom=spinAxis.slice();
+ do{axisTo=randomSpinAxis();}while(Math.abs(dot3(axisFrom,axisTo))>.87);
+ spinSteering=true;spinCycleAngle=0;
+}
+function rotateOrientation(angle){
+ const [x,y,z]=spinAxis,c=Math.cos(angle),s=Math.sin(angle),k=1-c;
+ for(let i=0;i<9;i+=3){
+  const a=spinOrientation[i],b=spinOrientation[i+1],d=spinOrientation[i+2],h=(x*a+y*b+z*d)*k;
+  spinOrientation[i]=a*c+(y*d-z*b)*s+x*h;
+  spinOrientation[i+1]=b*c+(z*a-x*d)*s+y*h;
+  spinOrientation[i+2]=d*c+(x*b-y*a)*s+z*h;
+ }
+}
+function advanceSpin(dt){
+ // Integrate an actual angular phase: 2–5 full turns before gradual axis precession.
+ spinAngular=Math.min(25,(3.8+energy*1.7)*(1.+1.45*spinDrive)*rotationSpeed);
+ let remaining=dt*spinAngular;
+ while(remaining>1e-8){
+  const limit=spinSteering?TAU*.65:TAU*spinCycleTurns;
+  const delta=Math.min(remaining,limit-spinCycleAngle);
+  if(spinSteering){
+   const f=Math.min(1,(spinCycleAngle+delta*.5)/limit),u=f*f*(3-2*f);
+   const v=axisFrom.map((x,i)=>x+(axisTo[i]-x)*u),m=Math.hypot(...v);
+   spinAxis=v.map(x=>x/m);
+  }
+  rotateOrientation(delta);
+  spinClock+=delta;spinCycleAngle+=delta;remaining-=delta;
+  if(spinCycleAngle>=limit-1e-8){
+   if(spinSteering){spinAxis=axisTo.slice();spinSteering=false;spinCycleAngle=0;spinCycleTurns=randomTurns();}
+   else {spinCycles++;steerSpin();}
+  }
+ }
+}
 const pulseUniforms=Array.from({length:3},()=>new Float32Array(4)),waveUniforms=Array.from({length:3},()=>new Float32Array([0,0,1,1]));
 function makePulse(){
  flashCount++;
@@ -745,7 +790,7 @@ function advanceFluid(dt){
  bindTex(0,velocity[velocityIndex].tex[0],A.previousVelocity);
  gl.uniform1f(A.encoded,encoded);gl.uniform1f(A.time,t);gl.uniform1f(A.dt,dt);
  gl.uniform1f(A.activation,energy);gl.uniform3fv(A.core,core);gl.uniform3fv(A.coreVelocity,force);
- gl.uniform1f(A.spinClock,spinClock);gl.uniform1f(A.ignitionBoost,spinDrive);gl.uniform1f(A.rotationSpeed,rotationSpeed);
+ gl.uniform1f(A.spinClock,spinClock);gl.uniform1f(A.ignitionBoost,spinDrive);gl.uniform1f(A.rotationSpeed,rotationSpeed);gl.uniform3fv(A.spinAxis,spinAxis);gl.uniform1f(A.spinAngular,spinAngular);
  gl.drawArrays(gl.TRIANGLES,0,3);
  fluidPass(divRT,divergence);bindTex(0,advected.tex[0],V.velocity);gl.uniform1f(V.encoded,encoded);gl.drawArrays(gl.TRIANGLES,0,3);
  zeroFluid(pressureRT[0]);
@@ -766,7 +811,7 @@ function run(dt=0){
  advanceFluid(dt);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
- gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);
+ gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);gl.uniform3fv(S.spinAxis,spinAxis);gl.uniform1f(S.spinAngular,spinAngular);gl.uniformMatrix3fv(S.spinOrientation,false,spinOrientation);
  [S.flash0,S.flash1,S.flash2].forEach((loc,i)=>gl.uniform4fv(loc,pulseUniforms[i]));
  [S.wave0,S.wave1,S.wave2].forEach((loc,i)=>gl.uniform4fv(loc,waveUniforms[i]));
  bindTex(0,velocity[velocityIndex].tex[0],S.liquid);
@@ -820,7 +865,7 @@ function frame(now){
  const drive=Math.min(1.65,flashGlow);
  spinDrive+=(drive-spinDrive)*(1.-Math.exp(-dt*(drive>spinDrive?25.:7.4)));
  rotationSpeed+=(rotationTarget-rotationSpeed)*(1.-Math.exp(-dt*5.));
- spinClock+=dt*(1.32+spinDrive*3.4)*rotationSpeed;
+ advanceSpin(dt);
  run(dt);ready=true;
  }else if(Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run();}
  if(raw>0&&raw<1){acc+=raw;nFrames++;}
@@ -838,7 +883,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 resize();
-window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
+window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
 requestAnimationFrame(frame);
 }catch(e){fail(e.message||e);}
 })();
