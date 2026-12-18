@@ -252,13 +252,6 @@ float captureEnvelope(float r,float speed){
 float captureMagnitude(float r,float speed,float boost){
  return clamp(r-.165,-.13,.69)*(3.30*speed+1.15*boost)*captureEnvelope(r,speed);
 }
-float recoilEnvelope(float age){
- return .139*(1.-1.24*smoothstep(.22,.40,age))*(1.-smoothstep(.42,.60,age));
-}
-vec3 edgeFlow(vec3 position){
- vec3 shape=position/vec3(1.59,1.66,1.93);
- return -normalize(shape+vec3(.00001))*1.12*smoothstep(.83,1.12,length(shape));
-}
 // Soft radial mobility: the center remains energetic while the distant matter is almost suspended.
 float mobilityAt(float distanceToCore){
  return mix(.045,1.,1.-smoothstep(.34,1.38,distanceToCore));
@@ -279,21 +272,28 @@ void main(){
  vec3 v=prevV.xyz;
  vec3 w=rest+off;
  // Particles follow the continuous projected velocity field with viscous drag.
- // Particle offsets encode accumulated transport, not an elastic rest tether.
+ // A gentle elastic memory preserves long filaments without rigid grouping.
  vec3 fluid=velocityAt(liquid,w);
  vec3 toCore=core-w;
  float radiusToCore=length(toCore);
+ float proximity=exp(-radiusToCore*radiusToCore*3.2);
  float mobility=mobilityAt(radiusToCore);
+ float restoring=mix(.95,.50,proximity);
  // Softened magnetic entrainment: strong close to the sphere, negligible outside
  // its immediate influence. A small equilibrium radius prevents singular collapse.
  float attraction=captureEnvelope(radiusToCore,rotationSpeed);
  float coupled=1.12+.94*magneticBoost*attraction;
  vec3 pull=toCore/max(.065,radiusToCore)*captureMagnitude(radiusToCore,rotationSpeed,magneticBoost);
- // The flash deforms the current cloud, not its stored transport path.
- vec3 shock0=pressureWave(w,flash0,wave0),shock1=pressureWave(w,flash1,wave1),shock2=pressureWave(w,flash2,wave2);
- float pressure=min(5.8,length(shock0+shock1+shock2));
- vec3 recoil=shock0*recoilEnvelope(wave0.w)+shock1*recoilEnvelope(wave1.w)+shock2*recoilEnvelope(wave2.w);
- recoil*=min(1.,.51/max(.001,length(recoil)));
+ // The pressure front overrides radial suspension only for the duration of a burst.
+ vec3 shock=pressureWave(w,flash0,wave0)+pressureWave(w,flash1,wave1)+pressureWave(w,flash2,wave2);
+ float pressure=length(shock);
+ shock*=min(1.,5.8/max(.001,pressure));pressure=min(5.8,pressure);
+ // A displaced sheet has an elastic memory. The stronger the outward stretch,
+ // the more it recoils after the front has passed, then returns to quiet suspension.
+ float recovery=smoothstep(.075,.32,length(off));
+ float spring=mix(restoring*mobility,1.65,recovery);
+ float orbitGrip=max(1.-smoothstep(.20,.62,radiusToCore),attraction*.91);
+ spring*=mix(1.,.28,orbitGrip);
  // Wind fibers in helical orbits around the moving nucleus, not a rigid rotation of the cloud.
  vec3 windingAxis=spinAxis;
  vec3 radial=w-core;
@@ -308,22 +308,19 @@ void main(){
  float orbitalLimit=1.20+.13*min(5.,rotationSpeed)+.045*max(0.,rotationSpeed-5.);
  float captureBlend=smoothstep(.04,.40,attraction);
  swirl-=sideways*(1.-min(1.,orbitalLimit/max(.001,length(sideways))))*captureBlend;
- // Released grains stay in the local flow; only world-space boundaries contain the cloud.
- vec3 desired=swirl*mobility+pull*mix(mobility,1.,attraction*.68)*(1.-.86*smoothstep(.35,2.1,pressure))+edgeFlow(w);
- float response=mix(3.55,7.1,smoothstep(.015,.42,attraction))+8.8*magneticBoost*attraction;
+ vec3 desired=swirl*mobility+pull*mix(mobility,1.,attraction*.68)*(1.-.86*smoothstep(.35,2.1,pressure))-off*spring+shock;
+ float response=7.1+8.8*magneticBoost*attraction+5.0*min(1.,pressure);
  v=mix(v,desired,1.-exp(-dt*response));
- float maxSpeed=mix(.11,4.8*(1.+.65*max(0.,rotationSpeed-1.)*wrap),pow(mobility,1.8));
+ float maxSpeed=max(mix(.055,4.8*(1.+.65*max(0.,rotationSpeed-1.)*wrap),pow(mobility,1.8)),.055+pressure*1.12+recovery*.44);
  v*=min(1.,maxSpeed/max(.001,length(v)));
  off+=v*dt;
- vec3 advected=rest+off;
- const vec3 bounds=vec3(1.87,1.91,2.13);
- vec3 unit=advected/bounds;float boundary=length(unit);
- if(boundary>1.){
-   advected/=boundary;off=advected-rest;
-   vec3 normal=normalize(unit/bounds);
-   v-=normal*max(0.,dot(v,normal));
+ float stretch=length(off);
+ float stretchLimit=.67+.34*smoothstep(.04,.44,attraction)*clamp((rotationSpeed-1.)*.25,0.,1.);
+ if(stretch>stretchLimit){
+   off*=stretchLimit<=.6701 ? stretchLimit/stretch : mix(1.,stretchLimit/stretch,1.-exp(-dt*32.));
+   v-=normalize(off)*max(0.,dot(v,normalize(off)));
  }
- w=advected+recoil;
+ w=rest+off;
  vec3 d=w-core;
  float r=length(d);
  float grain=n3(w*13.2+vec3(slow*.26,-slow*.21,slow*.16));
