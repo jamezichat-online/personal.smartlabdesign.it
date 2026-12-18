@@ -7,6 +7,7 @@
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090807;color:#c0b9b6;font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}.top{position:fixed;top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));pointer-events:none;display:flex;align-items:center;gap:12px}.brand{font-weight:600;letter-spacing:.24em;font-size:12px;color:#ded6d1}.sub{color:#7d7470;font-size:10px;letter-spacing:.05em}.bar{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hint{font-size:11px;color:#8e8580;line-height:1.55}.tools{pointer-events:auto;display:flex;gap:8px;align-items:center}button{border:1px solid #ffffff1e;background:#181514b0;color:#d9d4d0;display:grid;place-items:center;min-width:42px;height:42px;border-radius:100px;padding:0 12px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}button:hover{background:#292420}button:focus-visible{outline:2px solid #eee;outline-offset:3px}button[aria-pressed=true]{border-color:#b9aaa3}.swatch{width:11px;height:11px;border-radius:50%;background:#ff3619;box-shadow:0 0 12px #ff37195c}.lime .swatch{background:#dbff00;box-shadow:0 0 12px #dbff0066}.error{position:fixed;inset:40% 10% auto;text-align:center;line-height:1.6}#stats{font:10px ui-monospace,monospace;color:#746d69;position:fixed;right:24px;top:24px;pointer-events:none;opacity:0;transition:opacity .2s}body.showstats #stats{opacity:1}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.top{left:16px;gap:8px}.sub{display:none}.bar{left:16px;right:16px}.hint{max-width:145px}.tools{gap:5px}button{min-width:40px;height:40px;padding:0 10px}#quality{display:none}}@media(max-width:380px){.hint{display:none}.bar{justify-content:flex-end}}
 
+canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;outline-offset:-3px}
 .rotation-control{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:166px;padding:10px 12px 9px;border:1px solid #ffffff1e;border-radius:12px;background:#181514b0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 8px;touch-action:manipulation}
 .rotation-control label{font-size:11px;color:#b9afaa}.rotation-control output{font:11px ui-monospace,monospace;color:#e9dfd9;font-variant-numeric:tabular-nums}
 .rotation-control input{grid-column:1/-1;width:100%;margin:0;height:18px;accent-color:#e96e49;cursor:pointer;touch-action:pan-y}.rotation-control input:focus-visible{outline:2px solid #eee;outline-offset:3px}
@@ -14,11 +15,11 @@
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Massa tridimensionale di particelle turbolente e incandescenti"></canvas>
+<canvas id="scene" tabindex="0" aria-label="Nebulosa interattiva. Trascina per ruotare la vista, usa la rotella per entrare nella nube."></canvas>
 <div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Liquid filament</span></div>
 <div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="10" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
 <div id="stats"></div>
-<div class="bar"><span class="hint">Sfiora la materia per alimentare il nucleo.</span><div class="tools">
+<div class="bar"><span class="hint">Sfiora per alimentare · Trascina per ruotare · Rotella per entrare</span><div class="tools">
 <button id="red" aria-label="Combustione rossa" aria-pressed="true" title="Rosso"><span class="swatch"></span></button>
 <button id="lime" class="lime" aria-label="Giallo fluo" aria-pressed="false" title="Giallo fluo"><span class="swatch"></span></button>
 <button id="quality" title="Qualità adattiva / massima">Auto</button>
@@ -408,7 +409,7 @@ const renderVS=glsl+projection+util+`
 layout(location=0)in vec4 a;layout(location=1)in vec4 b;
 uniform sampler2D shadowMap,radialLow,radialHigh;
 uniform vec3 core;
-uniform vec2 aspect;uniform float ps,weight,time,hue,flashGlow;
+uniform vec2 aspect,viewAngles;uniform float cameraDistance,ps,weight,time,hue,flashGlow;
 out vec3 rgb;out float tau;out vec4 slice;
 vec2 coreLightFalloff(float radius){
  // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
@@ -418,11 +419,17 @@ vec2 coreLightFalloff(float radius){
 void main(){
  vec3 w=a.xyz;
  vec3 p=w;
- p.xz=rot(.13*sin(time*.27))*p.xz;
- p.yz=rot(.075*sin(time*.21))*p.yz;
- float perspective=1./(1.-p.z*.095);
+ p.xz=rot(viewAngles.x+.13*sin(time*.27))*p.xz;
+ p.yz=rot(viewAngles.y+.075*sin(time*.21))*p.yz;
+ float eyeDepth=cameraDistance-p.z;
+ if(eyeDepth<.055){
+   gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;rgb=vec3(0.);tau=0.;slice=vec4(0.);return;
+ }
+ float lens=mix(.64,1.,smoothstep(.42,3.8,cameraDistance));
+ float perspective=lens/(.095*eyeDepth);
  gl_Position=vec4(p.xy*aspect*perspective,0.,1.);
- float z=clamp((p.z/2.16*.5+.5)*3.,0.,3.);
+ float nearFade=smoothstep(.055,.245,eyeDepth);
+ float z=clamp((p.z+2.16)/(2.16+min(2.16,cameraDistance-.055))*3.,0.,3.);
  slice=bins(z);
  vec3 L=lightCoord(w);
  vec4 depth=texture(shadowMap,L.xy/4.32+.5);
@@ -461,8 +468,8 @@ void main(){
  vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
  rgb=ash+incandescent+ash*tint*h*.55+scattered;
- tau=a.w*weight*(.88+.12*lit);
- gl_PointSize=clamp(ps*perspective*mix(.73,1.26,b.z),1.,4.5);
+ tau=a.w*weight*(.88+.12*lit)*nearFade;
+ gl_PointSize=clamp(ps*perspective*mix(.73,1.26,b.z),1.,mix(10.,4.5,smoothstep(1.3,4.,cameraDistance)));
 }
 `;
 const renderFS=glsl+`
@@ -599,7 +606,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
 const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular spinOrientation flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
- D=loc(draw,"shadowMap radialLow radialHigh core aspect ps weight time hue flashGlow"),
+ D=loc(draw,"shadowMap radialLow radialHigh core aspect viewAngles cameraDistance ps weight time hue flashGlow"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
 const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed spinAxis spinAngular"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
 function buffer(data,usage){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,usage);return b;}
@@ -769,18 +776,75 @@ function advanceFlashes(dt){
   pulseUniforms[i].set(p.origin);pulseUniforms[i][3]=level;waveUniforms[i].set(p.axis);waveUniforms[i][3]=age;flashGlow+=level;
  }
 }
-function pointer(e){
- let x=(e.clientX-innerWidth*.5)/Math.min(innerWidth,innerHeight)*3.51,
- y=-(e.clientY-innerHeight*.5)/Math.min(innerWidth,innerHeight)*3.51;
- let rr=Math.hypot(x,y);hover=rr<1.6;
- if(rr>.56){x*=.56/rr;y*=.56/rr;}
- depthTravel+=Math.hypot(x-mouse[0],y-mouse[1]);mouse=[x,y]; 
+const HOME_VIEW=1/.095,NEAR_VIEW=.42,FAR_VIEW=17;
+let viewYaw=0,viewPitch=0,viewDistance=HOME_VIEW,yawGoal=0,pitchGoal=0,distanceGoal=HOME_VIEW;
+let dragPointer=null,dragX=0,dragY=0;
+function advanceView(dt){
+ const moving=Math.abs(yawGoal-viewYaw)+Math.abs(pitchGoal-viewPitch)+Math.abs(distanceGoal-viewDistance)>.0001;
+ if(moving){const e=1-Math.exp(-dt*15.);viewYaw+=(yawGoal-viewYaw)*e;viewPitch+=(pitchGoal-viewPitch)*e;viewDistance+=(distanceGoal-viewDistance)*e;}
+ // Rebase equivalent yaw angles to keep oscillator precision after many turns.
+ if(Math.abs(viewYaw)>24&&Math.abs(viewYaw-yawGoal)<.01){
+  const turn=Math.round(viewYaw/(2*Math.PI))*2*Math.PI;viewYaw-=turn;yawGoal-=turn;
+ }
+ return moving;
 }
-cvs.addEventListener("pointermove",pointer);
-cvs.addEventListener("pointerdown",pointer);
-cvs.addEventListener("pointerleave",()=>hover=false);
-cvs.addEventListener("pointercancel",()=>hover=false);
-cvs.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")hover=false;});
+function pointer(e){
+ const b=cvs.getBoundingClientRect(),width=Math.min(b.width,b.height);
+ let x=(e.clientX-b.left-b.width*.5)/width*3.51,y=-(e.clientY-b.top-b.height*.5)/width*3.51;
+ const rr=Math.hypot(x,y);hover=rr<1.6;
+ if(rr>.56){x*=.56/rr;y*=.56/rr;}
+ depthTravel+=Math.hypot(x-mouse[0],y-mouse[1]);mouse=[x,y];
+}
+function pointerInWorld(){
+ const z=Math.min(depthFocus,viewDistance-.24);
+ const u=Math.max(0,Math.min(1,(viewDistance-.42)/3.38));
+ const lens=.64+.36*u*u*(3-2*u);
+ const depthFactor=.095*(viewDistance-z)/lens;
+ let x=mouse[0]*depthFactor,y=mouse[1]*depthFactor;
+ const pitch=viewPitch+.075*Math.sin(t*.21),yaw=viewYaw+.13*Math.sin(t*.27);
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const rotatedY=y*cp-z*sp,rotatedZ=y*sp+z*cp;
+ return [x*cy-rotatedZ*sy,rotatedY,x*sy+rotatedZ*cy];
+}
+function endDrag(e,resume){
+ if(dragPointer!==e.pointerId)return;
+ dragPointer=null;cvs.classList.remove('orbiting');
+ if(cvs.hasPointerCapture(e.pointerId))cvs.releasePointerCapture(e.pointerId);
+ if(resume&&e.pointerType==='mouse')pointer(e);else hover=false;
+}
+cvs.addEventListener('pointermove',e=>{
+ if(dragPointer!==null){
+  if(e.pointerId!==dragPointer)return;
+  yawGoal+=(e.clientX-dragX)*.0065;
+  pitchGoal=Math.max(-1.51,Math.min(1.51,pitchGoal-(e.clientY-dragY)*.0065));
+  dragX=e.clientX;dragY=e.clientY;
+ }else pointer(e);
+});
+cvs.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'||e.button!==0){if(e.pointerType==='touch')pointer(e);return;}
+ dragPointer=e.pointerId;dragX=e.clientX;dragY=e.clientY;hover=false;cvs.classList.add('orbiting');
+ cvs.setPointerCapture(e.pointerId);e.preventDefault();
+});
+cvs.addEventListener('pointerup',e=>{endDrag(e,true);if(e.pointerType==='touch')hover=false;});
+cvs.addEventListener('pointerleave',()=>{if(dragPointer===null)hover=false;});
+cvs.addEventListener('pointercancel',e=>{endDrag(e,false);hover=false;});
+cvs.addEventListener('lostpointercapture',e=>endDrag(e,false));
+function moveView(delta){distanceGoal=Math.max(NEAR_VIEW,Math.min(FAR_VIEW,distanceGoal*Math.exp(delta)));}
+cvs.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+ moveView(Math.max(-.55,Math.min(.55,pixels*.0026)));
+},{passive:false});
+cvs.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft')yawGoal-=.16;
+ else if(e.key==='ArrowRight')yawGoal+=.16;
+ else if(e.key==='ArrowUp')pitchGoal=Math.max(-1.51,pitchGoal-.16);
+ else if(e.key==='ArrowDown')pitchGoal=Math.min(1.51,pitchGoal+.16);
+ else if(e.key==='+'||e.key==='=')moveView(-.24);
+ else if(e.key==='-')moveView(.24);
+ else if(e.key==='0'){yawGoal=0;pitchGoal=0;distanceGoal=HOME_VIEW;}
+ else return;e.preventDefault();
+});
 const rotation=document.getElementById("rotation"),rotationValue=document.getElementById("rotationValue");
 rotation.addEventListener("input",()=>{
  rotationTarget=Math.max(.5,Math.min(10,Number(rotation.value)||1));
@@ -846,7 +910,8 @@ function advanceFluid(dt){
  bindTex(0,pressureRT[j].tex[0],J.pressure);bindTex(1,advected.tex[0],J.velocity);
  gl.uniform1f(J.encoded,encoded);gl.drawArrays(gl.TRIANGLES,0,3);velocityIndex=next;
 }
-function run(dt=0){
+function run(dt=0,viewOnly=false){
+ if(!viewOnly){
  advanceFluid(dt);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
@@ -868,11 +933,13 @@ function run(dt=0){
  gl.uniform1f(L.psize,4.0);gl.uniform1f(L.weight,(floatRT?.046:.022)*1000000/count);gl.drawArrays(gl.POINTS,0,count);
  setupRT(deep,radialSize,radialSize);gl.useProgram(radial);gl.uniform3fv(R.core,core);
  gl.uniform1f(R.psize,2.85);gl.uniform1f(R.weight,(floatRT?.058:.028)*1000000/count);gl.drawArrays(gl.POINTS,0,count);
+ }
+ for(let i=0;i<5;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null);}
  // Back-to-front compositing via four weighted-depth accumulators.
  setupRT(layers,width,height);gl.useProgram(draw);
  bindTex(0,shadow.tex[0],D.shadowMap);bindTex(1,deep.tex[0],D.radialLow);bindTex(2,deep.tex[1],D.radialHigh);
  gl.uniform3fv(D.core,core);gl.uniform1f(D.flashGlow,flashGlow);
- gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform1f(D.ps,2.27*sizeScale);
+ gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform2f(D.viewAngles,viewYaw,viewPitch);gl.uniform1f(D.cameraDistance,viewDistance);gl.uniform1f(D.ps,2.27*sizeScale);
  gl.uniform1f(D.weight,(floatRT?.99:.165)*1000000/count);gl.uniform1f(D.time,t);gl.uniform1f(D.hue,hue);gl.drawArrays(gl.POINTS,0,count);
  gl.disable(gl.BLEND);gl.bindVertexArray(quad);
  setupRT(sceneRT,width,height);gl.useProgram(compose);[C.a,C.b,C.c,C.d].forEach((u,i)=>bindTex(i,layers.tex[i],u));gl.drawArrays(gl.TRIANGLES,0,3);
@@ -888,11 +955,12 @@ function frame(now){
  if(document.hidden){last=0;requestAnimationFrame(frame);return;}
  if(!last)last=now;
  let raw=(now-last)/1000;last=now;let dt=Math.min(.10,Math.max(0,raw));
+ const cameraMoved=advanceView(dt);
  if(!paused||!ready){
  t+=dt*1.32;
  energy+=( (hover?1:0)-energy)*(1-Math.exp(-dt*3.9));
  advanceDepth(dt);
- const target=[hover?mouse[0]:.10*Math.sin(t*.51),hover?mouse[1]:.09*Math.sin(t*.43+1.3),depthFocus];
+ const target=dragPointer!==null?core:hover?pointerInWorld():[.10*Math.sin(t*.51),.09*Math.sin(t*.43+1.3),depthFocus];
  for(let i=0;i<3;i++){
   core[i]+=(target[i]-core[i])*(1-Math.exp(-dt*5.1));
   force[i]+=(Math.max(-3.5,Math.min(3.5,(core[i]-lastCore[i])/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
@@ -906,7 +974,7 @@ function frame(now){
  rotationSpeed+=(rotationTarget-rotationSpeed)*(1.-Math.exp(-dt*5.));
  advanceSpin(dt);
  run(dt);ready=true;
- }else if(Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run();}
+ }else if(cameraMoved||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
  if(raw>0&&raw<1){acc+=raw;nFrames++;}
  if(acc>2){avg=nFrames/acc;if(document.body.classList.contains("showstats"))document.getElementById("stats").textContent=Math.round(avg)+" FPS · "+count.toLocaleString("it-IT")+" particles · GPU compute";
  if(!paused&&!maxQuality){
