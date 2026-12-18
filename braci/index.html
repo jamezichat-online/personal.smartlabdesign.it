@@ -41,8 +41,9 @@ const floatRT=!!gl.getExtension("EXT_color_buffer_float");gl.getExtension("EXT_f
 const ext=gl.getExtension("WEBGL_debug_renderer_info");
 const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"GPU";
 const software=/swiftshader|llvmpipe|software/i.test(renderer);
-const MAX=software?880000:(innerWidth<600?1050000:1800000), MIN=software?58000:90000;
-let count=software?145000:(innerWidth<600?350000:745000), maxQuality=false, paused=false, hue=0, targetHue=0;
+const extraParticles=30000;
+const MAX=(software?880000:(innerWidth<600?1050000:1800000))+extraParticles, MIN=(software?58000:90000)+extraParticles;
+let count=(software?145000:(innerWidth<600?350000:745000))+extraParticles, maxQuality=false, paused=false, hue=0, targetHue=0;
 let width=0,height=0,scale=1,ratio=1, sizeScale=1, renderQuality=1;
 const quad=gl.createVertexArray();
 const glsl=`#version 300 es
