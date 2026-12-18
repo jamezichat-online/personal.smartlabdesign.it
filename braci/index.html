@@ -189,7 +189,7 @@ void main(){
 `;
 const simVS=glsl+util+gridVertex+`
 layout(location=0)in vec4 base; layout(location=1)in vec4 prop;
-layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;
+layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;layout(location=4)in vec4 prevM;
 uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
 uniform vec3 spinAxis;uniform float spinAngular;uniform mat3 spinOrientation;
 uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
@@ -206,6 +206,10 @@ float strandTransmission(float radius,float rib,float coarse,float phase,float e
 float coreEmission(vec3 offset,float drive,float t){
  // Radial falloff gives the incandescent body the same radius in every orientation.
  return (1.18+.48*drive+.12*sin(t*1.72))*exp(-dot(offset,offset)*14.0);
+}
+float coolEmber(float stored,float pulse,float dt,float seed){
+ // Store residual heat per grain, independent of the pressure wave and bloom clock.
+ return max(stored*exp(-dt*(.65+.70*seed)),min(1.33,pulse*.62));
 }
 float ignition(vec3 p,vec4 pulse,vec4 wave,float grain,float fold){
  if(pulse.w<.001)return 0.;
@@ -351,7 +355,8 @@ void main(){
  heat*=.58+.42*grain;
  float flicker=.90+.10*sin(prop.z*100.0+t*2.1);
  outP=vec4(w,density);
- outM=vec4(heat*flicker,shell,prop.y,burst*flicker);
+ float emberHeat=coolEmber(prevM.y,burst*(.66+.34*grain),dt,prop.w);
+ outM=vec4(heat*flicker,emberHeat,prop.y,burst*flicker);
  outO=vec4(off,slow);outV=vec4(v,length(w-core));
  gl_Position=vec4(0,0,0,1);
 }`;
@@ -489,7 +494,12 @@ void main(){
  float steadyGain=mix(coreLight.x*veil.y,1.,smoothstep(.055,.34,b.w));
  vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
- rgb=ash+incandescent+ash*tint*h*.55+scattered+focusEmission(r,max(0.,h-b.w),hue,veil.y);
+ // Bright flashes still peak normally; the embers reveal themselves on the way down.
+ float tail=b.y*(1.-smoothstep(.10,.56,b.w));
+ vec3 lowEmber=mix(vec3(.81,.021,.005),vec3(.39,.65,.005),hue);
+ vec3 hotEmber=mix(vec3(1.,.32,.061),vec3(.81,1.,.12),hue);
+ vec3 afterglow=mix(lowEmber,hotEmber,smoothstep(.22,.91,b.y))*tail*1.55;
+ rgb=ash+incandescent+ash*tint*h*.55+scattered+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
  tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x;
  gl_PointSize=clamp(ps*perspective*mix(.73,1.26,b.z),1.,mix(10.,4.5,smoothstep(1.3,4.,cameraDistance)));
 }
@@ -660,7 +670,7 @@ const state=[buffer(MAX*64,gl.DYNAMIC_COPY),buffer(MAX*64,gl.DYNAMIC_COPY)];
 function simVAO(b){
  const v=gl.createVertexArray();gl.bindVertexArray(v);
  attributes(input,32,[[0,0],[1,16]]);
- attributes(b,64,[[2,32],[3,48]]);
+ attributes(b,64,[[2,32],[3,48],[4,16]]);
  gl.bindVertexArray(null);return v;
 }
 function renderVAO(b){
