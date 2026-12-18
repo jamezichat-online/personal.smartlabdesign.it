@@ -41,8 +41,8 @@ const floatRT=!!gl.getExtension("EXT_color_buffer_float");gl.getExtension("EXT_f
 const ext=gl.getExtension("WEBGL_debug_renderer_info");
 const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"GPU";
 const software=/swiftshader|llvmpipe|software/i.test(renderer);
-const MAX=1500000, MIN=software?58000:90000;
-let count=software?125000:(innerWidth<600?280000:575000), maxQuality=false, paused=false, hue=0, targetHue=0;
+const MAX=software?880000:(innerWidth<600?1050000:1800000), MIN=software?58000:90000;
+let count=software?145000:(innerWidth<600?350000:745000), maxQuality=false, paused=false, hue=0, targetHue=0;
 let width=0,height=0,scale=1,ratio=1, sizeScale=1, renderQuality=1;
 const quad=gl.createVertexArray();
 const glsl=`#version 300 es
@@ -430,6 +430,13 @@ vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
  float steady=1.-.78*buried*outside*exp(-radius*radius*9.2);
  return vec2(foreground,steady);
 }
+float grainDiameter(float seed,float heat){
+ // Numerous fine grains, a smaller middle cohort, and a few larger embers.
+ float fine=mix(.53,.82,smoothstep(0.,.72,seed));
+ float middle=mix(.82,1.30,smoothstep(.72,.955,seed));
+ float large=mix(1.30,1.91,smoothstep(.955,1.,seed));
+ return seed<.72?fine:seed<.955?middle:large*(1.+.09*smoothstep(.12,1.35,heat));
+}
 vec3 focusEmission(float r,float heat,float hue,float visibility){
  if(r>=.35||heat<=.22)return vec3(0.);
  // A white-hot heart embedded in the same live grains, never an overlaid sphere.
@@ -502,7 +509,7 @@ void main(){
  vec3 hotEmber=mix(vec3(1.,.32,.061),vec3(.81,1.,.12),hue);
  vec3 afterglow=mix(lowEmber,hotEmber,smoothstep(.22,.91,b.y))*tail*1.55;
  rgb=ash+incandescent+ash*tint*h*.55+scattered+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
- float wanted=clamp(ps*perspective*mix(.73,1.26,b.z),1.,mix(10.,4.5,smoothstep(1.3,4.,cameraDistance)));
+ float wanted=clamp(ps*perspective*grainDiameter(b.z,h),1.,mix(11.,6.15,smoothstep(1.3,4.,cameraDistance)));
  gl_PointSize=min(wanted,splatLimit);
  float energy=min(2.15,pow(wanted/gl_PointSize,2.));
  tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x*energy;
