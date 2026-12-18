@@ -604,6 +604,31 @@ float fiberRadius(float u,float v,float w){
  // Each filament keeps a shared anchor, but anchors fill a continuous volume.
  return .35+.75*pow(u,.63)+.105*(v-w);
 }
+// Fold only selected complete filaments into local, curved density zones.
+vec3 gatherFilament(vec3 p,uint anchor){
+ uint group=mixBits(anchor^0x5bc021a7u);
+ if((group&255u)>=178u)return p;
+ float phase=float((group>>8u)&255u)*(1./255.);
+ float x=p.x,y=p.y;
+ // Separate crests at different depths and angles, each tapered off away from its own lobe.
+ vec4 surface=vec4(
+  -.63+.25*sin(x*3.1+y*1.35)+.14*y,
+  -.26+.26*sin(y*3.6-x*1.80+.45)-.16*x,
+   .22+.24*sin(x*3.7+y*2.00+1.30)-.14*y,
+   .60+.22*sin(y*4.2-x*1.25+2.10)+.14*x);
+ vec4 d=vec4(p.z)-surface;
+ vec4 sq=d*d;
+ vec4 lobe=vec4(
+  (x+.24)*(x+.24)+.85*(y-.13)*(y-.13),
+  .85*(x-.25)*(x-.25)+(y+.24)*(y+.24),
+  (x+.32)*(x+.32)+.80*(y+.17)*(y+.17),
+  .85*(x-.24)*(x-.24)+(y-.20)*(y-.20));
+ vec4 w=exp(-sq*22.-lobe*2.2);
+ float norm=dot(w,vec4(1.));
+ float delta=dot(d,w)/(norm+.22);
+ p.z-=delta*(.68+.20*phase);
+ return p;
+}
 void main(){
  int i=gl_VertexID,fi=i%192;bool clustered=fi<144;bool sheet;
  uint p=mixBits(uint(i)+721u);float u,theta,r;int l;
@@ -640,6 +665,7 @@ void main(){
  vec3 tangent=normalize(cross(reference,strandAxis));vec3 bitangent=normalize(cross(strandAxis,tangent));
  vec3 fiberDirection=clustered?f*cos(theta)*tangent+u*strandAxis+f*sin(theta)*bitangent:vec3(f*cos(theta),u,f*sin(theta));
  vec3 pos=centers[l]+radii[l]*fiberDirection*r;
+ if(clustered)pos=gatherFilament(pos,uint(i-fi));
  float e=clamp(length(pos)/.83,0.,1.);e=e*e*(3.-2.*e);
  pos*=1.+vec3(.11,.10,.52)*e;
  pos.z=sign(pos.z)*(min(abs(pos.z),1.69)+.33*(1.-exp(-max(0.,abs(pos.z)-1.69)/.33)));
