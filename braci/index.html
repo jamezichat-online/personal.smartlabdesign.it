@@ -240,7 +240,18 @@ float ignition(vec3 p,vec4 pulse,vec4 wave,float grain,float fold){
  float perpendicular=max(0.,dot(d,d)-axial*axial);
  // Avoid isolated, overexposed blobs behind the ignition source.
  float mainGlow=exp(-perpendicular*3.18-min(1.4,max(-1.32,axial*1.48)))*(.67+.33*ahead);
- mainGlow*=mix(.48,1.21,smoothstep(.24,.68,fold));
+ // Irregular, pulse-locked ignition pockets follow the discharge through the volume.
+ vec3 side=cross(wave.xyz,abs(wave.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.));
+ side*=inversesqrt(max(.001,dot(side,side)));
+ vec3 across=cross(wave.xyz,side);
+ float u=dot(d,side)+.105*sin(6.7*axial+3.1*fold);
+ float v=dot(d,across)+.085*sin(7.*u+4.1*fold);
+ float depth=-axial+.11*(fold-.5)-.38*min(wave.w,.3);
+ vec3 a=vec3(u-.12,v+.04,depth-.34);
+ vec3 b=vec3(u+.18,v-.10,depth-.82);
+ float pockets=exp(-dot(a*a,vec3(20.,13.,12.)))+.93*exp(-dot(b*b,vec3(15.,25.,10.)));
+ float fuel=smoothstep(.24,.70,fold*.78+grain*.22);
+ mainGlow*=mix(.20,.75,fuel)+pockets*(.59+.84*fuel);
  float ripple=dot(dir,wave.xyz.yzx)*12.+r*13.+3.*sin(dot(dir,wave.xyz.zxy)*7.+r*5.);
  float branch=pow(1.-abs(sin(ripple)),5.);
  float radius=.10+wave.w*2.7;
@@ -449,9 +460,9 @@ void main(){
 }`;
 const emptyFS=glsl+`out vec4 o;void main(){o=vec4(0);}`;
 const projection=`
-const vec3 LIGHT=vec3(-.478,.769,.423);
-const vec3 LR=vec3(.663,0.,.748);
-const vec3 LU=vec3(.575,.638,-.510);
+const vec3 LIGHT=normalize(vec3(-.17,.95,.27));
+const vec3 LR=normalize(cross(vec3(0.,1.,0.),LIGHT));
+const vec3 LU=cross(LIGHT,LR);
 vec3 lightCoord(vec3 p){return vec3(dot(p,LR),dot(p,LU),dot(p,LIGHT));}
 vec4 bins(float z){return max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-clamp(z,0.,3.)));}
 vec2 octUV(vec3 n){
@@ -558,8 +569,18 @@ void main(){
  float lit=exp(-optical*3.13);
  float h=b.x;
  float micro=.90+.10*b.z;
- float key=pow(lit,1.30);
- vec3 ash=mix(vec3(.016,.012,.011),vec3(.43,.375,.344),key)*micro;
+ // Sky visibility along the light axis. Projected density gradients
+ // reveal upward-facing edges of individual overlapping sheets.
+ vec2 skyUV=L.xy/4.32+.5;
+ vec2 dy=vec2(0.,2.25/384.);
+ vec4 above=texture(shadowMap,skyUV+dy);
+ vec4 below=texture(shadowMap,skyUV-dy);
+ vec4 layer=bins(lz);
+ float facing=dot(below-above,layer)/(.18+dot(below+above,layer));
+ float crest=smoothstep(-.36,.40,facing);
+ float sky=smoothstep(-.86,1.10,L.z);
+ float key=pow(lit,1.48)*mix(.19,2.50,sky)*mix(.48,1.55,crest);
+ vec3 ash=mix(vec3(.016,.012,.011),vec3(.43,.399,.378),key)*micro;
  ash*=.20+.50*lit;
  vec3 tint=mix(vec3(1.,.026,.003),vec3(.68,1.,.004),hue);
  vec3 orange=mix(vec3(1.,.139,.012),vec3(.98,1.,.030),hue);
@@ -589,7 +610,12 @@ void main(){
  // The pressure flash still lights the particles it reaches; it is not clipped to the core.
  vec2 veil=coreVeil(viewCoreZ,p.z,r,cameraDistance);
  float steadyGain=mix(coreLight.x*veil.y,1.,smoothstep(.055,.34,b.w));
+ float ignitionMask=smoothstep(.08,.58,b.w);
+ float peak=smoothstep(.60,2.25,h)*ignitionMask;
  vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
+ // Occluded folds retain a red penumbra while hotter pockets emit amber.
+ incandescent*=mix(1.,.52+.48*sqrt(trans),ignitionMask);
+ incandescent+=mix(vec3(1.,.32,.014),vec3(.83,1.,.075),hue)*peak*peak*hot*.92;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
  // Bright flashes still peak normally; the embers reveal themselves on the way down.
  float tail=b.y*(1.-smoothstep(.10,.56,b.w))*(.60+.40*trans);
@@ -728,11 +754,15 @@ void main(){
         +texture(bloom,uv+vec2(0,d.y)).rgb+texture(bloom,uv-vec2(0,d.y)).rgb)*.14;
  float f=min(1.,flashGlow*.83);
  // Bloom is local to emitted light, never a global screen flash.
- float veil=f*smoothstep(.04,.40,local.r+local.g)*.62;
- vec3 col=mix(sharp,local,veil)+local*(.13+1.93*f);
+ float veil=f*smoothstep(.04,.40,local.r+local.g)*.34;
+ vec3 col=mix(sharp,local,veil)+local*(.13+1.22*f);
+ // Use local HDR energy before display saturation to recover hot gradients.
+ float radiance=.68*diffuse.r+.32*sharp.r;
+ float amber=smoothstep(1.05,6.8,radiance)*smoothstep(.15,.80,sharp.r-sharp.g)*f;
  // Roll off the secondary channel in hot red material without altering lime.
  float redFire=smoothstep(.14,.80,col.r-col.g)*smoothstep(.10,.56,local.r);
  col.gb=mix(col.gb,col.gb/(1.+col.gb*vec2(1.62,3.8)),redFire);
+ col.gb+=vec2(.31,.023)*amber;
  col=1.-exp(-col*1.62);
  col=pow(max(col,vec3(0)),vec3(.91));
  color=vec4(col,1.);
