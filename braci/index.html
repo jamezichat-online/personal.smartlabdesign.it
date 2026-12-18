@@ -803,7 +803,7 @@ function pointer(e){
  const b=cvs.getBoundingClientRect(),width=Math.min(b.width,b.height);
  let x=(e.clientX-b.left-b.width*.5)/width*3.51,y=-(e.clientY-b.top-b.height*.5)/width*3.51;
  const rr=Math.hypot(x,y);hover=rr<1.6;
- if(rr>.56){x*=.56/rr;y*=.56/rr;}
+ if(rr>.74){x*=.74/rr;y*=.74/rr;}
  depthTravel+=Math.hypot(x-mouse[0],y-mouse[1]);mouse=[x,y];
 }
 function pointerInWorld(){
@@ -964,6 +964,10 @@ function run(dt=0,viewOnly=false){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);gl.useProgram(final);
  bindTex(0,sceneRT.tex[0],F.scene);bindTex(1,blurY.tex[0],F.bloom);gl.uniform2f(F.pixel,1/width,1/height);gl.uniform1f(F.flashGlow,flashGlow);gl.drawArrays(gl.TRIANGLES,0,3);
 }
+function boundCore(core){
+ const radius=Math.hypot(core[0]/.84,core[1]/.78,core[2]/.90);
+ if(radius>1.)for(let i=0;i<3;i++)core[i]/=radius;
+}
 let nFrames=0,acc=0,avg=60,ready=false;
 function frame(now){
  if(document.hidden){last=0;requestAnimationFrame(frame);return;}
@@ -980,8 +984,7 @@ function frame(now){
   force[i]+=(Math.max(-3.5,Math.min(3.5,(core[i]-lastCore[i])/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
   lastCore[i]=core[i];
  }
- const depthRadius=Math.hypot(core[0]/.65,core[1]/.65,core[2]/.85);
- if(depthRadius>1.)for(let i=0;i<3;i++)core[i]/=depthRadius;
+ boundCore(core);
  hue+=(targetHue-hue)*(1-Math.exp(-dt*4));
  advanceFlashes(dt);
  const drive=Math.min(1.65,flashGlow);
