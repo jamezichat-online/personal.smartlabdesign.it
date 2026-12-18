@@ -432,9 +432,9 @@ vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
 }
 float grainDiameter(float seed,float heat){
  // Numerous fine grains, a smaller middle cohort, and a few larger embers.
- float fine=mix(.53,.82,smoothstep(0.,.72,seed));
- float middle=mix(.82,1.30,smoothstep(.72,.955,seed));
- float large=mix(1.30,1.91,smoothstep(.955,1.,seed));
+ float fine=mix(.38,.62,smoothstep(0.,.72,seed));
+ float middle=mix(.62,1.00,smoothstep(.72,.955,seed));
+ float large=mix(1.00,1.39,smoothstep(.955,1.,seed));
  return seed<.72?fine:seed<.955?middle:large*(1.+.09*smoothstep(.12,1.35,heat));
 }
 vec3 focusEmission(float r,float heat,float hue,float visibility){
@@ -509,8 +509,9 @@ void main(){
  vec3 hotEmber=mix(vec3(1.,.32,.061),vec3(.81,1.,.12),hue);
  vec3 afterglow=mix(lowEmber,hotEmber,smoothstep(.22,.91,b.y))*tail*1.55;
  rgb=ash+incandescent+ash*tint*h*.55+scattered+afterglow+focusEmission(r,max(0.,h-b.w),hue,veil.y);
- float wanted=clamp(ps*perspective*grainDiameter(b.z,h),1.,mix(11.,6.15,smoothstep(1.3,4.,cameraDistance)));
- gl_PointSize=min(wanted,splatLimit);
+ float wanted=clamp(ps*perspective*grainDiameter(b.z,h),.25,mix(11.,6.15,smoothstep(1.3,4.,cameraDistance)));
+ // Subpixel grains conserve coverage via energy below, rather than snapping to the same apparent size.
+ gl_PointSize=clamp(wanted,1.,splatLimit);
  float energy=min(2.15,pow(wanted/gl_PointSize,2.));
  tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x*energy;
 }
