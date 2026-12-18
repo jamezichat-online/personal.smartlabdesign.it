@@ -764,12 +764,17 @@ function gpuPassPlan(n,d,max){
    pressureIterations:n<225000?6:immersion>.55?7:9,fluidInterval:n<225000?1/33:1/40,shadowInterval:n<225000?1/32:1/43,radialInterval:n<225000?1/34:1/48,
    splatLimit:7.5-2.0*immersion};
 }
+function refreshRadial(elapsed,interval,travel,count){
+ // In Auto a fast sweep can request an early refresh, but never regenerate the map at every 60 Hz frame.
+ return interval===0||elapsed>=interval*1.32-.0004||
+   (elapsed>=.025&&travel>(count<225000?.071:.043));
+}
 function tuneFrameBudget(ms,windows,quality,floor,n,min,max){
- if(ms>18.6){
+ if(ms>17.85){
   if(quality>floor+.025)return {quality:Math.max(floor,quality*(ms>24?.86:.91)),count:n};
   if(windows>=2||ms>24)return {quality,count:Math.max(min,Math.floor(n*(ms>24?.79:.88)))};
  }
- if(ms<17.15&&windows>=7){
+ if(ms<16.95&&windows>=12){
   if(quality<.98)return {quality:Math.min(1,quality+.045),count:n};
   return {quality,count:Math.min(max,Math.floor(n*1.022))};
  }
@@ -779,7 +784,7 @@ let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity;
 const lastRadialCenter=[100,100,100];
 let perfAvg=16.667,slowWindows=0,fastWindows=0,perfElapsed=0;
 function resize(){
- const pixelBudget=maxQuality?5200000:1640000;
+ const pixelBudget=maxQuality?5200000:1490000;
  let dpr=Math.min(devicePixelRatio||1,software?1:1.65,Math.sqrt(pixelBudget/Math.max(1,innerWidth*innerHeight)))*renderQuality;
  let w=Math.max(2,Math.round(innerWidth*dpr)),h=Math.max(2,Math.round(innerHeight*dpr));
  if(w===width&&h===height)return;
@@ -1054,7 +1059,7 @@ function run(dt=0,viewOnly=false){
    gl.drawArrays(gl.POINTS,0,budget.shadowCount);lastShadow=t;
  }
  const sourceTravel=Math.hypot(core[0]-lastRadialCenter[0],core[1]-lastRadialCenter[1],core[2]-lastRadialCenter[2]);
- if(t-lastRadial>=budget.radialInterval*1.32-.0004||sourceTravel>(count<225000?.071:.043)){
+ if(refreshRadial(t-lastRadial,budget.radialInterval,sourceTravel,count)){
    setupRT(deep,radialSize,radialSize);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(radial);gl.bindVertexArray(particleVAO[activeState]);gl.uniform3fv(R.core,core);
    gl.uniform1f(R.psize,2.85);gl.uniform1f(R.weight,(floatRT?.058:.028)*1000000/budget.radialCount);
@@ -1112,8 +1117,8 @@ function frame(now){
  }else if(cameraMoved||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
  if(raw>.002&&raw<.16&&!paused&&!maxQuality){
    perfAvg+=(1000*raw-perfAvg)*.11;perfElapsed+=raw;
-   if(perfElapsed>=.65){
-     slowWindows=perfAvg>18.6?slowWindows+1:0;fastWindows=perfAvg<17.15?fastWindows+1:0;
+   if(perfElapsed>=.48){
+     slowWindows=perfAvg>17.85?slowWindows+1:0;fastWindows=perfAvg<16.95?fastWindows+1:0;
      const next=tuneFrameBudget(perfAvg,slowWindows||fastWindows,renderQuality,.55,count,MIN,MAX);
      if(next.quality!==renderQuality){renderQuality=next.quality;resize();}
      count=next.count;perfElapsed=0;
