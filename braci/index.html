@@ -256,6 +256,21 @@ float captureMagnitude(float r,float speed,float boost){
 float mobilityAt(float distanceToCore){
  return mix(.045,1.,1.-smoothstep(.34,1.38,distanceToCore));
 }
+// A moving nucleus compresses nearby filaments into a short, broken 3D wake.
+vec3 foldWake(vec3 radial,vec3 travel,vec3 spin){
+ float speedSq=dot(travel,travel);
+ float drive=smoothstep(.04,1.95,speedSq);
+ if(drive<.001||dot(radial,radial)>.61)return vec3(0.);
+ vec3 axis=travel*inversesqrt(max(speedSq,.001));
+ float along=dot(radial,axis);
+ float trail=smoothstep(-.69,-.39,along)*(1.-smoothstep(-.11,.16,along));
+ vec3 side=radial-axis*along;
+ float width=length(side);
+ // Uneven lobes and a variable radius keep the folds from becoming a fixed tube.
+ float target=.17+.060*dot(side/max(.06,width),spin)+.055*smoothstep(-.56,-.11,along);
+ float grip=trail*(1.-smoothstep(.31,.53,width))*drive;
+ return -side/max(.075,width)*clamp((width-target)*3.,-.24,.72)*grip*.92;
+}
 void main(){
  float t=time;
  // Store an integrated local clock in the existing GPU feedback buffer.
@@ -309,6 +324,7 @@ void main(){
  float captureBlend=smoothstep(.04,.40,attraction);
  swirl-=sideways*(1.-min(1.,orbitalLimit/max(.001,length(sideways))))*captureBlend;
  vec3 desired=swirl*mobility+pull*mix(mobility,1.,attraction*.68)*(1.-.86*smoothstep(.35,2.1,pressure))-off*spring+shock;
+ desired+=foldWake(radial,cursorForce,windingAxis)*(1.-smoothstep(.22,1.35,pressure));
  float response=7.1+8.8*magneticBoost*attraction+5.0*min(1.,pressure);
  v=mix(v,desired,1.-exp(-dt*response));
  float maxSpeed=max(mix(.055,4.8*(1.+.65*max(0.,rotationSpeed-1.)*wrap),pow(mobility,1.8)),.055+pressure*1.12+recovery*.44);
