@@ -409,8 +409,17 @@ const renderVS=glsl+projection+util+`
 layout(location=0)in vec4 a;layout(location=1)in vec4 b;
 uniform sampler2D shadowMap,radialLow,radialHigh;
 uniform vec3 core;
-uniform vec2 aspect,viewAngles;uniform float cameraDistance,ps,weight,time,hue,flashGlow;
+uniform vec2 aspect,viewAngles;uniform float cameraDistance,viewCoreZ,ps,weight,time,hue,flashGlow;
 out vec3 rgb;out float tau;out vec4 slice;
+vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
+ // Foreground grains, not a dark sprite, carry extra extinction over a buried core.
+ float buried=1.-smoothstep(-.78,-.19,sourceZ);
+ float outside=smoothstep(.66,1.66,eye);
+ float front=smoothstep(.04,.65,pointZ-sourceZ);
+ float foreground=1.+.86*front*exp(-radius*radius*.32)*buried*outside;
+ float steady=1.-.78*buried*outside*exp(-radius*radius*9.2);
+ return vec2(foreground,steady);
+}
 vec2 coreLightFalloff(float radius){
  // Keep the strongest color and focused light in the inner smoke, not on its silhouette.
  float r2=radius*radius;
@@ -464,11 +473,12 @@ void main(){
  // Broad orange flare, kept separate from the subdued quiet ember.
  float hot=pow(max(0.,h-.09),1.47);
  // The pressure flash still lights the particles it reaches; it is not clipped to the core.
- float steadyGain=mix(coreLight.x,1.,smoothstep(.055,.34,b.w));
+ vec2 veil=coreVeil(viewCoreZ,p.z,r,cameraDistance);
+ float steadyGain=mix(coreLight.x*veil.y,1.,smoothstep(.055,.34,b.w));
  vec3 incandescent=(tint*hot*4.6+orange*pow(max(0.,h-.52),1.9)*.92)*steadyGain;
  // Internal extinction lets distant lit surfaces disappear behind cold front-facing sheets.
  rgb=ash+incandescent+ash*tint*h*.55+scattered;
- tau=a.w*weight*(.88+.12*lit)*nearFade;
+ tau=a.w*weight*(.88+.12*lit)*nearFade*veil.x;
  gl_PointSize=clamp(ps*perspective*mix(.73,1.26,b.z),1.,mix(10.,4.5,smoothstep(1.3,4.,cameraDistance)));
 }
 `;
@@ -590,7 +600,8 @@ void main(){
  vec3 fiberDirection=clustered?f*cos(theta)*tangent+u*strandAxis+f*sin(theta)*bitangent:vec3(f*cos(theta),u,f*sin(theta));
  vec3 pos=centers[l]+radii[l]*fiberDirection*r;
  float e=clamp(length(pos)/.83,0.,1.);e=e*e*(3.-2.*e);
- pos*=1.+vec3(.11,.10,.23)*e;
+ pos*=1.+vec3(.11,.10,.52)*e;
+ pos.z=sign(pos.z)*(min(abs(pos.z),1.69)+.33*(1.-exp(-max(0.,abs(pos.z)-1.69)/.33)));
  seedPosition=vec4(pos,random(p));
  float a=random(p),b=random(p),c=random(p);
  seedProperties=vec4(sheet?1.:0.,a,b,c);
@@ -606,7 +617,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
 const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular spinOrientation flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
- D=loc(draw,"shadowMap radialLow radialHigh core aspect viewAngles cameraDistance ps weight time hue flashGlow"),
+ D=loc(draw,"shadowMap radialLow radialHigh core aspect viewAngles cameraDistance viewCoreZ ps weight time hue flashGlow"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
 const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed spinAxis spinAngular"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
 function buffer(data,usage){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,usage);return b;}
@@ -684,14 +695,14 @@ function advanceDepth(dt){
   depthTimer-=dt;
   if(!wasHover||depthTimer<=0||depthTravel>.38){
    const sign=(Math.random()<.54&&Math.abs(depthGoal)>.07)?-Math.sign(depthGoal):(Math.random()<.5?-1:1);
-   depthGoal=sign*(.16+Math.random()*.42);
+   depthGoal=sign*(.26+Math.random()*(sign<0?.58:.42));
    depthTimer=.43+Math.random()*.94;depthTravel=0;
   }
-  const cap=Math.min(.52,Math.sqrt(Math.max(.045,.65*.65-mouse[0]*mouse[0]-mouse[1]*mouse[1])));
+  const cap=Math.min(.81,.85*Math.sqrt(Math.max(.10,1.-.58*(mouse[0]*mouse[0]+mouse[1]*mouse[1]))));
   const z=Math.max(-cap,Math.min(cap,depthGoal));
   depthFocus+=(z-depthFocus)*(1.-Math.exp(-dt*3.9));
  }else{
-  depthFocus+=(.18*Math.cos(t*.32)-depthFocus)*(1.-Math.exp(-dt*2.1));
+  depthFocus+=(.35*Math.cos(t*.32)-.08-depthFocus)*(1.-Math.exp(-dt*2.1));
  }
  wasHover=hover;
 }
@@ -939,7 +950,10 @@ function run(dt=0,viewOnly=false){
  setupRT(layers,width,height);gl.useProgram(draw);
  bindTex(0,shadow.tex[0],D.shadowMap);bindTex(1,deep.tex[0],D.radialLow);bindTex(2,deep.tex[1],D.radialHigh);
  gl.uniform3fv(D.core,core);gl.uniform1f(D.flashGlow,flashGlow);
- gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform2f(D.viewAngles,viewYaw,viewPitch);gl.uniform1f(D.cameraDistance,viewDistance);gl.uniform1f(D.ps,2.27*sizeScale);
+ gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform2f(D.viewAngles,viewYaw,viewPitch);gl.uniform1f(D.cameraDistance,viewDistance);
+ const yaw=viewYaw+.13*Math.sin(t*.27),pitch=viewPitch+.075*Math.sin(t*.21);
+ const coreZ=(-Math.sin(yaw)*core[0]+Math.cos(yaw)*core[2])*Math.cos(pitch)-Math.sin(pitch)*core[1];
+ gl.uniform1f(D.viewCoreZ,coreZ);gl.uniform1f(D.ps,2.27*sizeScale);
  gl.uniform1f(D.weight,(floatRT?.99:.165)*1000000/count);gl.uniform1f(D.time,t);gl.uniform1f(D.hue,hue);gl.drawArrays(gl.POINTS,0,count);
  gl.disable(gl.BLEND);gl.bindVertexArray(quad);
  setupRT(sceneRT,width,height);gl.useProgram(compose);[C.a,C.b,C.c,C.d].forEach((u,i)=>bindTex(i,layers.tex[i],u));gl.drawArrays(gl.TRIANGLES,0,3);
@@ -966,7 +980,8 @@ function frame(now){
   force[i]+=(Math.max(-3.5,Math.min(3.5,(core[i]-lastCore[i])/Math.max(.016,dt)))-force[i])*(1-Math.exp(-dt*7.5));
   lastCore[i]=core[i];
  }
- const radius=Math.hypot(...core);if(radius>.65)for(let i=0;i<3;i++)core[i]*=.65/radius;
+ const depthRadius=Math.hypot(core[0]/.65,core[1]/.65,core[2]/.85);
+ if(depthRadius>1.)for(let i=0;i<3;i++)core[i]/=depthRadius;
  hue+=(targetHue-hue)*(1-Math.exp(-dt*4));
  advanceFlashes(dt);
  const drive=Math.min(1.65,flashGlow);
