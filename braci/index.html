@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark"><title>BRACI — Filato II</title>
+<meta name="color-scheme" content="dark"><title>BRACI — Flux</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090807'/%3E%3Cpath d='M32 6C39 20 24 24 40 33C46 26 45 19 46 16C61 37 52 54 32 58C12 54 6 39 19 23C17 35 25 36 27 31C20 22 31 16 32 6Z' fill='%23ff391e'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090807;color:#c0b9b6;font:12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}.top{position:fixed;top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));pointer-events:none;display:flex;align-items:center;gap:12px}.brand{font-weight:600;letter-spacing:.24em;font-size:12px;color:#ded6d1}.sub{color:#7d7470;font-size:10px;letter-spacing:.05em}.bar{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hint{font-size:11px;color:#8e8580;line-height:1.55}.tools{pointer-events:auto;display:flex;gap:8px;align-items:center}button{border:1px solid #ffffff1e;background:#181514b0;color:#d9d4d0;display:grid;place-items:center;min-width:42px;height:42px;border-radius:100px;padding:0 12px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}button:hover{background:#292420}button:focus-visible{outline:2px solid #eee;outline-offset:3px}button[aria-pressed=true]{border-color:#b9aaa3}.swatch{width:11px;height:11px;border-radius:50%;background:#ff3619;box-shadow:0 0 12px #ff37195c}.lime .swatch{background:#dbff00;box-shadow:0 0 12px #dbff0066}.error{position:fixed;inset:40% 10% auto;text-align:center;line-height:1.6}#stats{font:10px ui-monospace,monospace;color:#746d69;position:fixed;right:24px;top:24px;pointer-events:none;opacity:0;transition:opacity .2s}body.showstats #stats{opacity:1}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.top{left:16px;gap:8px}.sub{display:none}.bar{left:16px;right:16px}.hint{max-width:145px}.tools{gap:5px}button{min-width:40px;height:40px;padding:0 10px}#quality{display:none}}@media(max-width:380px){.hint{display:none}.bar{justify-content:flex-end}}
@@ -16,7 +16,7 @@ canvas.orbiting{cursor:grabbing} canvas:focus-visible{outline:2px solid #e96e49;
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="Nebulosa interattiva. Trascina per ruotare la vista, usa la rotella per entrare nella nube."></canvas>
-<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Filato II</span></div>
+<div class="top"><span class="brand">BRACI</span><span class="sub">SmartLabDesign / Flux</span></div>
 <div class="rotation-control"><label for="rotation">Rotazione nucleo</label><output id="rotationValue" for="rotation">1.0×</output><input id="rotation" type="range" min="0.5" max="10" step="0.1" value="1" aria-label="Velocità di rotazione del nucleo" aria-valuetext="1.0 volte"><label for="flashFrequency">Frequenza lampi</label><output id="flashFrequencyValue" for="flashFrequency">1×</output><input id="flashFrequency" type="range" min="0.25" max="2" step="0.25" value="1" aria-label="Frequenza dei lampi" aria-valuetext="1 volta"></div>
 <div id="stats"></div>
 <div class="bar"><span class="hint">Sfiora per alimentare · Trascina per ruotare · Rotella per entrare</span><div class="tools">
@@ -43,8 +43,11 @@ const ext=gl.getExtension("WEBGL_debug_renderer_info");
 const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"GPU";
 const software=/swiftshader|llvmpipe|software/i.test(renderer);
 const extraParticles=30000;
-const MAX=(software?880000:(innerWidth<600?1050000:1800000))+extraParticles, MIN=(software?58000:90000)+extraParticles;
-let count=(software?145000:(innerWidth<600?350000:745000))+extraParticles, maxQuality=false, paused=false, hue=0, targetHue=0;
+// Same material represented by a smaller, coherently grouped particle pool.
+const poolFraction=.72, ribbonSize=768;
+const poolSize=n=>Math.max(ribbonSize,Math.floor(n*poolFraction/ribbonSize)*ribbonSize);
+const MAX=poolSize((software?880000:(innerWidth<600?1050000:1800000))+extraParticles), MIN=poolSize((software?58000:90000)+extraParticles);
+let count=poolSize((software?145000:(innerWidth<600?350000:745000))+extraParticles), maxQuality=false, paused=false, hue=0, targetHue=0;
 let width=0,height=0,scale=1,ratio=1, sizeScale=1, renderQuality=1;
 const quad=gl.createVertexArray();
 const glsl=`#version 300 es
@@ -204,7 +207,8 @@ layout(location=2)in vec4 prevO;layout(location=3)in vec4 prevV;layout(location=
 layout(location=5)in vec4 leftP;layout(location=6)in vec4 rightP;
 layout(location=7)in vec4 leftV;layout(location=8)in vec4 rightV;
 layout(location=9)in vec4 oldP;
-uniform int liveCount;
+uniform int liveCount,fluxFrame;
+uniform float fluxClock,fluxAgitation;
 uniform sampler2D liquid;uniform float time,dt,spinClock;uniform vec3 core;uniform vec3 cursorForce;uniform float activation,magneticBoost,rotationSpeed;
 uniform vec3 spinAxis;uniform float spinAngular;
 uniform vec4 flash0,flash1,flash2; // origin xyz + amplitude
@@ -328,6 +332,30 @@ void main(){
  p.xy=rot(.21*sin(slow*.31+p.z*.8))*p.xy;
  p+=.10*sin(p.yzx*2.7+vec3(slow*.42,-slow*.36,slow*.28));
  vec3 rest=flow(p,slow);
+ float group=float(gl_VertexID/768);
+ float groupSeed=fract(group*.61803398875+.19);
+ float phase=fract(fluxClock*(.82+.36*fract(group*.41421356)) + groupSeed);
+ float cycle=smoothstep(.04,.40,phase)*(1.-smoothstep(.66,.98,phase));
+ float mobileRibbon=step(.49,groupSeed);
+ float transfer=mobileRibbon*cycle*(.52+.48*fluxAgitation);
+ // The same birth-space ribbon is advected toward the force, then expands out again.
+ // Translation and contraction are continuous even across the cycle boundary.
+ rest=mix(rest,core+rest*.51,transfer*.74);
+ float pulse=max(flash0.w,max(flash1.w,flash2.w));
+ float radiusPrev=length(oldP.xyz-core);
+ // Half-rate expensive update in remote, nearly stationary material only.
+ // In between, integrate its last velocity and advance cooling; flashes always wake it.
+ if(prevO.w>0. && dt>0. && radiusPrev>1.36 && transfer<.13 &&
+    pulse<.002 && rotationSpeed<3.0 && length(cursorForce)<.75 &&
+    length(prevV.xyz)<.10 && (fluxFrame+(gl_VertexID/768))%2==0){
+   vec3 drift=prevV.xyz*dt;
+   vec3 wp=oldP.xyz+drift;
+   outP=vec4(wp,oldP.w);
+   outM=vec4(prevM.x*exp(-dt*3.),prevM.y*exp(-dt*2.7),prop.y,0.);
+   outO=vec4(prevO.xyz+drift,slow);
+   outV=vec4(prevV.xyz,length(wp-core));
+   gl_Position=vec4(0.,0.,0.,1.);return;
+ }
  vec3 off=prevO.xyz;
  vec3 v=prevV.xyz;
  vec3 w=rest+off;
@@ -443,7 +471,14 @@ void main(){
  // Continuous low-frequency channels between denser, compressed strands.
  float pocket=n3(w*2.08+vec3(.24,-.17,.23)*slow+coarse*.52);
  density*=mix(.31,1.21,smoothstep(.25,.68,pocket))*exp(compression*1.08);
- if(prevO.w>0.)density=mix(oldP.w,density,1.-exp(-dt*10.));
+ // During transfer the outer veil thins before its material thickens inside.
+ // Keep a permanent peripheral population and reveal exploded material again.
+ float disperse=smoothstep(.65,1.36,r);
+ float thinning=mobileRibbon*(.28+.58*cycle)*(.36+.64*fluxAgitation)*disperse;
+ float gather=transfer*(1.-smoothstep(.29,.92,r));
+ float flare=smoothstep(.03,.46,pulse);
+ density*=mix(1.-thinning,1.,flare)*(1.+.42*gather);
+ if(prevO.w>0.)density=mix(oldP.w,density,1.-exp(-dt*mix(6.,12.,flare)));
  float hfield=n3(w*5.2+vec3(t*.12,-t*.13,t*.18));
  // Heat shares the exact attraction center; no orbiting hot lobes.
  float heat=coreEmission(d,activation,t);
@@ -478,6 +513,7 @@ layout(location=0)in vec4 a;layout(location=1)in vec4 b;
 uniform float psize,weight;
 out float opacity;out vec4 slice;
 void main(){
+ if(a.w<.025){gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;opacity=0.;slice=vec4(0.);return;}
  vec3 p=lightCoord(a.xyz);
  gl_Position=vec4(p.xy/2.16,0.,1.);
  gl_PointSize=psize*(.78+.45*b.z);
@@ -494,6 +530,7 @@ layout(location=0)in vec4 a;layout(location=1)in vec4 b;
 uniform vec3 core;uniform float weight,psize;
 out vec4 lo;out vec4 hi;out float opacity;
 void main(){
+ if(a.w<.025){gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;opacity=0.;lo=vec4(0.);hi=vec4(0.);return;}
  vec3 d=a.xyz-core;float r=length(d);vec2 uv=octUV(d/max(.0001,r));
  gl_Position=vec4(uv*2.-1.,0.,1.);
  float z=clamp(r/2.8*7.,0.,7.);
@@ -546,6 +583,7 @@ vec2 coreLightFalloff(float radius){
 }
 void main(){
  silk=vec4(0.,0.,1.,0.);
+ if(a.w<.025){gl_Position=vec4(0.,0.,2.,1.);gl_PointSize=1.;rgb=vec3(0.);tau=0.;slice=vec4(0.);return;}
  vec3 w=a.xyz;
  vec3 p=w;
  p.xz=rot(viewAngles.x+.13*sin(time*.27))*p.xz;
@@ -820,7 +858,8 @@ void main(){
  if(clustered){
   // Long continuous cotton-like fibers: 144 correlated samples of the same
   // irregular spherical winding, with a shared anchor and a thin fiber cross section.
-  int anchor=i-fi;
+  int anchor=i-i%768;
+  float lane=float((i/192)%4)-1.5;
   uint f=mixBits(uint(anchor)+0x19a8c123u);
   l=min(10,int(random(f)*11.));float fu=random(f)*1.70-.85;
   float ft=random(f)*6.28318530718;
@@ -838,6 +877,10 @@ void main(){
   float warp=(float(mixBits(f^0x9e3779b9u)&0xffffffu)/16777216.);
   r=fr+(warp-.5)*v*.42+(.043+warp*.072)*sin(v*(4.6+warp*8.)+phase)
        +.023*sin(v*(10.3+warp*11.)-phase)+.008*normal4(p);
+  float ribbon=lane*(.035+.013*sin(phase+v*5.))*(1.-2.2*v*v);
+  u=clamp(u+ribbon+.004*normal4(p),-.992,.992);
+  theta+=.46*ribbon*sin(phase+v*7.)+.004*normal4(p);
+  r+=ribbon*(.48*sin(phase+v*9.))+.006*normal4(p);
   sheet=true;
  }else{
   l=min(10,int(random(p)*11.));u=random(p)*2.-1.;theta=random(p)*6.28318530718;sheet=random(p)<.34;
@@ -849,7 +892,7 @@ void main(){
  vec3 tangent=normalize(cross(reference,strandAxis));vec3 bitangent=normalize(cross(strandAxis,tangent));
  vec3 fiberDirection=clustered?f*cos(theta)*tangent+u*strandAxis+f*sin(theta)*bitangent:vec3(f*cos(theta),u,f*sin(theta));
  vec3 pos=centers[l]+radii[l]*fiberDirection*r;
- if(clustered)pos=gatherFilament(pos,uint(i-fi));
+ if(clustered)pos=gatherFilament(pos,uint(i-i%768));
  float e=clamp(length(pos)/.83,0.,1.);e=e*e*(3.-2.*e);
  pos*=1.+vec3(.11,.10,.52)*e;
  pos.z=sign(pos.z)*(min(abs(pos.z),1.69)+.33*(1.-exp(-max(0.,abs(pos.z)-1.69)/.33)));
@@ -867,7 +910,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
  bright=program(screenVS,brightFS),blur=program(screenVS,blurFS),final=program(screenVS,finalFS);
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
-const S=loc(sim,"liveCount time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
+const S=loc(sim,"liveCount fluxFrame fluxClock fluxAgitation time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
  D=loc(draw,"screenScale drawCount shadowMap radialLow radialHigh core radialOrigin aspect viewAngles cameraDistance viewCoreZ splatLimit ps weight time hue flashGlow"),
  PC=loc(persistentCore,"core aspect viewAngles time cameraDistance corePixels hue"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
@@ -952,6 +995,7 @@ function tuneFrameBudget(ms,windows,quality,floor,n,min,max){
  }
  return {quality,count:n};
 }
+let fluxClock=0,fluxAgitation=0,fluxFrame=0;
 let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity,lightFrame=0,lightRefresh=false;
 const lastRadialCenter=[100,100,100];
 let perfAvg=16.667,slowWindows=0,fastWindows=0,perfElapsed=0;
@@ -1245,7 +1289,8 @@ function run(dt=0,viewOnly=false){
    advanceFluid(Math.min(.052,fluidClock),budget.pressureIterations);fluidClock=0;
  }
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1i(S.liveCount,count);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
+ gl.disable(gl.BLEND);gl.useProgram(sim);gl.uniform1i(S.liveCount,count);
+ gl.uniform1i(S.fluxFrame,fluxFrame++);gl.uniform1f(S.fluxClock,fluxClock);gl.uniform1f(S.fluxAgitation,fluxAgitation);gl.uniform1f(S.time,t);gl.uniform1f(S.dt,dt);
  gl.uniform3fv(S.core,core);gl.uniform3fv(S.cursorForce,force);gl.uniform1f(S.activation,energy);gl.uniform1f(S.encoded,encoded);gl.uniform1f(S.magneticBoost,spinDrive);gl.uniform1f(S.spinClock,spinClock);gl.uniform1f(S.rotationSpeed,rotationSpeed);gl.uniform3fv(S.spinAxis,spinAxis);gl.uniform1f(S.spinAngular,spinAngular);
  [S.flash0,S.flash1,S.flash2].forEach((loc,i)=>gl.uniform4fv(loc,pulseUniforms[i]));
  [S.wave0,S.wave1,S.wave2].forEach((loc,i)=>gl.uniform4fv(loc,waveUniforms[i]));
@@ -1356,6 +1401,9 @@ function frame(now){
  spinDrive+=(drive-spinDrive)*(1.-Math.exp(-dt*(drive>spinDrive?48.:8.5)));
  rotationSpeed+=(rotationTarget-rotationSpeed)*(1.-Math.exp(-dt*5.));
  advanceSpin(dt);
+ const fluxTarget=Math.min(1,.17*Math.max(0,spinAngular/3.8-.50)+.28*Math.hypot(...force)+.32*spinDrive);
+ fluxAgitation+=(fluxTarget-fluxAgitation)*(1-Math.exp(-dt*2.2));
+ fluxClock+=dt*(.13+.14*fluxAgitation);
  run(dt);ready=true;
  }else if(cameraMoved||lightRefresh||Math.abs(hue-targetHue)>.003){hue+=(targetHue-hue)*.16;run(0,true);}
  if(raw>.002&&raw<.16&&!paused&&!maxQuality){
@@ -1364,7 +1412,7 @@ function frame(now){
      slowWindows=perfAvg>17.85?slowWindows+1:0;fastWindows=perfAvg<16.95?fastWindows+1:0;
      const next=tuneFrameBudget(perfAvg,slowWindows||fastWindows,renderQuality,.55,count,MIN,MAX);
      if(next.quality!==renderQuality){renderQuality=next.quality;requestResize();}
-     count=next.count;perfElapsed=0;
+     count=Math.max(MIN,Math.floor(next.count/ribbonSize)*ribbonSize);perfElapsed=0;
    }
  }
  if(raw>0&&raw<1){acc+=raw;nFrames++;}
@@ -1374,7 +1422,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 resize();
-window.__braci={get state(){return {count,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
+window.__braci={get state(){return {count,poolFraction,fluxClock,fluxAgitation,paused,hue,core:[...core],energy,renderer,floatRT,ready,avg,fluidGrid:32,gpuSeeded:true,radialSuspension:true,pressureWaves:true,longFilaments:true,force:[...force],flash:flashGlow,flashesEnabled,depthGoal,spinDrive,spinClock,rotationSpeed,rotationTarget,flashFrequency,flashCount,spinAngular,spinAxis:[...spinAxis],spinCycleTurns,spinCycleAngle,spinSteering,spinCycles,spinOrientation:[...spinOrientation]};}, setQuality(n){count=Math.max(50000,Math.min(MAX,n));maxQuality=true;}};
 requestAnimationFrame(frame);
 }catch(e){fail(e.message||e);}
 })();
