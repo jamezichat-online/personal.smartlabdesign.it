@@ -434,7 +434,7 @@ void main(){
 const renderVS=glsl+projection+util+`
 layout(location=0)in vec4 a;layout(location=1)in vec4 b;
 uniform sampler2D shadowMap,radialLow,radialHigh;
-uniform vec3 core;
+uniform vec3 core,radialOrigin;
 uniform vec2 aspect,viewAngles;uniform float cameraDistance,viewCoreZ,splatLimit,ps,weight,time,hue,flashGlow;
 out vec3 rgb;out float tau;out vec4 slice;
 vec2 coreVeil(float sourceZ,float pointZ,float radius,float eye){
@@ -498,9 +498,11 @@ void main(){
  vec3 orange=mix(vec3(1.,.139,.012),vec3(.98,1.,.030),hue);
  // True particle-density attenuation seen from the moving incandescent source.
  vec3 toPoint=w-core;float r=length(toPoint);vec3 direction=toPoint/max(.001,r);
- vec2 duv=octUV(direction);
+ // Sample the attenuation from the same origin that wrote this cached map.
+ vec3 opticalRay=w-radialOrigin;float opticalRadius=length(opticalRay);
+ vec2 duv=octUV(opticalRay/max(.001,opticalRadius));
  vec4 d0=texture(radialLow,duv),d1=texture(radialHigh,duv);
- float rz=clamp(r/2.8*7.,0.,7.);
+ float rz=clamp(opticalRadius/2.8*7.,0.,7.);
  float radialTau=dot(d0,integralBins(rz,0.))+dot(d1,integralBins(rz,4.));
  float trans=exp(-radialTau*1.38);
  float phase=.48+.52*pow(.5+.5*direction.z,1.6);
@@ -700,7 +702,7 @@ const sim=program(simVS,emptyFS,["outP","outM","outO","outV"]),light=program(lig
 const advect=program(screenVS,advectFS),divergence=program(screenVS,divergenceFS),pressure=program(screenVS,pressureFS),project=program(screenVS,projectFS);
 function loc(p,n){return Object.fromEntries(n.split(" ").map(k=>[k,gl.getUniformLocation(p,k)]));}
 const S=loc(sim,"time dt spinClock core cursorForce activation liquid encoded magneticBoost rotationSpeed spinAxis spinAngular spinOrientation flash0 flash1 flash2 wave0 wave1 wave2"),L=loc(light,"psize weight"),R=loc(radial,"core weight psize"),
- D=loc(draw,"shadowMap radialLow radialHigh core aspect viewAngles cameraDistance viewCoreZ splatLimit ps weight time hue flashGlow"),
+ D=loc(draw,"shadowMap radialLow radialHigh core radialOrigin aspect viewAngles cameraDistance viewCoreZ splatLimit ps weight time hue flashGlow"),
  C=loc(compose,"a b c d"),B=loc(bright,"scene pixel"),U=loc(blur,"source axis"),F=loc(final,"scene bloom flashGlow pixel");
 const A=loc(advect,"previousVelocity time dt activation core coreVelocity encoded spinClock ignitionBoost rotationSpeed spinAxis spinAngular"),V=loc(divergence,"velocity encoded"),P=loc(pressure,"divergence pressure encoded"),J=loc(project,"pressure velocity encoded");
 function buffer(data,usage){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,usage);return b;}
@@ -783,7 +785,10 @@ function tuneFrameBudget(ms,windows,quality,floor,n,min,max){
 let fluidClock=0,lastShadow=-Infinity,lastRadial=-Infinity;
 const lastRadialCenter=[100,100,100];
 let perfAvg=16.667,slowWindows=0,fastWindows=0,perfElapsed=0;
+let resizePending=false;
+function requestResize(){resizePending=true;}
 function resize(){
+ resizePending=false;
  const pixelBudget=maxQuality?5200000:1490000;
  let dpr=Math.min(devicePixelRatio||1,software?1:1.65,Math.sqrt(pixelBudget/Math.max(1,innerWidth*innerHeight)))*renderQuality;
  let w=Math.max(2,Math.round(innerWidth*dpr)),h=Math.max(2,Math.round(innerHeight*dpr));
@@ -989,13 +994,13 @@ document.getElementById("flashes").onclick=()=>{
  activePulses=[];clusterLeft=0;nextFlash=flashClock+.5/flashFrequency;advanceFlashes(0);
  if(paused&&ready)run(0);
 };
-document.getElementById("quality").onclick=()=>{maxQuality=!maxQuality;document.getElementById("quality").textContent=maxQuality?"Max":"Auto";if(maxQuality){count=MAX;renderQuality=1;}resize();};
+document.getElementById("quality").onclick=()=>{maxQuality=!maxQuality;document.getElementById("quality").textContent=maxQuality?"Max":"Auto";if(maxQuality){count=MAX;renderQuality=1;}requestResize();};
 const pause=document.getElementById("pause");
 function toggle(){paused=!paused;pause.setAttribute("aria-label",paused?"Riprendi":"Pausa");pause.title=paused?"Riprendi":"Pausa";pause.innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';}
 pause.onclick=toggle;
 document.getElementById("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){console.warn(e);}};
 addEventListener("keydown",e=>{if(e.code==="Space"&&e.target===document.body){e.preventDefault();toggle();}if(e.key==="f")document.getElementById("full").click();if(e.key==="d")document.body.classList.toggle("showstats");});
-addEventListener("resize",resize);
+addEventListener("resize",requestResize);
 document.addEventListener("visibilitychange",()=>{last=0;acc=0;nFrames=0;perfAvg=16.667;perfElapsed=0;slowWindows=fastWindows=0;});
 function setupRT(rt,w,h,clear=true){gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);gl.viewport(0,0,w,h);if(clear){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);}}
 function bindTex(i,tex,uniform){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);if(uniform!==null)gl.uniform1i(uniform,i);}
@@ -1071,7 +1076,7 @@ function run(dt=0,viewOnly=false){
  // Back-to-front compositing via four weighted-depth accumulators.
  setupRT(layers,width,height);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(particleVAO[activeState]);gl.useProgram(draw);
  bindTex(0,shadow.tex[0],D.shadowMap);bindTex(1,deep.tex[0],D.radialLow);bindTex(2,deep.tex[1],D.radialHigh);
- gl.uniform3fv(D.core,core);gl.uniform1f(D.flashGlow,flashGlow);
+ gl.uniform3fv(D.core,core);gl.uniform3fv(D.radialOrigin,lastRadialCenter);gl.uniform1f(D.flashGlow,flashGlow);
  gl.uniform2f(D.aspect,2*scale/width,2*scale/height);gl.uniform2f(D.viewAngles,viewYaw,viewPitch);gl.uniform1f(D.cameraDistance,viewDistance);gl.uniform1f(D.splatLimit,budget.splatLimit);
  const yaw=viewYaw+.13*Math.sin(t*.27),pitch=viewPitch+.075*Math.sin(t*.21);
  const coreZ=(-Math.sin(yaw)*core[0]+Math.cos(yaw)*core[2])*Math.cos(pitch)-Math.sin(pitch)*core[1];
@@ -1095,6 +1100,8 @@ function frame(now){
  if(document.hidden){last=0;requestAnimationFrame(frame);return;}
  if(!last)last=now;
  let raw=(now-last)/1000;last=now;let dt=Math.min(.10,Math.max(0,raw));
+ // Resize and redraw in the same animation callback: resizing after run clears the presented canvas.
+ if(resizePending)resize();
  const cameraMoved=advanceView(dt);
  if(!paused||!ready){
  t+=dt*1.32;
@@ -1120,7 +1127,7 @@ function frame(now){
    if(perfElapsed>=.48){
      slowWindows=perfAvg>17.85?slowWindows+1:0;fastWindows=perfAvg<16.95?fastWindows+1:0;
      const next=tuneFrameBudget(perfAvg,slowWindows||fastWindows,renderQuality,.55,count,MIN,MAX);
-     if(next.quality!==renderQuality){renderQuality=next.quality;resize();}
+     if(next.quality!==renderQuality){renderQuality=next.quality;requestResize();}
      count=next.count;perfElapsed=0;
    }
  }
