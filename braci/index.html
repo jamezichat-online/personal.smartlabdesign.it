@@ -221,16 +221,16 @@ float ignition(vec3 p,vec4 pulse,vec4 wave,float grain,float fold){
  vec3 d=p-pulse.xyz;
  float r=length(d);vec3 dir=d/max(.015,r);
  float ahead=.32+.68*pow(.5+.5*dot(dir,wave.xyz),2.);
- // Keep the post-ignition glow volumetric: direction changes the light, not the sphere radius.
- float mainGlow=exp(-dot(d,d)*2.28)*(.80+.20*ahead);
+ // Fast volumetric ignition and an outward-moving, irregular wavefront.
+ // An anisotropic ignition volume, elongated along the direction of the discharge.
+ float axial=dot(d,wave.xyz);
+ float perpendicular=max(0.,dot(d,d)-axial*axial);
+ float mainGlow=exp(-perpendicular*3.0-axial*1.65)*(.67+.33*ahead);
  float ripple=dot(dir,wave.xyz.yzx)*12.+r*13.+3.*sin(dot(dir,wave.xyz.zxy)*7.+r*5.);
  float branch=pow(1.-abs(sin(ripple)),5.);
  float radius=.10+wave.w*2.7;
- float travel=r/max(.12,radius);
- float interior=(1.-smoothstep(.42,1.30,travel))*(.74+.26*ahead);
- // Branches break up the leading edge. Most energy stays in the filled volume behind it.
- float edge=exp(-pow((r-radius)*4.3,2.))*(.17+.36*branch)*ahead;
- return pulse.w*(mainGlow*2.55+interior*1.02+edge)*(.60+.40*grain)*(.65+.35*fold);
+ float traveling=exp(-pow((r-radius)*6.8,2.))*ahead;
+ return pulse.w*(mainGlow*2.55+traveling*(.42+1.05*branch))*(.60+.40*grain)*(.65+.35*fold);
 }
 // Transient expanding pressure front, driven by the existing optical ignition events.
  // A compressive gas burst is applied directly to particles after liquid projection:
@@ -243,8 +243,8 @@ vec3 pressureWave(vec3 p,vec4 pulse,vec4 wave){
  // Broaden and corrugate the spherical front coherently, not per-particle noise.
  float front=.12+3.9*age+.055*sin(dot(dir,vec3(7.5,-4.8,5.3))+age*5.);
  float dr=r-front;
- float band=.76*exp(-pow(dr*2.7,2.));
- float wake=.30*(1.-smoothstep(.55,1.28,r/max(.12,front)));
+ float band=exp(-pow(dr*3.15,2.));
+ float wake=.19*exp(-pow((dr+.28)*2.7,2.));
  float amplitude=5.5*sqrt(pulse.w)*(band+wake)*anisotropy/(1.+.38*r*r);
  return dir*amplitude*smoothstep(.025,.12,r);
 }
