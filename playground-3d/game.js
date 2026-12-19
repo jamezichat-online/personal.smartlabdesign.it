@@ -1,5 +1,6 @@
-import {createScene,T} from './scene.js?v=56';
-import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=51';
+import {HOME,HOME_START,HOME_STATIONS,homeMove,homeFacadeX,homeGap} from './home-layout.js?v=home2';
+import {createScene,T} from './scene.js?v=home2';
+import {STATIONS, launch,step,powerAt,clamp,HOOP,scrollBallDelta,practiceMove,shotOrigin,fixedDt,R,courtTarget,VENICE_RETURN_Z,visibleBasket,launchForward} from './physics.js?v=home2';
 import {pointsForBasket,threePointStations,courtPaint,beachPaint} from './court-paint.js?v=51';
 import {createArcadeFx} from './arcade-fx.js?v=3';
 import {initScoreboard,ticker} from './scoreboard.js?v=1';
@@ -8,7 +9,11 @@ const $=id=>document.getElementById(id);
 const canvas=$('court'),settings=$('settings'),results=$('results');
 let world;
 try{world=createScene(canvas);}
-catch(error){console.error(error);$('unsupported').hidden=false;document.querySelector('.hud').hidden=true;document.querySelector('footer').hidden=true;}
+catch(error){console.error(error);$('unsupported').hidden=false;document.querySelector('.hud').hidden=true;document.querySelector('footer').hidden=true;$('intro').hidden=true;
+ if(new URLSearchParams(location.search).get('campo')==='home'){
+  const f=$('homeFallback');f.querySelector('img').src='./home/plan.svg';f.hidden=false;
+ }
+}
 if(world)boot(world);
 function boot(w){
  const {scene,renderer,camera,racks,rackModels,held,heldBonus,active,activeBonus,shadow,net,hints}=w;
@@ -38,16 +43,17 @@ function boot(w){
   if(!movement.size)moveBasis.copy(forward);
   movement.add(key);
  }
- const scoreRecordKey='urban-playground-best-v2';
+ let scoreRecordKey='urban-playground-best-v2';
  const game=$('game');
- const VENUES={urban:['CAMPO URBANO','CAMPO URBANO / 01'],venice:['VENICE BEACH','VENICE BEACH / 02'],brooklyn:['BROOKLYN BRIDGE PARK','BROOKLYN BRIDGE PARK / 03']};
+ const VENUES={urban:['CAMPO URBANO','CAMPO URBANO / 01'],venice:['VENICE BEACH','VENICE BEACH / 02'],brooklyn:['BROOKLYN BRIDGE PARK','BROOKLYN BRIDGE PARK / 03'],home:['HOME COURT','HOME COURT / 04']};
  let venueName=VENUES[new URLSearchParams(location.search).get('campo')]?new URLSearchParams(location.search).get('campo'):'urban';
  const armBall=new T.Vector3(),releasePoint=new T.Vector3(),projectileLocal=new T.Vector3(),carryPoint=new T.Vector3(),gaze=new T.Vector3(),dribbleDraw=new T.Vector3(),lastDribblePosition=new T.Vector3();
  const head={yaw:Math.PI,pitch:.052};let cameraPitch=head.pitch;
  let releaseAt=-Infinity,target=0,cameraYaw=Math.PI,dribbleWeight=0,dribbleClock=0,lastDribbleBeat=-1,gait=0,dribbleFinishing=false;
  const DRIBBLE_TILT=0,dribbleRig={weight:0,touch:0,swing:0,catchY:-.6,tilt:0},catchLocal=new T.Vector3();
- const isVenice=()=>venueName==='venice';
- const place=()=>mode==='contest'?threePointStations[station]:[moveX,moveZ];
+ const isVenice=()=>venueName==='venice',isHome=()=>venueName==='home';
+ const stations=()=>isHome()?HOME_STATIONS:threePointStations;
+ const place=()=>mode==='contest'?stations()[station]:[moveX,moveZ];
  const editControl=()=>({bounce:$('previewBounce').checked,spin:$('previewRotate').checked});
  let station=3,mode='practice',score=0,attempts=0,baskets=0,taken=0,countdown=0,timeLeft=60,roundDone=false,best=0;
  try{best=Number(localStorage.getItem(scoreRecordKey))||0}catch{}
@@ -168,20 +174,26 @@ function boot(w){
   // First person on both courts: a shot aimed away from every basket flies where you look.
   const basket=mode==='contest'?0:visibleBasket(o.x,o.z,charge?.yaw??cameraYaw,isVenice()?undefined:[0]);
   const ball=basket===null?launchForward(o,power,(charge?.yaw??cameraYaw)-ax*.18,(charge?.pitch??cameraPitch)+ay*.18):launch(o,power,ax,ay,basket);
-  ball.openCourt=venueName!=='urban';ball.twin=isVenice();return ball;
+  ball.openCourt=venueName!=='urban';ball.twin=isVenice();ball.homeCourt=isHome();return ball;
  }
  function faceHoop(){
   const [x,z]=place();head.yaw=Math.atan2(-x,target-z);head.pitch=.052;
   cameraYaw=head.yaw;cameraPitch=head.pitch;
  }
  function changeVenue(name){
+  const wasHome=isHome();
   venueName=VENUES[name]?name:'urban';w.venue(venueName);
+  if(wasHome&&!isHome()&&oldTime!==null){offset=oldTime;oldTime=null;targetMin=null;applyTime(true);syncLive();}
   resetQualityWindow();
+  scoreRecordKey=isHome()?'home-court-best-v1':'urban-playground-best-v2';try{best=Number(localStorage.getItem(scoreRecordKey))||0}catch{best=0;}
+  $('contest').querySelector('strong').textContent=isHome()?'Sfida Home Court':'Gara da tre';
   $('venue').value=venueName;$('venueName').textContent=VENUES[venueName][0];
   $('venueLabel').textContent=VENUES[venueName][1];
   $('weather').value='clear';$('surface').value=isVenice()?'graphite':venueName==='brooklyn'?'clay':'blue';
-  document.title='Playground 3D · '+VENUES[venueName][0].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  document.title=isHome()?'Playground 3D · Home Court':'Playground 3D · '+VENUES[venueName][0].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  $('surface').disabled=isHome();
   $('city').disabled=venueName!=='urban';game.dataset.venue=venueName;
+  if(isHome()&&oldTime===null){oldTime=offset;stageHomeTime();}
   for(const b of document.querySelectorAll('#courts button'))b.setAttribute('aria-pressed',String(b.dataset.court===venueName));
  }
 
@@ -189,7 +201,7 @@ function boot(w){
  function hud(){
   paintPosition();
   paintClock();
-  $('modeName').textContent=mode==='contest'?'GARA DA TRE':'ALLENAMENTO';
+  $('modeName').textContent=mode==='contest'?(isHome()?'SFIDA HOME COURT':'GARA DA TRE'):'ALLENAMENTO';
   $('practice').setAttribute('aria-pressed',mode==='practice');$('contest').setAttribute('aria-pressed',mode==='contest');
   $('previous').disabled=$('next').disabled=mode==='contest';
   $('orbit').setAttribute('aria-pressed',String(orbit));$('orbit').disabled=mode==='contest'&&!roundDone;
@@ -198,7 +210,7 @@ function boot(w){
   game.classList.toggle('freewalk',practicing&&!orbit);
  }
  function paintPosition(){
-  const initial=STATIONS[station];
+  const initial=isHome()?HOME_STATIONS[station]:STATIONS[station];
   const text=mode==='practice'&&Math.hypot(moveX-initial[0],moveZ-initial[1])>.10?'LIBERO':(station+1)+' / 5';
   if($('rack').textContent!==text)$('rack').textContent=text;
  }
@@ -207,9 +219,9 @@ function boot(w){
   for(const item of looseBalls){item.mesh.visible=false;loosePool.push(item);}
   looseBalls.length=0;acc=0;net.reset();w.arms.reset();releaseAt=-Infinity;
   if(results.open)results.close();if(settings.open)settings.close();$('options').setAttribute('aria-expanded','false');
-  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;shownScore=0;$('score').textContent='0';$('scoreCell').classList.remove('long');showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?threePointStations[station]:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
+  wakeAudio();mode=m;score=attempts=baskets=taken=streak=0;shownScore=0;$('score').textContent='0';$('scoreCell').classList.remove('long');showStreak();station=m==='contest'?0:3;[moveX,moveZ]=m!=='practice'?stations()[station]:isHome()?HOME_START:isVenice()?[-.75,7.95]:venueName==='brooklyn'?[0,7.4]:STATIONS[station];timeLeft=60;roundDone=false;roundEndAt=0;dynamic=null;charge=null;orbit=false;ax=ay=0;countdown=mode==='contest'?2.8:0;resetAt=0;wheelTarget=wheelPitch=0;readout.textContent='00';bar.style.transform='scaleX(0)';
   for(const rack of racks)for(const model of rack)model.visible=true;
-  for(const rack of rackModels)rack.visible=(mode==='contest');renderer.shadowMap.needsUpdate=true;
+  for(const rack of rackModels)rack.visible=(mode==='contest'&&!isHome());renderer.shadowMap.needsUpdate=true;
   if(mode==='contest')message('PRONTI?',850);else message('ALLENAMENTO');
   hud();target=courtTarget(moveZ,isVenice());faceHoop();
   dribbleClock=dribbleWeight=gait=0;lastDribbleBeat=-1;dribbleFinishing=false;w.secondNet?.reset();
@@ -228,7 +240,7 @@ function boot(w){
  const currentPower=()=>charge?(charge.lockedPower??powerAt(wall-charge.start)):0;
  function choose(i){
   if(mode==='contest'||charge)return;movement.clear();
-  station=((i%5)+5)%5;[moveX,moveZ]=STATIONS[station];target=0;faceHoop();dribbleWeight=0;ax=ay=0;sound('move',2);hud();
+  station=((i%5)+5)%5;[moveX,moveZ]=(isHome()?HOME_STATIONS:STATIONS)[station];target=0;faceHoop();dribbleWeight=0;ax=ay=0;if(isHome()&&station===4)message('FONDO DEL VIALETTO',1400);sound('move',2);hud();
  }
  function start(source,p=null){
   if(intro||editing||orbit||settings.open||results.open||roundDone||roundEndAt||charge||dynamic||countdown>0||resetAt>wall)return;
@@ -346,7 +358,7 @@ function boot(w){
   }
  },{passive:false});
  function walk(dx,dz){
-  const next=practiceMove(moveX,moveZ,dx,dz,isVenice());
+  const next=isHome()?homeMove(moveX,moveZ,dx,dz):practiceMove(moveX,moveZ,dx,dz,isVenice());
   const travel=Math.hypot(next.x-moveX,next.z-moveZ);
   moveX=next.x;moveZ=next.z;paintPosition();return travel;
  }
@@ -396,6 +408,7 @@ function boot(w){
  $('introPlay').onclick=()=>reset('contest');$('introPractice').onclick=()=>reset('practice');
  $('introVenice').onclick=()=>{changeVenue('venice');reset('practice');};
  $('introBrooklyn').onclick=()=>{changeVenue('brooklyn');reset('practice');};
+ $('introHome').onclick=()=>{changeVenue('home');reset('practice');};
  $('venue').onchange=e=>{changeVenue(e.target.value);reset(mode);};
  // Court switch in the main HUD: same as the settings select, one click away.
  for(const b of document.querySelectorAll('#courts button'))b.onclick=()=>{if(b.dataset.court===venueName)return;changeVenue(b.dataset.court);reset(mode);};
@@ -427,11 +440,15 @@ function boot(w){
  // Live clock: the sky follows the device's local time, 1 s = 1 s. Scrubbing or the timelapse only
  // add an offset, so time keeps flowing from wherever the user leaves it; LIVE drops the offset.
  const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;};
+ function stageHomeTime(){
+  offset=13*60+44-nowMin();lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');
+  targetMin=null;applyTime(true);syncLive();
+ }
  function goldenHour(){
   offset=17*60+48-nowMin();lapseOn=false;$('timelapse').setAttribute('aria-pressed','false');
   applyTime(true);syncLive();
  }
- const liveBtn=$('live');let offset=0,applied=-1,dragging=false;
+ const liveBtn=$('live');let offset=0,applied=-1,dragging=false,oldTime=null;
  const dayMin=()=>(((nowMin()+offset)%1440)+1440)%1440;
  function syncLive(){const on=Math.abs(((offset%1440)+1440)%1440)<.5||Math.abs(((offset%1440)+1440)%1440-1440)<.5;liveBtn.setAttribute('aria-pressed',String(on));}
  function applyTime(force){const m=dayMin(), minute=String(Math.floor(m)), label=fmt(m);if(!dragging&&hourIn.value!==minute)hourIn.value=minute;if(clockOut.textContent!==label)clockOut.textContent=label;
@@ -503,11 +520,13 @@ function boot(w){
   }
   const fx=forward.x,fz=forward.y;
   if(orbit){
-   if(beach){const dd=zoom*1.91,a=azimuth+.64;eye.set(Math.sin(a)*dd,5.25+elevation+dd*.52,VENICE_RETURN_Z/2+Math.cos(a)*dd);look.set(0,.35,VENICE_RETURN_Z/2);}
+   if(isHome()){const dd=zoom*.67,a=azimuth+.10;eye.set(-.65+Math.sin(a)*dd,4.2+elevation,3.8+Math.cos(a)*dd);look.set(-.65,.85,3.8);}
+   else if(beach){const dd=zoom*1.91,a=azimuth+.64;eye.set(Math.sin(a)*dd,5.25+elevation+dd*.52,VENICE_RETURN_Z/2+Math.cos(a)*dd);look.set(0,.35,VENICE_RETURN_Z/2);}
    else{eye.set(Math.sin(azimuth)*zoom,2.45+elevation,Math.cos(azimuth)*zoom);look.copy(center);look.y=1.6;}
   }else{
    const dist=beach?Math.min(d,Math.hypot(x,z-VENICE_RETURN_Z)):d,reach=Math.min(.790,Math.max(0,dist-.60));
    eye.set(x+fx*reach+fz*.028,1.75,z+fz*reach-fx*.028);
+   if(isHome()){eye.z=clamp(eye.z,HOME.z0+.10,HOME.z1-.11);eye.x=clamp(eye.x,homeFacadeX(eye.z,.12)+.13,(homeGap(eye.z,.15)?HOME.pathEnd:HOME.x1)-.12);}
    // Stride sway: lateral along the camera's right vector (same axis as the eye offset above), vertical at twice the step rate.
    if(runAmt>.001&&!reduced){const sw=runAmt*Math.sin(gait);eye.x+=fz*sw*.022;eye.z-=fx*sw*.022;eye.y+=runAmt*Math.cos(2*gait)*.012;}
    const elapsed=dynamic?Math.max(0,(wall-releaseAt)/1000):-1;
@@ -544,14 +563,14 @@ function boot(w){
  };
  const liveContact={...looseContact,
   basket:(_downwardSpeed,basketZ)=>{
-   const p=pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
+   const p=isHome()?2:pointsForBasket(dynamic.shooterX,dynamic.shooterZ,basketZ);
    score+=p;baskets++;
    addTrauma(.35);
    streak++;showStreak();punch($('scoreCell'),'pop');punch($('feedback'),'hot');
    // Long range = shooter in the far half, measured from the hoop being scored on.
    const depth=basketZ===HOOP.z?dynamic.shooterZ:basketZ-dynamic.shooterZ;
    const midDepth=isVenice()?beachPaint.midpoint:(courtPaint.bounds.near+courtPaint.bounds.far)/2;
-   const long=depth>midDepth;
+   const long=!isHome()&&depth>midDepth;
    $('scoreCell').classList.toggle('long',long);
    if(long){
     scoreFxEnd=wall+2200;hype(2200);
@@ -684,7 +703,7 @@ function boot(w){
     dynamic=null;resetAt=0;
     if(mode==='contest'&&!roundDone){
      taken++;
-     if(taken===5){taken=0;if(station===4)roundEndAt=wall+160;else {station++;ax=ay=0;message('POSTAZIONE '+(station+1),900);sound('move',2);}}
+     if(taken===5){taken=0;if(station===4)roundEndAt=wall+160;else {station++;ax=ay=0;message(isHome()&&station===4?'FONDO DEL VIALETTO':'POSTAZIONE '+(station+1),900);sound('move',2);}}
     }
     hud();if(!charge){bar.style.transform='scaleX(0)';readout.textContent='00';}
    }
@@ -799,5 +818,5 @@ function boot(w){
  }
  function onVisibility(){lull=document.hidden;if(!lull){wall=performance.now();resetQualityWindow();sampleStart=wall;ticks=0;}}
  document.addEventListener('visibilitychange',onVisibility);
- changeVenue(venueName);if(new URLSearchParams(location.search).get('ora')==='golden')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
+ changeVenue(venueName);if(isHome()){[moveX,moveZ]=HOME_START;}if(new URLSearchParams(location.search).get('ora')==='golden')goldenHour();faceHoop();wall=performance.now();game.classList.add('opening');for(const r of rackModels)r.visible=false;hud();setCamera(1,true);renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
 }

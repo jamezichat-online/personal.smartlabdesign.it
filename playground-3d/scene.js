@@ -2,9 +2,11 @@ import {batchCourtBoxes,courtFinish,photo,refreshShadows,cityBlocks,spectators} 
 import * as T from './vendor/three.module.min.js';
 import {R,VENICE_RETURN_Z} from './physics.js?v=36';
 import {createAimGuide} from './aim-guide.js?v=36';
-import {createHoop} from './hoop.js?v=36';
+import {createHoop} from './hoop.js?v=home2';
 import {drawCourtPaint,drawBeachPaint,beachPaint,threePointStations} from './court-paint.js?v=51';
 import {createVenice,beachAsphalt} from './venice.js?v=53';
+import {createHome} from './home-court.js?v=home2';
+import {HOME} from './home-layout.js?v=home2';
 import {createBrooklyn} from './brooklyn.js?v=52';
 import {createArms,handContact} from './arms.js?v=48';
 import {installPCSS,createPost} from './lighting.js?v=56';
@@ -311,7 +313,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  for(let j=0;j<rainArray.length;j+=6){rainArray[j]=(rand()-.5)*30;rainArray[j+1]=rand()*13;rainArray[j+2]=(rand()-.5)*34+5;rainArray[j+3]=rainArray[j]+.13;rainArray[j+4]=rainArray[j+1]+.55;rainArray[j+5]=rainArray[j+2];}
  rainGeo.setAttribute('position',new T.BufferAttribute(rainArray,3));
  const rain=new T.LineSegments(rainGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0}},vertexShader:`uniform float time;void main(){vec3 p=position;p.y=mod(p.y-time*6.,13.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.83,.91,1.,.26);}`}));scene.add(rain);rain.visible=false;
- const arms=createArms(camera);arms.warm(renderer,scene,camera);let venice=null,brooklyn=null,brooklynSupport=null;
+ const arms=createArms(camera);arms.warm(renderer,scene,camera);let venice=null,brooklyn=null,brooklynSupport=null,home=null;
  const post=createPost(renderer,scene,camera,{touch:small});
  let venueName="urban",lastWeather="fog",cityEnabled=true;
  // Time-of-day sky: one atmosphere model drives the dome, sun/moon light, ambient, IBL, fog, exposure and grade.
@@ -331,22 +333,25 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  const visibility={
   urban:{near:16,far:65,clip:80,tint:0xb6bac2},
   venice:{near:29,far:108,clip:135,tint:0xe9eff0},
-  brooklyn:{near:26,far:181,clip:205,tint:0xacbfd4}
+  brooklyn:{near:26,far:181,clip:205,tint:0xacbfd4},
+  home:{near:17,far:60,clip:92,tint:0xd9e1d1}
  };
  const airTint=new T.Color(),courtHaze={color:new T.Color(),near:16,far:65};
  function applySky(){
-  const S=sky.state,beachOnly=venueName==='venice',onBeach=venueName!=='urban',wk=WEATHER[lastWeather]??WEATHER.clear;
-  sunlight.target.position.set(0,0,beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
+  const S=sky.state,beachOnly=venueName==='venice',homeOnly=venueName==='home',onBeach=venueName!=='urban',wk=WEATHER[lastWeather]??WEATHER.clear;
+  sunlight.target.position.set(0,0,homeOnly?3:beachOnly?5:0);sunlight.target.updateMatrixWorld(true);
   sunlight.position.copy(sunlight.target.position).addScaledVector(S.lightDir,beachOnly?40:25);
-  sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(onBeach?1.12:1.04);
+  // The villa sits to the west of this patio: let it cast a diagonal shade instead of baking it in the textures.
+  if(homeOnly&&S.sunUp)sunlight.position.set(-11,15,12);
+  sunlight.color.copy(S.lightColor);sunlight.intensity=S.lightIntensity*(homeOnly?.91:onBeach?1.12:1.04);
   if(S.sunUp&&lastWeather==='clear'){
    const low=(1-T.MathUtils.smoothstep(S.elev,12,32))*(beachOnly?1:onBeach?.62:.80);
    sunlight.color.g*=1-.055*low;sunlight.color.b*=1-.13*low;
   }
-  ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(onBeach?.97:1.16)*S.ambient;
+  ambient.color.copy(S.skyColor);ambient.groundColor.copy(S.groundColor);ambient.intensity=(homeOnly?1.08:onBeach?.97:1.16)*S.ambient;
   if(S.env)scene.environment=S.env;scene.environmentRotation.set(0,0,0);scene.environmentIntensity=S.envIntensity;
   const exposure=(onBeach?1.0:1.08*(1-.32*S.night))*S.exposure; renderer.toneMappingExposure=exposure; // walled urban court: no open sky to fill the eye at night
-  fog.density=venueName==='brooklyn'?wk.brooklyn:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
+  fog.density=venueName==='brooklyn'?wk.brooklyn:homeOnly?wk.urban*.63:onBeach?wk.beach:wk.urban;scene.background.copy(S.horizon);
   const air=visibility[venueName]??visibility.urban;
   const scale=lastWeather==='fog'?.64:lastWeather==='rain'?.80:1;
   courtHaze.near=air.near;
@@ -358,7 +363,8 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   post.sun=S.sunUp?S.sunDir:null;post.rays=(beachOnly?.36:onBeach?.29:.23)*S.rays;post.grade=S.grade;
   const on=Math.min(1,Math.max(0,(-S.elev-1)/6));
   lamps.forEach((l,i)=>{const sx=i?-1:1;
-   if(venueName==='brooklyn'&&brooklyn){l.position.copy(brooklyn.lampSpots[i]);l.intensity=on*150;}
+   if(homeOnly){l.position.set(-2.95,2.4,i?6.6:1.4);l.intensity=on*17;}
+   else if(venueName==='brooklyn'&&brooklyn){l.position.copy(brooklyn.lampSpots[i]);l.intensity=on*150;}
    else{l.position.set(sx*(beachOnly?9.9:7.5),8.3,beachOnly?beachPaint.midpoint:0);l.intensity=on*(beachOnly?190:95);}});
   fixtures.emissiveIntensity=on*5;
   headMat.emissiveIntensity=on*6;lampPoles.visible=beachOnly;
@@ -368,7 +374,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    beachFloor.material.roughness=wk.rain?.53:.69;
    beachMarkings.material.roughness=wk.rain?.49:.84;
   }
-  brooklyn?.surfaceWeather(wk.rain);rain.visible=wk.rain;
+  brooklyn?.surfaceWeather(wk.rain);if(homeOnly)home?.weather(wk.rain);rain.visible=wk.rain;
   // Mist sprites are unlit: tint them with the horizon radiance so they dim with the hour instead of glowing at night.
   for(const v of mist){v.material.opacity=wk.mist;v.material.color.copy(S.horizon).multiplyScalar(1.15);}
   venice?.setSky(S);brooklyn?.setSky(S);renderer.shadowMap.needsUpdate=true;
@@ -381,7 +387,7 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
  // Per frame: clouds drift; a pending IBL bake lands here.
  function tickSky(seconds){if(refreshShadows())renderer.shadowMap.needsUpdate=true;if(sky.update(seconds))applySky();}
  function venue(name){
-  venueName=name;const beach=name==='venice',bk=name==='brooklyn',open=beach||bk;
+  venueName=name;const beach=name==='venice',bk=name==='brooklyn',hm=name==='home',open=beach||bk||hm;
   if(post.enabled){scene.fog=null;post.fog=courtHaze;}
   camera.far=(visibility[name]??visibility.urban).clip;
   camera.updateProjectionMatrix();
@@ -395,6 +401,9 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
    brooklynSupport.traverse(o=>{if(o.isMesh&&(o.geometry.type==='TubeGeometry'||o.geometry.type==='BoxGeometry'))o.material=galv;});
    scene.add(brooklynSupport);
   }
+  net.setYaw(hm?HOME.boardYaw:0);
+  if(hm&&!home)home=createHome(scene,{small,onReady:()=>{renderer.shadowMap.needsUpdate=true;}});
+  if(home)home.group.visible=hm;
   if(brooklyn)brooklyn.group.visible=bk;if(brooklynSupport)brooklynSupport.visible=bk;
   if(beach&&!venice){
    venice=createVenice(scene);
@@ -416,12 +425,13 @@ export function createScene(canvas, Renderer=T.WebGLRenderer){
   }
   if(venice)venice.group.visible=beach;
   if(beachFloor)beachFloor.visible=beachMarkings.visible=secondBasket.visible=beach;
-  arena.visible=floor.visible=markings.visible=!open;board.visible=!open;beachSupport.visible=beach;beachBoard.visible=open;
+  arena.visible=floor.visible=markings.visible=!open;board.visible=!open;beachSupport.visible=beach;beachBoard.visible=beach||bk;
   Object.assign(sunlight.shadow.camera,beach?{left:-20,right:20,top:21,bottom:-21,near:1,far:78}:{left:-14,right:14,top:15,bottom:-15,near:.5,far:48});sunlight.shadow.camera.updateProjectionMatrix();
   weather('clear');surface(beach?'graphite':bk?'clay':'blue');
  }
  function city(visible){cityEnabled=visible;skyline.visible=venueName==='urban'&&visible;}
  function surface(name){
+  if(venueName==='home')return;
   if(venueName==='brooklyn'){brooklyn?.keyMaterial.color.set(({blue:'#8cc4d0',graphite:'#7d8087',clay:'#d88d7d',green:'#5f9a78'})[name]??'#d88d7d');return;}
   const values=venueName==='venice'?{blue:'#5f7783',graphite:'#716764',clay:'#895e51',green:'#47786e'}:{blue:'#57788d',graphite:'#5c5c61',clay:'#895e51',green:'#47786e'};
   (venueName==='venice'&&beachFloor?beachFloor.material:courtMat).color.set(values[name]??values.blue);

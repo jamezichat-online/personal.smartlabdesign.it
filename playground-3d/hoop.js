@@ -189,13 +189,15 @@ export function createHoopPro(parent){
 export function createHoop(parent,mirrorZ=0){
  const h=createHoopPro(parent),list=[];
  const pool=Array.from({length:8},()=>({p:{x:0,y:0,z:0},v:{x:0,y:0,z:0}}));
- let used=0;
+ let used=0, co=1, si=0;
  const take=b=>{
   if(!b?.p)return;
-  if(!mirrorZ){if(b.v)list.push(b);return;}
+  if(!mirrorZ&&si===0){if(b.v)list.push(b);return;}
   if(Math.abs(b.p.z-mirrorZ)>.52||used>=pool.length||!b.v)return;
   const o=pool[used++];
-  o.p.x=-b.p.x;o.p.y=b.p.y;o.p.z=mirrorZ-b.p.z;o.v.x=-b.v.x;o.v.y=b.v.y;o.v.z=-b.v.z;list.push(o);
+  o.p.y=b.p.y;o.v.y=b.v.y;
+  if(mirrorZ){o.p.x=-b.p.x;o.p.z=mirrorZ-b.p.z;o.v.x=-b.v.x;o.v.z=-b.v.z;}
+  else{o.p.x=co*b.p.x-si*b.p.z;o.p.z=si*b.p.x+co*b.p.z;o.v.x=co*b.v.x-si*b.v.z;o.v.z=si*b.v.x+co*b.v.z;}list.push(o);
  };
  return {
   update(dt,ball,loose){
@@ -203,6 +205,7 @@ export function createHoop(parent,mirrorZ=0){
    for(const item of loose){const b=item.ball??item;if(b!==ball)take(b);}
    if(h.net.advance(dt,list))h.refresh();
   },
+  setYaw(yaw){h.group.rotation.y=yaw;co=Math.cos(yaw);si=Math.sin(yaw);},
   reset(){h.reset();}
  };
 }

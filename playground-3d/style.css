@@ -168,3 +168,8 @@ form{margin:18px 0;color:#d4e4eb}form label{display:grid;font-size:12px;gap:6px}
 /* Keep the court picker and clock clear of the taller scoreboard. */
 @media(max-width:1180px){.courts{top:150px}.daytime{top:150px}}
 @media(max-width:630px){.courts{top:138px;left:8px}.daytime{top:174px;right:8px}}
+#homeFallback{margin:12px auto 0;max-width:620px}
+#homeFallback img{width:100%;height:auto;max-height:47vh;object-fit:contain;display:block}
+#homeFallback figcaption{font-size:.77rem;opacity:.72;margin-top:8px}
+#unsupported:has(#homeFallback:not([hidden])){top:clamp(18px,12vh,110px)}
+@media(max-width:365px){.courts button{padding-inline:4px;letter-spacing:.025em}}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 445" role="img" aria-labelledby="name">
+<title id="name">Pianta di Home Court: facciata con rientro, varco verso il giardino e canestro in diagonale</title>
+<defs><pattern id="cotto" width="23" height="13" patternUnits="userSpaceOnUse"><rect width="23" height="13" fill="#aa7152"/><path d="M0 13Q11.5-12 23 13M0 13Q11.5-5 23 13" fill="none" stroke="#80523d" stroke-width=".7"/></pattern><pattern id="grass" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="#3c5440"/><path d="M3 9l2-4m6-4-1 2" stroke="#4c674d" stroke-width="1"/></pattern></defs>
+<rect width="720" height="445" rx="18" fill="#162019"/>
+<g transform="translate(145 48) scale(31)">
+<rect x=".6" y="0" width="13.8" height="10.9" fill="url(#grass)" rx=".3"/>
+<path d="M2.96 0H7.37V10.65H2.96V4.7H2.18V2.56H2.96Z" fill="url(#cotto)"/>
+<path d="M.6 0H2.96V2.56H2.18V4.7H2.96V10.65H.6Z" fill="#d0af72"/>
+<path d="M2.96 0V2.56H2.18V4.7H2.96V10.65" fill="none" stroke="#e0b895" stroke-width=".35"/>
+<path d="M7.37 1.5h5.1v1.2h-5.1" fill="#d8c4a4"/>
+<path d="M7.37 0v1.5m0 1.2v7.95M3.55 0h3.82" fill="none" stroke="#dda480" stroke-width=".20"/>
+<path d="M2.98 0h11.08M14.05 0v10.6" stroke="#253e2b" stroke-width=".38" fill="none"/>
+<g fill="#728362" stroke="#405a44" stroke-width=".1"><circle cx="4.25" cy=".2" r=".75"/><circle cx="9.05" cy=".45" r=".87"/><circle cx="10.05" cy="5.05" r="1.12"/><circle cx="10.6" cy="8.68" r="1.14"/><circle cx="13.03" cy="6.8" r=".86"/></g>
+<g transform="translate(6.2 1.84) rotate(-21.2)"><rect x="-.42" y="-1.06" width=".84" height=".65" rx=".08" fill="#292d2a"/><path d="M-.72-.38H.72" stroke="#1b2b26" stroke-width=".09"/><circle r=".235" stroke="#ffe0bd" stroke-width=".072" fill="none"/></g>
+<path d="M5.48 9.89v-6.02" stroke="#fff1d2" stroke-width=".04" stroke-dasharray=".11 .13"/>
+<circle cx="5.48" cy="10.19" r=".23" fill="#f3d09a"/><text x="5.48" y="10.29" text-anchor="middle" fill="#31392a" font-size=".26" font-family="system-ui">5</text>
+</g>
+<g fill="#e9dcc4" font-family="system-ui"><text x="27" y="52" font-size="17" font-weight="700">HOME COURT</text><text x="27" y="73" font-size="12">Pianta del campo</text><text x="27" y="389" font-size="12">5 · Fondo vialetto</text></g>
+</svg>

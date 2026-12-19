@@ -1,3 +1,4 @@
+import {HOME,homeFacadeX,homeGap} from './home-layout.js?v=home2';
 export const G=9.81, R=.119, RIM=.2286, WIRE=.012, HOOP={x:0,y:3.05,z:0};
 export const VENICE_RETURN_Z=20.32;
 export const BOARD={z:-.37};   // piano del vetro (faccia anteriore): 12,8 cm dal tubo del ferro
@@ -106,7 +107,7 @@ function floorContact(ball,dt,c){
  if(p.y>R+.00003||v.y>0)return;
  p.y=R;
  const dropping=-v.y;
- report(c,'floor',contact(ball,0,1,0,dropping>.63?FLOOR_E:0,FLOOR_FRICTION,G*dt),ball);
+ report(c,'floor',contact(ball,0,1,0,dropping>.63?(ball.homeCourt?.73:FLOOR_E):0,FLOOR_FRICTION,G*dt),ball);
  if(dropping>.63)return;
  v.y=0;
  const rate=Math.hypot(v.x,v.z),ratio=rate>.001?Math.max(0,1-(.36+.037*rate)*dt/rate):0;
@@ -128,16 +129,18 @@ function hoopContact(ball,px,py,pz,dt,c,basketZ){
    report(c,'rim',contact(ball,nx,ny,nz,.62,.27),ball);
   }
  }
- if(Math.abs(p.x)<.92+R && p.y>2.91-R && p.y<4.02+R){
+ const boardW=ball.homeCourt?HOME.boardWidth*.5:.92,boardMin=ball.homeCourt?HOME.boardBottom:2.91,boardMax=ball.homeCourt?HOME.boardTop:4.02;
+ if(Math.abs(p.x)<boardW+R && p.y>boardMin-R && p.y<boardMax+R){
   const front=BOARD.z+R,back=BOARD.z-R;
   if(pz>=front&&p.z<front&&v.z<0){p.z=front;report(c,'glass',contact(ball,0,0,1,.69,.19),ball);}
   else if(pz<=back&&p.z>back&&v.z>0){p.z=back;report(c,'glass',contact(ball,0,0,-1,.69,.19),ball);}
  }
  // Upright steel support, and the actual height of the chain-link enclosure.
- if(p.y<3.54+R&&Math.abs(p.x)<.10+R&&Math.abs(p.z+2.16)<.10+R){
-  const d=Math.hypot(p.x,p.z+2.16),r=.10+R;
+ const support=ball.homeCourt?HOME.postZ:-2.16,pad=ball.homeCourt?.075:.10;
+ if(p.y<3.54+R&&Math.abs(p.x)<pad+R&&Math.abs(p.z-support)<pad+R){
+  const d=Math.hypot(p.x,p.z-support),r=pad+R;
   if(d<r&&d>1e-7){
-   const nx=p.x/d,nz=(p.z+2.16)/d;p.x=nx*r;p.z=-2.16+nz*r;
+   const nx=p.x/d,nz=(p.z-support)/d;p.x=nx*r;p.z=support+nz*r;
    report(c,'post',contact(ball,nx,0,nz,.48,.29),ball);
   }
  }
@@ -159,12 +162,30 @@ export function step(ball,dt,c={}){
  const {p,v,w}=ball,py=p.y,pz=p.z,px=p.x;
  advanceAir(p,v,w,dt);
  const decay=Math.exp(-AIR_SPIN*dt);w.x*=decay;w.y*=decay;w.z*=decay;
- hoopContact(ball,px,py,pz,dt,c,HOOP.z);
+ if(ball.homeCourt){
+  const co=Math.cos(HOME.boardYaw),si=Math.sin(HOME.boardYaw);
+  const local=(q)=>{const a=q.x,b=q.z;q.x=co*a-si*b;q.z=si*a+co*b;};
+  const world=(q)=>{const a=q.x,b=q.z;q.x=co*a+si*b;q.z=co*b-si*a;};
+  local(p);local(v);local(w);
+  hoopContact(ball,co*px-si*pz,py,si*px+co*pz,dt,c,HOOP.z);
+  world(p);world(v);world(w);
+ }else hoopContact(ball,px,py,pz,dt,c,HOOP.z);
  if(ball.openCourt&&ball.twin!==false&&p.z>VENICE_RETURN_Z-1.6){
   // The other assembly is this same geometry turned 180° about Y.
   p.x=-p.x;p.z=VENICE_RETURN_Z-p.z;v.x=-v.x;v.z=-v.z;w.x=-w.x;w.z=-w.z;
   hoopContact(ball,-px,py,VENICE_RETURN_Z-pz,dt,c,VENICE_RETURN_Z);
   p.x=-p.x;p.z=VENICE_RETURN_Z-p.z;v.x=-v.x;v.z=-v.z;w.x=-w.x;w.z=-w.z;
+ }
+ if(ball.homeCourt){
+   const xmin=homeFacadeX(p.z,R)+R,prevMin=homeFacadeX(pz,R)+R,xmax=(homeGap(p.z,R)?HOME.pathEnd:HOME.x1)-R,zmin=HOME.z0+R,zmax=HOME.z1-R;
+   // The solid house reaches the balcony. The garden's low walls do not trap high shots.
+   if(px>=prevMin&&p.x<xmin&&p.y<7.23){
+    if(prevMin<xmin&&pz!==p.z){const towardFar=p.z>pz;p.z=towardFar?HOME.recess1-R:HOME.recess0+R;report(c,'fence',contact(ball,0,0,towardFar?-1:1,.61,.35),ball);}
+    else {p.x=xmin;report(c,'fence',contact(ball,1,0,0,.61,.35),ball);}
+   }
+   if(px<=xmax&&p.x>xmax&&p.y<.72+R){p.x=xmax;report(c,'fence',contact(ball,-1,0,0,.49,.43),ball);}
+   if(pz>=zmin&&p.z<zmin&&p.y<.82+R){p.z=zmin;report(c,'fence',contact(ball,0,0,1,.49,.43),ball);}
+   if(pz<=zmax&&p.z>zmax&&p.y<1.38+R){p.z=zmax;report(c,'fence',contact(ball,0,0,-1,.44,.33),ball);}
  }
  if(!ball.openCourt&&p.y<4.43+R){
   const limit=8.05-R;
