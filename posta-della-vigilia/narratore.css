@@ -1,0 +1,6 @@
+.narratore-tools{position:fixed;top:max(.6rem,env(safe-area-inset-top));right:max(.65rem,env(safe-area-inset-right));z-index:8500;display:flex;gap:.45rem;align-items:center}
+.narratore-tools button{border:1px solid #d5ab6990;border-radius:20px;padding:.53rem .85rem;color:#fff4db;background:#102229ee;font:600 .85rem/1.1 system-ui;cursor:pointer;box-shadow:0 4px 14px #0006}
+.narratore-tools button:focus-visible,.narratore-listen:focus-visible{outline:2px solid #edcd96;outline-offset:3px}
+.narratore-tools button[aria-pressed=true]{color:#102229;background:#f4d396}
+.narratore-tools button[hidden]{display:none}
+.narratore-listen{margin:0 0 .4rem}
