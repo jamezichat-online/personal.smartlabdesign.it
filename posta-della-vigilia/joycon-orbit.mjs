@@ -1,4 +1,4 @@
-import {buttonEdges,pressed,choosePad,needsCalibration,singleButtons,singleStick,cameraDelta,buttonAction,zoneState,advanceZone} from './joycon-controls.mjs?v=3';
+import {buttonEdges,pressed,choosePad,needsCalibration,singleButtons,singleStick,cameraDelta,buttonAction,zoneState,advanceZone,zoomWheel,zoomAssign} from './joycon-controls.mjs?v=5';
 const stage=document.querySelector('#stage'), modal=document.querySelector('#modal');
 const hud=document.createElement('div'), dot=document.createElement('span'), hint=document.createElement('span');
 hud.className='joypad-hud';dot.className='joypad-cursor';hint.className='joypad-hint';hud.append(dot,hint);
@@ -8,7 +8,10 @@ if(pop)hud.setAttribute('popover','manual');
 const diagnostics=document.createElement('aside'), info=document.createElement('span'), remap=document.createElement('button');
 diagnostics.className='joycon-diagnostics';info.setAttribute('role','status');
 remap.type='button';remap.textContent='Scegli i tasti';remap.hidden=true;
-diagnostics.append(info,document.createElement('br'),remap);document.body.append(diagnostics,hud);
+const zoomSetup=document.createElement('button');zoomSetup.type='button';zoomSetup.textContent='Configura zoom';zoomSetup.hidden=true;
+const zoomKey='vigilia-joycon-zoom-v1:', controlsKey='vigilia-joycon-tasti-v1:';
+let zoomMapping=null,zoomCalibrating=false,zoomTouched=false;
+diagnostics.append(info,document.createElement('br'),remap,zoomSetup);document.body.append(diagnostics,hud);
 const showInfo=s=>{if(info.textContent!==s)info.textContent=s;};
 const showHint=s=>{if(hint.textContent!==s)hint.textContent=s;hint.hidden=false;};
 let selected=null,positioned=false, calibrating=false, mapping=null, previous=[], padIndex=null, signature=null, stickSeen=false;
@@ -101,26 +104,40 @@ function poll(now){
  const p=choosePad(pads,padIndex);
  if(!p){
   if(padIndex!==null)suspend();
-  remap.hidden=true;
+  remap.hidden=true;zoomSetup.hidden=true;
   showInfo('Joy-Con non ancora visibile al gioco. Apri qui in Safari e premi un tasto fisico.');
   timer=setTimeout(()=>poll(performance.now()),200);return;
  }
  if(padIndex!==p.index){previous=Array.from(p.buttons,pressed).map(pressed=>({pressed}));padIndex=p.index;}
  const sig=[p.id,p.index,p.axes.length,p.buttons.length,p.mapping].join(':');
- if(sig!==signature){signature=sig;calibrating=needsCalibration(p);mapping=calibrating?null:{confirm:0,back:1};stickSeen=false;}
+ if(sig!==signature){
+  signature=sig;calibrating=false;mapping=needsCalibration(p)?null:{confirm:0,back:1};stickSeen=false;
+  try{const saved=JSON.parse(localStorage.getItem(controlsKey+sig));if(Number.isInteger(saved?.confirm)&&Number.isInteger(saved?.back)&&saved.confirm!==saved.back)mapping=saved;}catch{}
+  zoomCalibrating=false;zoomMapping=null;zoomTouched=false;
+  try{const saved=JSON.parse(localStorage.getItem(zoomKey+sig));if(Number.isInteger(saved?.out)&&Number.isInteger(saved?.in)&&saved.out!==saved.in)zoomMapping=saved;}catch{}
+ }
  const dt=last?Math.min(.042,(now-last)/1000):1/60;last=now;
  const edges=buttonEdges(previous,p.buttons),stick=singleStick(p.axes,p.buttons);
  previous=Array.from(p.buttons,pressed).map(pressed=>({pressed}));
  if(stick[0]||stick[1])stickSeen=true;
- remap.hidden=calibrating;
+ remap.hidden=calibrating||zoomCalibrating;
+ zoomSetup.hidden=calibrating||zoomCalibrating;
  pin();
  if(calibrating){
-  mapping=singleButtons(p,edges.down.filter(i=>i<12||i>15),mapping);
+  mapping=singleButtons(p,edges.down.filter(i=>(i<12||i>15)&&i!==zoomMapping?.out&&i!==zoomMapping?.in),mapping);
   calibrating=mapping?.back==null;
+  if(!calibrating)try{localStorage.setItem(controlsKey+sig,JSON.stringify(mapping));}catch{}
   showInfo(calibrating?(mapping?'Premi un altro tasto per Indietro.':'Premi il tasto che vuoi usare per confermare.'):'Tasti configurati.');
   raf=requestAnimationFrame(poll);return;
  }
- showInfo(stickSeen?'Joy-Con · levetta attiva':'Joy-Con rilevato · muovi la levetta');
+ if(zoomCalibrating){
+  zoomMapping=zoomAssign(p.buttons,edges.down,mapping,zoomMapping);
+  zoomCalibrating=zoomMapping?.in==null;
+  if(!zoomCalibrating)try{localStorage.setItem(zoomKey+sig,JSON.stringify(zoomMapping));}catch{}
+  showInfo(zoomCalibrating?(zoomMapping?'Premi il tasto per avvicinare.':'Premi il tasto per allontanare.'):'Zoom configurato.');
+  raf=requestAnimationFrame(poll);return;
+ }
+ showInfo(stickSeen?'Joy-Con · levetta attiva'+(zoomTouched?' · zoom attivo':''):'Joy-Con rilevato · muovi la levetta');
  const opening=intro(),isModal=modal.open;
  if(!opening&&!isModal&&now>=sampleAt&&(!zone.active||!cursorMode)){
   locationHit=probe();sampleAt=now+120;
@@ -131,6 +148,13 @@ function poll(now){
  const act=buttonAction(edges.down,mapping);
  if(act==='back'){back(now);}
  else if(act==='confirm'){confirm();}
+ if(!modal.open&&!intro()&&!act){
+  const dy=zoomWheel(p.buttons,dt,mapping,zoomMapping);
+  if(dy){
+   zoomTouched=true;
+   stage.dispatchEvent(new WheelEvent('wheel',{deltaY:dy,bubbles:true,cancelable:true}));
+  }
+ }
  if(!cursorMode&&!modal.open&&!intro()&&act!=='back'){
   const d=cameraDelta(p,dt,true);
   if(d)stage.dispatchEvent(new CustomEvent('bottega-joy-orbit',{detail:d}));
@@ -138,7 +162,7 @@ function poll(now){
   const speed=clamp(Math.min(innerWidth,innerHeight)*.94,240,620);
   x=clamp(x+stick[0]*speed*dt,1,innerWidth-2);y=clamp(y+stick[1]*speed*dt,1,innerHeight-2);cursor();
  }else if(!stick[0]&&!stick[1])waitNeutral=false;
- showHint(cursorMode?'Cursore · Levetta: scegli · Conferma: premi · Indietro: visuale':'Visuale · Inquadra da vicino la cassetta o il pannello');
+ showHint(cursorMode?'Cursore · Levetta: scegli · Conferma: premi · Indietro: visuale':'Visuale · Grilletti: zoom · Inquadra la cassetta o il pannello');
  raf=requestAnimationFrame(poll);
 }
 function wake(){clearTimeout(timer);if(!document.hidden&&!raf)raf=requestAnimationFrame(poll);}
@@ -146,5 +170,6 @@ addEventListener('gamepadconnected',wake);
 addEventListener('gamepaddisconnected',wake);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);cancelAnimationFrame(raf);raf=0;suspend();}else wake();});
 remap.onclick=()=>{mapping=null;calibrating=true;alignMode('',null);};
+zoomSetup.onclick=()=>{zoomMapping=null;zoomCalibrating=true;alignMode('',null);};
 if(typeof navigator.getGamepads==='function')wake();
 else showInfo('Il controller non è disponibile in questa vista. Apri il link direttamente in Safari.');

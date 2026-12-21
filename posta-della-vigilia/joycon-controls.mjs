@@ -48,7 +48,7 @@ export function singleStick(axes,buttons=[]){
 export function cameraDelta(pad,dt,scene){
  if(!scene||!(dt>0))return null;
  const [x,y]=singleStick(pad.axes,pad.buttons);
- return x||y?{yaw:x*1.52*Math.min(.042,dt),pitch:y*1.06*Math.min(.042,dt)}:null;
+ return x||y?{yaw:x*1.52*Math.min(.042,dt),pitch:-y*1.06*Math.min(.042,dt)}:null;
 }
 export function buttonAction(edges,m){
  for(const k of ['back','confirm','next'])if(Number.isInteger(m?.[k])&&edges.includes(m[k]))return k;
@@ -62,4 +62,24 @@ export function advanceZone(s,key,now,back=false){
  if(!key)return zoneState();
  if(key!==s.candidate)return {...zoneState(),candidate:key,since:now};
  return now-s.since>=120?{...s,active:key}:s;
+}
+const zoomButton=(buttons,i,action)=>{
+ if(!Number.isInteger(i)||i===action?.confirm||i===action?.back)return 0;
+ const b=buttons[i];
+ const v=Number.isFinite(b?.value)?Math.min(1,Math.max(0,b.value)):0;
+ return v>.12?v:b?.pressed?1:0;
+};
+export function zoomWheel(buttons,dt,action,custom){
+ if(!Number.isFinite(dt)||dt<=0)return 0;
+ const delta=(a,b)=>zoomButton(buttons,a,action)-zoomButton(buttons,b,action);
+ const v=custom?.out!=null&&custom?.in!=null?delta(custom.out,custom.in):
+   zoomButton(buttons,6,action)||zoomButton(buttons,7,action)?delta(6,7):delta(4,5);
+ return v*Math.min(dt,.042)*820;
+}
+export function zoomAssign(buttons,edges,action,current){
+ if(current?.in!=null)return current;
+ const i=edges.find(i=>Number.isInteger(i)&&i>=0&&i<buttons.length&&(i<12||i>15)&&
+  i!==action?.confirm&&i!==action?.back&&i!==current?.out);
+ if(i==null)return current;
+ return current?{out:current.out,in:i}:{out:i,in:null};
 }
