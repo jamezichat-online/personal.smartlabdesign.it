@@ -1,5 +1,5 @@
-import {decode, merge, saved} from './joycon-transfer.mjs?v=1';
-let importMap=decode(location.hash), importedMessage='';
+import {decode, merge, saved, rightPreset} from './joycon-transfer.mjs?v=2';
+let importMap=decode(location.hash), importedMessage='', fixedProfile=false;
 if(importMap){
  const clean=new URL(location.href);clean.hash='';
  history.replaceState(history.state,'',clean.href);
@@ -121,8 +121,11 @@ function poll(now){
   let c=null,z=null;
   try{c=saved(localStorage,controlsKey,p.id,shape,'confirm','back',p.buttons.length);
       z=saved(localStorage,zoomKey,p.id,shape,'out','in',p.buttons.length);}catch{}
-  const final=merge(importMap,c??(needsCalibration(p)?null:{confirm:0,back:1}),z,p.buttons.length);
+  const preset=rightPreset(p);
+  const final=preset??merge(importMap,c??(needsCalibration(p)?null:{confirm:0,back:1}),z,p.buttons.length);
+  fixedProfile=Boolean(preset);
   mapping=final.controls;zoomMapping=final.zoom;
+  if(preset){importedMessage='Joy-Con destro · comandi preimpostati';importMap=null;}
   if(importMap){
    if(final.imported){
     try{
@@ -140,8 +143,8 @@ function poll(now){
  const edges=buttonEdges(previous,p.buttons),stick=singleStick(p.axes,p.buttons);
  previous=Array.from(p.buttons,pressed).map(pressed=>({pressed}));
  if(stick[0]||stick[1])stickSeen=true;
- remap.hidden=calibrating||zoomCalibrating;
- zoomSetup.hidden=calibrating||zoomCalibrating;
+ remap.hidden=fixedProfile||calibrating||zoomCalibrating;
+ zoomSetup.hidden=fixedProfile||calibrating||zoomCalibrating;
  pin();
  if(calibrating){
   mapping=singleButtons(p,edges.down.filter(i=>(i<12||i>15)&&i!==zoomMapping?.out&&i!==zoomMapping?.in),mapping);

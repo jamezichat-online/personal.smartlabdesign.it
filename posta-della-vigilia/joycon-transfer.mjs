@@ -30,3 +30,9 @@ export function saved(storage,prefix,id,shape,a,b,n){
  }
  return null;
 }
+export function rightPreset(p){
+ const id=p?.id??'';
+ if(p?.mapping==='standard'||p?.axes?.length!==4||p?.buttons?.length!==17||
+    !/joy[ -]?con.*(?:\(r\)|right)/i.test(id)||/\(l\)|left|\(l\s*\/\s*r\)|\bpair(?:ed)?\b|\bcombined\b/i.test(id))return null;
+ return {controls:{confirm:2,back:0},zoom:{out:4,in:5}};
+}
