@@ -16,6 +16,7 @@
   cache.set(k,promise);promise.catch(()=>cache.delete(k));return promise;
  }
  function duck(yes){
+  window.BottegaVento?.voice(yes);
   if(!ctx)return;
   musicGain.gain.setTargetAtTime(yes?.29:1,ctx.currentTime,yes?.050:.22);
  }
