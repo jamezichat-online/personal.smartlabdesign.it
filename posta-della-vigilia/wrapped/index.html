@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Un piccolo regalo da scartare. Sciogli il fiocco, strappa la carta e scopri cosa c'è dentro.">
+<title>Wrap My Gift · SmartLabDesign</title>
+<link rel="preload" href="assets/caveat-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box} :root{color:#302722;background:#e6ded2;font-family:Georgia,serif} body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 42% 34%,#f7f1e7 0%,#e9dfd2 55%,#c9b9a7 100%);overflow-x:hidden}.wrap{width:min(100%,1250px);min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;padding:clamp(16px,3.8vh,38px) 18px max(16px,env(safe-area-inset-bottom))}header{text-align:center}.eyebrow,.foot,.hint,.controls,.tagread{font:600 10px/1.5 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.18em} .eyebrow{color:#794d51;display:flex;align-items:center;justify-content:center;gap:12px}.eyebrow:before,.eyebrow:after{content:'';height:1px;width:25px;background:#a58073}h1{font-size:clamp(40px,7vw,87px);letter-spacing:-.08em;line-height:.96;font-weight:400;margin:8px 0 10px}h1 em{color:#8e4c59;font-weight:400}header p{margin:0;color:#68564c;font-size:clamp(13px,2.4vw,16px);font-style:italic}.stage{position:relative;align-self:center;width:min(100%,68svh,760px);aspect-ratio:1.04;touch-action:none;user-select:none;isolation:isolate}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;transform:translateZ(0)}canvas[data-pack=roby][data-stage="3"]{cursor:default}canvas[data-pack=roby][data-stage="3"].cube-hover{cursor:grab}canvas.drag,canvas[data-pack=roby][data-stage="3"].drag{cursor:grabbing}.controls{position:absolute;right:1%;top:32%;display:grid;gap:8px;z-index:2}button{color:#573b35;background:#f4eadf;border:1px solid #a68d7e;border-radius:50px;padding:8px 13px;font:inherit;letter-spacing:inherit;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:2px solid #904b63;outline-offset:3px}.controls button{padding:0;width:39px;height:39px;font:19px Georgia;letter-spacing:0;box-shadow:0 2px 6px #73524829}button:hover{background:#fff7ed}.footer{width:min(100%,570px);display:grid;justify-items:center;gap:11px;text-align:center}.hint{min-height:30px;display:grid;align-content:center;color:#663d46;text-wrap:balance}.foot{width:100%;border-top:1px solid #73564648;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#625046;font-size:9px}.forward{margin-top:-7px}.tagread{color:#68443c;position:absolute;z-index:3;top:7%;left:50%;transform:translateX(-50%) rotate(-4deg);padding:17px 18px;background:#f9ecd4;border:1px solid #a68768;box-shadow:0 6px 25px #34241636;white-space:nowrap;letter-spacing:.09em}.tagread button{border:0;background:none;margin-left:10px;padding:4px}.tagread[hidden]{display:none}.tagread:not([hidden]){display:flex;align-items:flex-start;max-width:min(330px,86%);width:max-content;white-space:normal;animation:tagin .28s cubic-bezier(.16,1,.3,1) both;text-align:left}.tagread[data-theme=roby]{background:#faf0b8;color:#4f432c}.tagread[data-theme=viola]{background:#f8d8dd;color:#53243b}.tagread[data-theme=roby],.tagread[data-theme=viola]{font:650 clamp(17px,4.4vw,24px)/1.32 system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:16px 14px 16px 18px}.tagread[data-theme=roby] button,.tagread[data-theme=viola] button{font:500 24px/1 system-ui,sans-serif;min-width:36px;min-height:36px;margin:-5px -5px 0 0;color:inherit}@keyframes tagin{from{opacity:0;transform:translate(-50%,8px) rotate(1deg) scale(.93)}to{opacity:1;transform:translate(-50%,0) rotate(-4deg) scale(1)}}@media(prefers-reduced-motion:reduce){.tagread:not([hidden]){animation:none}}@media(max-width:550px){.wrap{padding-inline:10px} .stage{width:100%;max-width:62svh}.controls{right:1%;top:13%;gap:5px}.controls button{width:33px;height:33px;font-size:16px}.foot{letter-spacing:.11em}}@media(max-height:570px) and (orientation:landscape){.wrap{grid-template-columns:1fr 1.15fr;grid-template-rows:1fr auto;min-height:100svh;padding-block:12px}header{grid-column:1;align-self:center}.stage{grid-column:2;grid-row:1/3;max-height:92svh;width:min(100%,92svh)}.footer{grid-column:1;grid-row:2}}
+.gift-choices{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:12px auto 0;font:650 10px/1.2 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.055em}.gift-choices button{padding:7px 10px}.gift-choices [aria-pressed=true]{background:#68454b;border-color:#68454b;color:#fff4e8}.gift-choices button[aria-pressed=false]:hover{background:#fffaf0}.model-open{margin-top:-6px;background:#6c4850;border-color:#6c4850;color:#fff4e8;font:650 10px/1.35 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.11em}.model-open:hover{background:#53323b}.extra-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.extra-actions:not(:has(button:not([hidden]))){display:none}.extra-actions .scatter{background:#efe4d9;color:#65463b;border-color:#a68d7e}.extra-actions .scatter:hover{background:#fffaf0}.gift-choices{display:grid;grid-template-columns:repeat(2,minmax(62px,84px));justify-content:center;gap:8px}.gift-choices button{display:grid;gap:0;justify-items:center;border-radius:10px;padding:2px 6px 5px;background:#fff;color:#5a4143}.gift-choices button[aria-pressed=true]{background:#fff;color:#642b43;outline:1px solid #884e60;outline-offset:1px}.gift-choices canvas.gift-preview{width:100%;height:auto;cursor:pointer;touch-action:auto;transform:none}.gift-choices span{font-size:10px;letter-spacing:.08em}.stage{width:min(100%,61svh,760px)}@media(max-height:570px) and (orientation:landscape){.stage{width:min(100%,92svh)}}
+/* Put the box first, with the picker beside it on wide displays. */
+.wrap{width:min(100%,1520px);padding:clamp(10px,2vh,24px) clamp(8px,2vw,24px) max(10px,env(safe-area-inset-bottom))}
+.stage{aspect-ratio:708/584;width:min(100%,92svh,990px);max-width:none}
+.controls{right:1%;top:32%}
+.gift-choices{margin-top:14px}
+@media(min-width:920px) and (min-height:570px){
+ .wrap{grid-template-columns:clamp(172px,17vw,235px) minmax(0,1fr);grid-template-areas:"picker scene" "picker action";grid-template-rows:minmax(0,1fr) max-content;column-gap:clamp(8px,1.8vw,22px)}
+ header{grid-area:picker;align-self:center;max-width:235px;text-align:left;padding-left:clamp(7px,2vw,28px)}
+ header .eyebrow{justify-content:flex-start;font-size:9px;letter-spacing:.11em}
+ header .eyebrow::after{display:none}
+ h1{font-size:clamp(39px,5.25vw,74px);margin:10px 0 14px}
+ header p{max-width:19ch}
+ .gift-choices{justify-content:start;grid-template-columns:repeat(2,minmax(55px,82px));margin-top:24px}
+ .stage{grid-area:scene;width:min(100%,990px,calc((100svh - 120px) * 1.212));align-self:center}
+ .footer{grid-area:action;gap:6px;max-width:480px}
+}
+@media(max-width:550px) and (orientation:portrait){
+ .wrap{grid-template-rows:auto minmax(0,1fr) auto;row-gap:2px;align-content:center}
+ h1{font-size:clamp(36px,10vw,50px);margin:5px 0 6px}
+ header p{font-size:13px}
+ .gift-choices{grid-template-columns:repeat(2,60px);margin-top:9px;gap:9px}
+ .gift-choices button{padding:1px 5px 4px}
+ .stage{width:100%;margin-block:1px}
+ .controls{right:0;top:31%}
+ .footer{gap:7px;align-self:start}
+}
+@media(max-height:569px) and (orientation:landscape){
+ .wrap{grid-template-columns:minmax(145px,.54fr) minmax(0,1.4fr)}
+ .stage{width:min(100%,104svh)}
+}
+
+@font-face{font-family:"Caveat Gift";src:url("assets/caveat-600.woff2") format("woff2");font-style:normal;font-weight:600;font-display:optional}
+.tag-message{display:grid;gap:8px;min-width:0}.tag-signature{display:block;justify-self:end;text-align:right;font:600 clamp(22px,6vw,29px)/1.08 "Caveat Gift","Segoe Script",cursive;letter-spacing:0;white-space:nowrap;color:inherit}
+
+html.embedded,html.embedded body{background:#e9dfd2}
+.embedded .wrap{width:100%;display:grid;grid-template:"scene" minmax(0,1fr) "action" auto / minmax(0,1fr);height:100svh;min-height:0;padding:0 6px 6px;gap:0}
+.embedded header,.embedded .foot,.embedded #reset,.embedded #showReference,.embedded .extra-actions:not(:has(#disassemble:not([hidden]))){display:none}
+.embedded .stage{grid-area:scene;width:min(100%,1080px,calc(max(62px,100svh - 94px)*1.212));max-width:none;max-height:none;align-self:center;margin:0}
+.embedded .footer{grid-area:action;align-self:end;width:100%;gap:3px}
+.embedded .hint{min-height:20px;text-transform:none;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:0}
+.embedded .forward{margin-top:0;font:650 13px/1.3 system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.embedded .forward::before,.embedded .forward::after{display:none}
+.embedded button[hidden]{display:none}
+</style>
+<body><main class="wrap"><header><div class="eyebrow">SmartLabDesign · Studio experiment</div><h1>Wrap <em>my gift.</em></h1><p>Un piccolo rito di Natale, da aprire con le tue mani.</p><nav class="gift-choices" aria-label="Scegli un pacco"><button type="button" data-gift="roby" aria-pressed="true"><canvas class="gift-preview" width="160" height="144" aria-hidden="true"></canvas><span>Roby</span></button><button type="button" data-gift="viola" aria-pressed="false"><canvas class="gift-preview" width="160" height="144" aria-hidden="true"></canvas><span>Viola</span></button></nav></header>
+<section class="stage" aria-label="Pacco di Natale">
+<canvas id="gift" tabindex="0" aria-label="Pacco interattivo. Usa anche i pulsanti sotto per aprirlo senza trascinare."></canvas>
+<div class="controls"><button id="sound" aria-label="Attiva suono" type="button" aria-pressed="false" title="Suono">♪</button><button id="reset" type="button" aria-label="Reimpacchetta" title="Reimpacchetta">↺</button></div>
+<div class="tagread" id="tag" hidden><div class="tag-message"><span data-tag-line>Per te, con affetto.</span><span class="tag-signature">Babbo Natale</span></div> <button id="closeTag" aria-label="Chiudi bigliettino">×</button></div>
+</section>
+<div class="footer"><div class="hint" id="hint" role="status">01 / Tira una delle code del fiocco</div>
+<button class="forward eyebrow" id="advance" type="button">Sciogli il fiocco</button>
+<div class="extra-actions"><button type="button" class="model-open scatter" id="disassemble" hidden>Smonta tutti</button><button type="button" class="model-open" id="showReference" hidden>Foto originale</button></div><div class="foot"><span>Winter edition</span><span>Fragile · aprire con cura</span></div></div></main>
+<script src="gift.js?v=bottega-embed-1" defer></script>
+</body></html>

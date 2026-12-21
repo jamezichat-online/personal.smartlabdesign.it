@@ -1,0 +1,18 @@
+/* Keep the Bottega dialog, while giving the actual gift the visual priority. */
+#modal[data-view="presents"] .presents.gift-grid-wrapped{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0 2px}
+.gift-grid-wrapped .giftcard-wrapped{grid-template-rows:auto auto 1fr;align-content:start;gap:3px;min-width:0;background:#fff;padding:3px 4px 8px;border:1px solid #bba694;border-radius:8px;line-height:1.16;color:#593a2c;box-shadow:0 2px 6px #70513d16}
+.gift-grid-wrapped .giftcard-wrapped:hover{border-color:#884e60;background:#fff;box-shadow:0 2px 12px #8d5a7040}
+.gift-grid-wrapped .giftcard-wrapped:focus-visible{outline:2px solid #884e60;outline-offset:2px}
+.gift-wrap-thumb{display:block;width:100%;max-width:158px;height:auto;aspect-ratio:18/17;object-fit:contain;pointer-events:none}
+.gift-grid-wrapped .giftcard-wrapped strong{font-size:clamp(.84rem,2.4vw,1.02rem)}
+.gift-grid-wrapped .giftcard-wrapped small{font-size:clamp(.58rem,1.9vw,.72rem);line-height:1.15;display:block;padding:0 1px}
+dialog#modal[data-view="gift"]:has(.gift-host-integrated),dialog#modal[data-view="presents"]:has(.gift-grid-wrapped){transform:none}
+dialog#modal[data-view="gift"]:has(.gift-host-integrated){width:min(720px,calc(100% - 14px));max-height:calc(100dvh - 12px)}
+dialog#modal[data-view="presents"]:has(.gift-grid-wrapped){width:min(626px,calc(100% - 18px))}
+.packing-counter:has(.gift-host-integrated){overflow:hidden;padding:0;margin:6px -9px;background:#f2e8dd}
+.gift-host-integrated{position:relative}
+.gift-interactive-frame{display:block;border:0;width:100%;height:min(63svh,575px);background:#f2e8dd}
+.gift-frame-load:not([hidden]){position:absolute;inset:30px 0 auto;text-align:center;pointer-events:none;z-index:1}
+.gift-frame-load[hidden]{display:none}
+@media(max-width:540px){.gift-interactive-frame{height:min(65svh,475px)}#modal[data-view="presents"] .presents.gift-grid-wrapped{gap:6px}}
+@media(max-height:500px) and (orientation:landscape){.gift-interactive-frame{height:60svh}.gift-wrap-thumb{max-width:91px}}
