@@ -1,0 +1,3 @@
+.joycon-diagnostics{position:fixed;left:max(.65rem,env(safe-area-inset-left));bottom:max(3.35rem,calc(env(safe-area-inset-bottom) + 2.85rem));z-index:8998;max-width:min(23rem,calc(100vw - 1.4rem));box-sizing:border-box;padding:.55rem .74rem;border:1px solid #d5ab6959;border-radius:10px;background:#101b22f2;color:#fff4d9;font:500 .78rem/1.35 system-ui}
+.joycon-diagnostics button{border:0;background:transparent;color:#ffe4a0;text-decoration:underline;font:inherit;padding:.25rem .25rem 0 0}
+.joycon-diagnostics button[hidden]{display:none}
