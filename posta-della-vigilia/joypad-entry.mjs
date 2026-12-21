@@ -17,7 +17,7 @@ if(typeof window!=='undefined'){
   const profile=pickProfile(pads,forced);
   if(!profile){if(typeof navigator.getGamepads==='function'&&!document.hidden)timer=setTimeout(connected,200);return;}
   active=true;
-  const module=profile==='joycon'?import('./joycon-orbit.mjs?v=2'):import('./joypad.mjs?v=pad1');
+  const module=profile==='joycon'?import('./joycon-orbit.mjs?v=3'):import('./joypad.mjs?v=pad1');
   module.catch(error=>{active=false;console.warn('Controller non disponibile:',error);});
  };
  addEventListener('gamepadconnected',connected);

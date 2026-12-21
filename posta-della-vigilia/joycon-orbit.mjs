@@ -1,3 +1,9 @@
+import {decode, merge, saved} from './joycon-transfer.mjs?v=1';
+let importMap=decode(location.hash), importedMessage='';
+if(importMap){
+ const clean=new URL(location.href);clean.hash='';
+ history.replaceState(history.state,'',clean.href);
+}
 import {buttonEdges,pressed,choosePad,needsCalibration,singleButtons,singleStick,cameraDelta,buttonAction,zoneState,advanceZone,zoomWheel,zoomAssign} from './joycon-controls.mjs?v=5';
 const stage=document.querySelector('#stage'), modal=document.querySelector('#modal');
 const hud=document.createElement('div'), dot=document.createElement('span'), hint=document.createElement('span');
@@ -109,12 +115,26 @@ function poll(now){
   timer=setTimeout(()=>poll(performance.now()),200);return;
  }
  if(padIndex!==p.index){previous=Array.from(p.buttons,pressed).map(pressed=>({pressed}));padIndex=p.index;}
- const sig=[p.id,p.index,p.axes.length,p.buttons.length,p.mapping].join(':');
+ const shape=[p.axes.length,p.buttons.length,p.mapping].join(':'), device=p.id+':'+shape, sig=p.index+':'+device;
  if(sig!==signature){
-  signature=sig;calibrating=false;mapping=needsCalibration(p)?null:{confirm:0,back:1};stickSeen=false;
-  try{const saved=JSON.parse(localStorage.getItem(controlsKey+sig));if(Number.isInteger(saved?.confirm)&&Number.isInteger(saved?.back)&&saved.confirm!==saved.back)mapping=saved;}catch{}
-  zoomCalibrating=false;zoomMapping=null;zoomTouched=false;
-  try{const saved=JSON.parse(localStorage.getItem(zoomKey+sig));if(Number.isInteger(saved?.out)&&Number.isInteger(saved?.in)&&saved.out!==saved.in)zoomMapping=saved;}catch{}
+  signature=sig;calibrating=false;stickSeen=false;zoomCalibrating=false;zoomTouched=false;
+  let c=null,z=null;
+  try{c=saved(localStorage,controlsKey,p.id,shape,'confirm','back',p.buttons.length);
+      z=saved(localStorage,zoomKey,p.id,shape,'out','in',p.buttons.length);}catch{}
+  const final=merge(importMap,c??(needsCalibration(p)?null:{confirm:0,back:1}),z,p.buttons.length);
+  mapping=final.controls;zoomMapping=final.zoom;
+  if(importMap){
+   if(final.imported){
+    try{
+     if(mapping)localStorage.setItem(controlsKey+device,JSON.stringify(mapping));
+     else if(final.conflict)localStorage.removeItem(controlsKey+device);
+     if(zoomMapping)localStorage.setItem(zoomKey+device,JSON.stringify(zoomMapping));
+     else if(final.conflict)localStorage.removeItem(zoomKey+device);
+    }catch{}
+    importedMessage=mapping&&zoomMapping?'Comandi e zoom salvati.':zoomMapping?'Zoom salvato. Conferma e Indietro non erano disponibili.':'Tasti di azione salvati.';
+   }else importedMessage='I tasti salvati non corrispondono al Joy-Con rilevato.';
+   importMap=null;
+  }
  }
  const dt=last?Math.min(.042,(now-last)/1000):1/60;last=now;
  const edges=buttonEdges(previous,p.buttons),stick=singleStick(p.axes,p.buttons);
@@ -126,18 +146,18 @@ function poll(now){
  if(calibrating){
   mapping=singleButtons(p,edges.down.filter(i=>(i<12||i>15)&&i!==zoomMapping?.out&&i!==zoomMapping?.in),mapping);
   calibrating=mapping?.back==null;
-  if(!calibrating)try{localStorage.setItem(controlsKey+sig,JSON.stringify(mapping));}catch{}
+  if(!calibrating)try{localStorage.setItem(controlsKey+device,JSON.stringify(mapping));}catch{}
   showInfo(calibrating?(mapping?'Premi un altro tasto per Indietro.':'Premi il tasto che vuoi usare per confermare.'):'Tasti configurati.');
   raf=requestAnimationFrame(poll);return;
  }
  if(zoomCalibrating){
   zoomMapping=zoomAssign(p.buttons,edges.down,mapping,zoomMapping);
   zoomCalibrating=zoomMapping?.in==null;
-  if(!zoomCalibrating)try{localStorage.setItem(zoomKey+sig,JSON.stringify(zoomMapping));}catch{}
+  if(!zoomCalibrating)try{localStorage.setItem(zoomKey+device,JSON.stringify(zoomMapping));}catch{}
   showInfo(zoomCalibrating?(zoomMapping?'Premi il tasto per avvicinare.':'Premi il tasto per allontanare.'):'Zoom configurato.');
   raf=requestAnimationFrame(poll);return;
  }
- showInfo(stickSeen?'Joy-Con · levetta attiva'+(zoomTouched?' · zoom attivo':''):'Joy-Con rilevato · muovi la levetta');
+ showInfo(importedMessage||(stickSeen?'Joy-Con · levetta attiva'+(zoomTouched?' · zoom attivo':''):'Joy-Con rilevato · muovi la levetta'));
  const opening=intro(),isModal=modal.open;
  if(!opening&&!isModal&&now>=sampleAt&&(!zone.active||!cursorMode)){
   locationHit=probe();sampleAt=now+120;
@@ -169,7 +189,7 @@ function wake(){clearTimeout(timer);if(!document.hidden&&!raf)raf=requestAnimati
 addEventListener('gamepadconnected',wake);
 addEventListener('gamepaddisconnected',wake);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);cancelAnimationFrame(raf);raf=0;suspend();}else wake();});
-remap.onclick=()=>{mapping=null;calibrating=true;alignMode('',null);};
-zoomSetup.onclick=()=>{zoomMapping=null;zoomCalibrating=true;alignMode('',null);};
+remap.onclick=()=>{importedMessage='';mapping=null;calibrating=true;alignMode('',null);};
+zoomSetup.onclick=()=>{importedMessage='';zoomMapping=null;zoomCalibrating=true;alignMode('',null);};
 if(typeof navigator.getGamepads==='function')wake();
 else showInfo('Il controller non è disponibile in questa vista. Apri il link direttamente in Safari.');
