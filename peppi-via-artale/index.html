@@ -70,7 +70,8 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #album{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4cqw;margin:1.6cqw 0}
 #album img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;background:#f6e9cf;border:.35cqw solid #17353a;border-radius:1.6cqw}
 #album img.miss{filter:grayscale(1);opacity:.3}
-#result #album .prize{grid-column:1/-1}#album .prize img{aspect-ratio:2.2;border-color:#c9402d;border-width:.7cqw}
+#result #album .prize{grid-column:1/-1}#album .prize img{height:auto;aspect-ratio:4/3;border-color:#c9402d;border-width:.7cqw}
+#result #album button.prize::after{top:1.6cqw;right:1.6cqw;bottom:auto}
 #album .prize span{display:block;font-size:3.2cqw;font-weight:700;color:#c9402d;padding-top:.6cqw}
 #album .hint{grid-column:1/-1;margin:.4cqw 0;font-size:3cqw}
 #result #album button{margin:0;padding:0;background:none;border-radius:1.6cqw;position:relative;cursor:pointer}
@@ -232,7 +233,7 @@ const title=deco('assets/title.webp',1080/412,17,roadX(0)+.5+Math.tan(Math.atan2
 const skyTitle=new THREE.Mesh(quad(110,110*412/1080),cardMat(tex('assets/title.webp')));
 skyTitle.material.uniforms.fogA={value:1e5}; scene.add(skyTitle);
 const groves=[];
-const ORANGES=30, PRIZE=N, PRIZE_READY=false;   // all of them unlock the Christmas shot (s11/t11)
+const ORANGES=30, PRIZE=N, PRIZE_READY=true;   // all of them unlock the Christmas shot (s11/t11)
 for(let k=0;k<ORANGES;k++){
   const q=24+k*(SEND-64)/(ORANGES-1);
   const i=Math.round((q-S0)/L), near=i>=0&&i<N-1&&Math.abs(stopS(i)-q)<22;
