@@ -216,7 +216,6 @@ function deco(url,aspect,w,x,z,y,yaw){
   m.position.set(x,y||0,z); m.rotation.y=yaw||0; scene.add(m); return m;
 }
 const title=deco('assets/title.webp',1080/412,17,roadX(0)+.5+Math.tan(Math.atan2(roadX(13)-roadX(0),13)*.92)*38,-38,4.4);
-const motto=deco('assets/motto.webp',700/107,9,roadX(40)+8.5,-44,.3,-.25);
 const skyTitle=new THREE.Mesh(quad(110,110*412/1080),cardMat(tex('assets/title.webp')));
 skyTitle.material.uniforms.fogA={value:1e5}; scene.add(skyTitle);
 const groves=[];
@@ -663,7 +662,6 @@ function draw(v,dt){
   {const D=Math.min(200,SEND+130-s), p=clamp(s/(SEND-16)), u=skyTitle.material.uniforms;      // landmark: blurred far away, sharp at the last stop
    skyTitle.position.set(camera.position.x*(1-p)+roadX(SEND)*p,21,-(s+D));
    u.blur.value=1.5*(1-Math.pow(p,1.6)); u.alpha.value=.72+.28*p; skyTitle.visible=finale<=0;}
-  motto.material.uniforms.alpha.value=clamp((44-s-10)/10);
   for(const g of groves){const d=-g.position.z-s; if(g.userData.got){g.visible=false;continue;} g.material.uniforms.blur.value=clamp((d-30)/90)*.7+clamp((12-d)/10)*.5; g.material.uniforms.alpha.value=clamp((d-3)/5);}
   $('guide').style.visibility=Math.abs(look)>1?'hidden':'';          // never over the passengers' faces
   renderer.clear(); renderer.render(scene,camera);
