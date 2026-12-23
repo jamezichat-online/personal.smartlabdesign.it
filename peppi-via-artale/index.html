@@ -42,10 +42,13 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #start{gap:2.6cqw}
 #go,#watch,#again{border:.6cqw solid #fff1d4;color:#fff1d4;font:700 5.6cqw Georgia,serif;padding:2.6cqw 7cqw;border-radius:10cqw;cursor:pointer;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35)}
 #start #go{margin:0;background:#c9402d;font-size:7cqw}
+#prizeNote{display:flex;align-items:center;gap:2.6cqw;width:84%;margin:0 0 1.4cqw;padding:2.4cqw 3.6cqw;box-sizing:border-box;background:#fff1d4;border:.6cqw solid #c9402d;border-radius:4cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35);color:#17353a;font:400 3.7cqw/1.3 Georgia,serif;text-align:left;animation:pulseNote 1.8s ease-in-out infinite}
+#prizeNote img{width:13cqw;flex:none}#prizeNote b{display:block;font-size:4.6cqw;color:#c9402d}
+@keyframes pulseNote{50%{transform:scale(1.035)}}
 #start #watch{margin:0;background:#17353a;font-size:4.2cqw}
 #hud{display:none;left:2%;right:2%;top:1.4%;justify-content:space-between;z-index:3;pointer-events:none}
 .game #hud{display:flex}
-#hud b{background:rgba(23,53,58,.92);color:#fff1d4;border:.4cqw solid #fff1d4;border-radius:6cqw;padding:1.2cqw 3cqw;font-size:3.8cqw;font-variant-numeric:tabular-nums}
+#hud b{background:rgba(23,53,58,.92);color:#fff1d4;border:.4cqw solid #fff1d4;border-radius:6cqw;padding:1.2cqw 2.2cqw;font-size:3.5cqw;white-space:nowrap;font-variant-numeric:tabular-nums}
 #toast{left:8%;right:8%;top:10%;text-align:center;z-index:3;pointer-events:none;color:#fff1d4;font-weight:700;font-size:5cqw;opacity:0;transition:opacity .25s,transform .25s;transform:translateY(2cqw)}
 #toast span{background:#c9402d;border:.5cqw solid #fff1d4;border-radius:8cqw;padding:1.4cqw 4cqw;display:inline-block}
 #toast.on{opacity:1;transform:none}
@@ -67,6 +70,9 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #album{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4cqw;margin:1.6cqw 0}
 #album img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;background:#f6e9cf;border:.35cqw solid #17353a;border-radius:1.6cqw}
 #album img.miss{filter:grayscale(1);opacity:.3}
+#result #album .prize{grid-column:1/-1}#album .prize img{aspect-ratio:2.2;border-color:#c9402d;border-width:.7cqw}
+#album .prize span{display:block;font-size:3.2cqw;font-weight:700;color:#c9402d;padding-top:.6cqw}
+#album .hint{grid-column:1/-1;margin:.4cqw 0;font-size:3cqw}
 #result #album button{margin:0;padding:0;background:none;border-radius:1.6cqw;position:relative;cursor:pointer}
 #album button img{display:block}
 #album button::after{content:"⤢";position:absolute;right:-.6cqw;bottom:-.6cqw;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#c9402d;color:#fff1d4;font:700 3.2cqw/4.6cqw Georgia,serif}
@@ -87,7 +93,7 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #coach div{position:absolute;left:6%;right:6%;display:flex;flex-direction:column;align-items:center;gap:2cqw}
 #coach span{background:rgba(23,53,58,.92);border:.4cqw solid #fff1d4;border-radius:5cqw;padding:1.6cqw 3.4cqw}
 #coach i{width:11cqw;height:11cqw;border-radius:50%;background:rgba(255,241,212,.9);border:.8cqw solid #c9402d;box-shadow:0 0 0 2.4cqw rgba(255,241,212,.28)}
-#coachLook{top:27%}#coachDrive{top:57%}
+#coachLook{top:19.5%}#coachDrive{top:57%}
 #coach .steps{display:flex;flex-direction:column;gap:1.4cqw;text-align:left}#coach .steps b:last-child{color:#ffc53d}
 #coachLook i{animation:swipeX 1.8s ease-in-out infinite}
 #coachDrive i{animation:steer 3.2s ease-in-out infinite;margin-bottom:7cqw}
@@ -107,12 +113,12 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
     <button id="spd" aria-label="Velocità">1×</button>
     <button id="mute" aria-label="Audio">♪</button>
   </div>
-  <div id="hud"><b id="hScore">0</b><b id="hStops">Ricordi 0/10</b><b id="hTime">0:00</b></div>
+  <div id="hud"><b id="hScore">0</b><b id="hStops">Ricordi 0/10</b><b id="hFruit">Arance 0/30</b><b id="hTime">0:00</b></div>
   <div id="coach"><div id="coachLook"><i></i><span>Trascina in alto: ti guardi intorno</span></div><div id="coachDrive"><i></i><span class="steps"><b>● Tieni premuto: parti</b><b>↔ Scorri di lato: sterzi</b><b>↓ Trascina il pollice giù: freni</b></span></div></div>
 <div id="toast" role="status"><span></span></div>
   <div id="guide"><i id="ring"></i><span id="gTxt"></span></div>
   <div id="card"><img id="cardImg" alt=""><img id="cardLab" alt=""></div>
-  <div id="start"><button id="go" disabled>Carico…</button><button id="watch" disabled>Guarda il viaggio</button><small>W gas · S freno · A/D sterzo · P pedali · trascina per guardarti intorno · tocca le arance</small></div>
+  <div id="start"><p id="prizeNote"><img src="assets/oranges.webp" alt=""><span><b>Non dimenticare le arance!</b>Raccoglile tutte e 30: ti aspetta un premio speciale</span></p><button id="go" disabled>Carico…</button><button id="watch" disabled>Guarda il viaggio</button><small>W gas · S freno · A/D sterzo · P pedali · trascina per guardarti intorno · tocca le arance</small></div>
   <img id="cover" src="assets/countdown-first.jpg" alt="">
   <video id="count" src="assets/countdown.mp4" playsinline preload="auto"></video>
   <div id="end"><img src="assets/poster.jpg" alt="La locandina completa"><button id="again">Rivivi il viaggio</button>
@@ -226,10 +232,12 @@ const title=deco('assets/title.webp',1080/412,17,roadX(0)+.5+Math.tan(Math.atan2
 const skyTitle=new THREE.Mesh(quad(110,110*412/1080),cardMat(tex('assets/title.webp')));
 skyTitle.material.uniforms.fogA={value:1e5}; scene.add(skyTitle);
 const groves=[];
-for(let k=0,q=20;q<SEND;q+=9.5,k++){
-  const side=k%2?1:-1, i=Math.round((q-S0)/L), near=i>=0&&i<N-1&&Math.abs(stopS(i)-q)<22&&side===(i%2?1:-1);
-  const off=near?21+(k%3)*4:7.4+(k*5)%7;
-  groves.push(deco('assets/oranges.webp',195/300,2.3+(k%4)*.55,roadX(q)+side*off,-q,-.15,-side*.25));
+const ORANGES=30, PRIZE=N, PRIZE_READY=false;   // all of them unlock the Christmas shot (s11/t11)
+for(let k=0;k<ORANGES;k++){
+  const q=24+k*(SEND-64)/(ORANGES-1);
+  const i=Math.round((q-S0)/L), near=i>=0&&i<N-1&&Math.abs(stopS(i)-q)<22;
+  const side=near?(i%2?-1:1):(k%2||!k?1:-1), off=6.6+(k*5)%5;     // close to the road, opposite the stop: all reachable
+  groves.push(deco('assets/oranges.webp',195/300,(2.3+(k%4)*.55)*1.22,roadX(q)+side*off,-q,-.15,-side*.25));
 }
 
 // ---------- the ten stops
@@ -283,7 +291,7 @@ function toast(t,d){$('toast').firstChild.textContent=t;$('toast').className='on
 function chime(f){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
   o.frequency.setValueAtTime(f,t);o.frequency.setValueAtTime(f*1.5,t+.08);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.35);}
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-function hud(){$('hScore').textContent=Math.round(G.score)+' pt';$('hStops').textContent='Ricordi '+bays.filter(b=>b.got).length+'/'+N;$('hTime').textContent=fmt(G.time);}
+function hud(){$('hScore').textContent=Math.round(G.score)+' pt';$('hStops').textContent='Ricordi '+bays.filter(b=>b.got).length+'/'+N;$('hTime').textContent=fmt(G.time);$('hFruit').textContent='Arance '+G.fruit+'/'+ORANGES;}
 let cardT=0;
 function postcard(i){$('cardImg').src='assets/t'+(i+1)+'.jpg';$('cardLab').src='assets/l'+(i+1)+'.webp';$('card').className='on';cardT=3.2;}
 function guide(){
@@ -341,16 +349,20 @@ function finish(){
   const got=bays.filter(b=>b.got).length, bonus=got?Math.max(0,Math.round((240-G.time)*got/2)):0;
   G.score=Math.round(G.score+bonus);
   let best=0; try{best=+localStorage.getItem('peppi-best')||0; localStorage.setItem('peppi-best',Math.max(best,G.score));}catch(e){}
-  $('rScore').textContent=G.score; $('rDet').textContent=got+'/'+N+' ricordi · '+G.fruit+' arance · '+fmt(G.time)+' · bonus tempo '+bonus;
+  $('rScore').textContent=G.score; $('rDet').textContent=got+'/'+N+' ricordi · '+G.fruit+'/'+ORANGES+' arance · '+fmt(G.time)+' · bonus tempo '+bonus;
   $('album').innerHTML=bays.map((b,i)=>{const img='<img src="assets/'+(b.got?'t'+(i+1)+'.jpg':'c'+(i+1)+'.webp')+'" alt="Tappa '+(i+1)+(b.got?' raccolta':' saltata')+'"'+(b.got?'':' class="miss"')+'>';
     return b.got?'<button type="button" data-shot="'+i+'" aria-label="Guarda il ricordo '+(i+1)+', '+STOPS[i]+'">'+img+'</button>':img;}).join('');
-  $('saveAll').hidden=!got||!canSave; $('saveAll').textContent=got>1?'Scarica tutti i ricordi ('+got+')':'Scarica il ricordo';
+  const prize=G.on&&G.fruit>=ORANGES, shots=got+(prize?1:0);
+  if(prize&&!PRIZE_READY) $('album').insertAdjacentHTML('beforeend','<p class="hint">Hai raccolto tutte le 30 arance! Il premio speciale sta per arrivare: ripassa tra poco.</p>');
+  else if(prize) $('album').insertAdjacentHTML('beforeend','<button type="button" class="prize" data-shot="'+PRIZE+'" aria-label="Guarda il premio di Natale"><img src="assets/t11.jpg" alt="Premio di Natale"><span>Premio speciale: Natale insieme</span></button>');
+  else if(G.on) $('album').insertAdjacentHTML('beforeend','<p class="hint">Raccogli tutte le '+ORANGES+' arance per un premio speciale</p>');
+  $('saveAll').hidden=!shots||!canSave; $('saveAll').textContent=shots>1?'Scarica tutti i ricordi ('+shots+')':'Scarica il ricordo';
   $('saveMsg').textContent=got&&'Tocca uno scatto per vederlo';
   $('rBest').textContent=G.score>best?'Nuovo record!':'Record: '+best;
 }
 
 // ---------- save the collected shots
-const STOPS=['Via Artale','Colazione da Massaro','Santi Romano','Via Oreto','Ballarò','Teatro Massimo','Politeama','Mondello','Vucciria','Pranzo da Ganci alla Cala'];
+const STOPS=['Via Artale','Colazione da Massaro','Santi Romano','Via Oreto','Ballarò','Teatro Massimo','Politeama','Mondello','Vucciria','Pranzo da Ganci alla Cala','Natale insieme'];
 let canSave=true, saver=null, saving=false;
 if(window.claude&&window.claude.use) window.claude.use('downloads').then(d=>{saver=d;if(!d){canSave=false;$('saveAll').hidden=true;$('saveMsg').textContent='';}});
 const slug=i=>'ricordo-'+String(i+1).padStart(2,'0')+'-'+STOPS[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.jpg';
@@ -386,7 +398,7 @@ $('album').addEventListener('click',e=>{const b=e.target.closest('button[data-sh
   $('viewImg').src='assets/s'+(viewing+1)+'.jpg';$('viewImg').alt=$('viewName').textContent=STOPS[viewing];$('viewMsg').textContent='';$('viewSave').hidden=!canSave;$('view').className='on';});
 $('viewSave').onclick=()=>save([viewing]);
 $('viewClose').onclick=()=>$('view').className='';
-$('saveAll').onclick=()=>save(bays.map((b,i)=>b.got?i:-1).filter(i=>i>=0));
+$('saveAll').onclick=()=>save(bays.map((b,i)=>b.got?i:-1).filter(i=>i>=0).concat(PRIZE_READY&&G.on&&G.fruit>=ORANGES?[PRIZE]:[]));
 
 // tap an orange to pick it
 const V=new THREE.Vector3();
@@ -401,7 +413,7 @@ function pick(cx,cy){
   for(const g of groves) if(!g.userData.got&&g.visible) test(g,g,g.geometry.boundingBox?g.geometry.boundingBox.max.y/2:1.6,1.6);
   if(!hit) return false;
   hit.userData.got=true; hit.visible=false; navigator.vibrate&&navigator.vibrate(20);
-  G.fruit++; if(G.on){G.score+=10;hud();} chime(720+(G.fruit%6)*60); toast('su nicaredde ma duci!!!',1.8);
+  G.fruit++; if(G.on){G.score+=10;hud();} chime(720+(G.fruit%6)*60); if(G.on&&G.fruit===ORANGES){toast('Tutte le 30 arance: premio di Natale!',3.5);chime(784);chime(1046);navigator.vibrate&&navigator.vibrate([60,40,120]);} else toast('su nicaredde ma duci!!!',1.8);
   return true;
 }
 
@@ -759,7 +771,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').style.opacity=muted?.45:1;setPlay(
 addEventListener('keydown',e=>{if(!running) return; if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault(); if(e.code==='Space'&&!e.repeat)setPlay(!playing);
   if(e.code==='KeyR'){look=lookY=0;} if(e.code==='KeyP'&&!e.repeat){look=0;lookY=lookY<-.3?0:-.55;} if(G.on){keys[e.code]=true;return;} if(e.code==='ArrowRight') $('next').click(); if(e.code==='ArrowLeft') $('prev').click();});
 
-function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,9000);} else toast('WASD per guidare · P per i pedali',3.5);} }
+function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ toast('Raccogli tutte le 30 arance: premio speciale!',4.5); if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,9000);} else setTimeout(()=>{if(running&&G.on&&toastT<=0.2) toast('WASD per guidare · P per i pedali',3.5);},4600);} }
 function begin(game){
   audioInit(); reset(game); $('start').style.display='none';
   const c=$('count'), m=$('music'); $('cover').style.display='block'; c.style.display='block'; c.style.opacity=0; c.currentTime=0; c.muted=muted;
