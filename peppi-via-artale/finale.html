@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>I Peppi · prova finale</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+html,body{margin:0;height:100%;background:#17120f;overflow:hidden;font-family:Georgia,"Times New Roman",serif}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;overflow:hidden;background:#8a5a36;container-type:size;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage>*{position:absolute}
+canvas{inset:0;width:100%;height:100%;display:block}
+#cab{inset:0;pointer-events:none;transform-origin:50% 38%}
+#cab img{position:absolute}
+#front{left:-38.5%;width:177%;bottom:-3%}
+#wheel{left:4%;width:86%;bottom:-17%}
+button{border:.6cqw solid #fff1d4;background:#c9402d;color:#fff1d4;font:700 5.4cqw Georgia,serif;padding:2.6cqw 7cqw;border-radius:10cqw;cursor:pointer;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35)}
+#go{left:50%;bottom:8%;transform:translateX(-50%);white-space:nowrap}
+#again{right:3%;bottom:3%;font-size:3.6cqw;padding:1.6cqw 3cqw;display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="cab"><img id="front" src="assets/front.webp" alt=""><img id="wheel" src="assets/wheel.webp" alt=""></div>
+  <button id="go" type="button" disabled>Carico…</button>
+  <button id="again" type="button">Rivedi</button>
+</div></div>
+<audio id="music" src="assets/music.mp3" loop preload="auto"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const seg=(t,a,b)=>clamp((t-a)/(b-a)), ease=p=>p*p*(3-2*p), ease2=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+const stage=$('stage'), renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
+renderer.setClearColor(0xbfdde4);
+function size(){const w=Math.min(innerWidth,innerHeight*9/16),h=w*16/9;stage.style.width=w+'px';stage.style.height=h+'px';renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);}
+size();addEventListener('resize',()=>{size();draw(T);});
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,9/16,.02,40);
+const mgr=new THREE.LoadingManager(), loader=new THREE.TextureLoader(mgr);
+const tex=u=>{const t=loader.load(u);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
+const L=16/9, H=.95, D1=3.392;                        // sheet 1 x 16/9; lifted to H it fills the frame from D1
+const flat=(o)=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,side:THREE.DoubleSide},o));
+
+// ---------- table
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;}
+const hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x);};
+const wood=canvasTex(1024,1024,(g,w,h)=>{
+  for(let i=0;i<6;i++){const x=i*w/6;g.fillStyle=['#8d5a34','#98633a','#85532f','#9b673d','#8a5732','#925e37'][i];g.fillRect(x,0,w/6,h);
+    for(let k=0;k<46;k++){const gx=x+hash(i*97+k)*w/6,gy=hash(i*31+k*7)*h,len=60+hash(k+i)*300;g.strokeStyle=hash(k*3+i)>.5?'rgba(58,32,18,.28)':'rgba(255,214,160,.14)';g.lineWidth=1+hash(k)*2.5;g.beginPath();g.moveTo(gx,gy);g.bezierCurveTo(gx+9,gy+len*.3,gx-9,gy+len*.7,gx+3,gy+len);g.stroke();}
+    g.fillStyle='#3d2416';g.fillRect(x,0,4,h);}
+  for(let i=0;i<9000;i++){g.fillStyle=hash(i)>.5?'rgba(255,230,190,.07)':'rgba(40,20,10,.08)';g.fillRect(hash(i+1)*w,hash(i+2)*h,2,2);}
+});
+const table=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshBasicMaterial({map:wood}));table.rotation.x=-Math.PI/2;table.position.y=-.004;scene.add(table);
+
+// ---------- the sheet and its shadow: same grid, bent on the CPU as a pure function of t
+const NX=28, NV=90;
+const sheetGeo=new THREE.PlaneGeometry(1,L,NX,NV);
+sheetGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(sheetGeo.attributes.position.count*3),3));
+const sheet=new THREE.Mesh(sheetGeo,new THREE.MeshBasicMaterial({map:tex('assets/poster.jpg'),vertexColors:true,side:THREE.DoubleSide}));
+sheet.frustumCulled=false;scene.add(sheet);
+const PAD=.12;
+const soft=canvasTex(256,455,(g,w,h)=>{const px=w*PAD/(1+2*PAD),py=h*PAD/(1+2*PAD)*.6;g.filter='blur(14px)';g.fillStyle='#000';g.fillRect(px,py,w-2*px,h-2*py);});
+const shGeo=new THREE.PlaneGeometry(1,L,NX,NV);
+const shadow=new THREE.Mesh(shGeo,flat({map:soft,opacity:.4,depthWrite:false}));shadow.frustumCulled=false;shadow.renderOrder=-1;scene.add(shadow);
+
+const prof={y:new Float32Array(NV+1),z:new Float32Array(NV+1),sl:new Float32Array(NV+1)};
+function bend(p,bounce){
+  const lag=.85, m=Math.sin(Math.PI*clamp(p)), ds=L/NV;
+  let mean=0;
+  for(let i=0;i<=NV;i++){const v=i/NV;                  // v = 0 at the held top edge
+    const q=ease(clamp(p*(1+lag)-v*lag));
+    let y=H*q - .11*m*Math.sin(Math.PI*v) + .004;       // weight makes the middle sag
+    y+=bounce*Math.sin(Math.PI*v*.9+.1);                // settle ripple
+    prof.y[i]=Math.max(.002,y); mean+=prof.y[i];
+  }
+  let z=0; prof.z[0]=0;
+  for(let i=1;i<=NV;i++){const dy=prof.y[i]-prof.y[i-1];z+=Math.sqrt(Math.max(ds*ds*.12,ds*ds-dy*dy));prof.z[i]=z;prof.sl[i]=dy/ds;}
+  prof.sl[0]=prof.sl[1];
+  const z0=-z/2 - .035*m;
+  const P=sheetGeo.attributes.position,C=sheetGeo.attributes.color,S=shGeo.attributes.position;
+  for(let i=0;i<=NV;i++)for(let j=0;j<=NX;j++){
+    const n=i*(NX+1)+j, x=j/NX-.5, v=i/NV, c=Math.abs(2*x);
+    const droop=.085*m*c*c*(.35+.65*v), y=Math.max(.002,prof.y[i]-droop);
+    P.setXYZ(n,x,y,z0+prof.z[i]);
+    const k=clamp(1+prof.sl[i]*.34-droop*1.1+m*.035*Math.sin(x*5+v*3),.62,1.08);
+    C.setXYZ(n,k,k*.995,k*.985);
+    S.setXYZ(n,x*(1+2*PAD)+y*.2,.001,z0+prof.z[i]+(v-.5)*L*PAD*1.2+y*.24);
+  }
+  P.needsUpdate=C.needsUpdate=S.needsUpdate=true;
+  shadow.material.opacity=lerp(.42,.26,clamp(mean/(NV+1)/H));
+  return {y:prof.y[0]-.0,z:z0};
+}
+
+// ---------- the stops stand up on the paper, then fold back onto their printed spot  [cx, base, width] in poster px
+const SPOTS=[[105,1775,205],[905,1650,215],[192,1545,365],[825,1420,390],[192,1362,370],[878,1197,390],[185,1085,355],[905,930,330],[196,892,388],[810,668,520]];
+const stops=SPOTS.map(([cx,by,w],i)=>{
+  const m=new THREE.Mesh(new THREE.BufferGeometry(),flat({alphaTest:.05}));
+  const t=loader.load('assets/c'+(i+1)+'.webp',tx=>{const W=w/1080,h=W*tx.image.height/tx.image.width;m.geometry=new THREE.PlaneGeometry(W,h).translate(0,h/2,0);});
+  t.anisotropy=8;m.material.map=t;m.position.set(cx/1080-.5,.006+i*.0004,(by/1920-.5)*L);scene.add(m);return m;
+});
+
+// ---------- collected shots slide onto the table
+const CARDS=[[-.62,.86,-9],[.63,.74,8],[-.66,.30,6],[.66,.18,-7],[-.64,-.26,-5],[.65,-.36,9],[-.62,-.80,10],[.63,-.84,-8],[-.30,1.16,5],[.28,1.18,-6]];
+const cards=CARDS.map(([x,z,r],i)=>{
+  const g=new THREE.Group(), bg=new THREE.Mesh(new THREE.PlaneGeometry(.40,.33),flat({color:0xfff6e2})), sh=new THREE.Mesh(new THREE.PlaneGeometry(.46,.40),flat({map:soft,opacity:.35,depthWrite:false}));
+  const ph=new THREE.Mesh(new THREE.PlaneGeometry(.37,.2775),flat({map:tex('assets/t'+(i+1)+'.jpg')}));
+  sh.position.set(.012,-.012,-.001);ph.position.set(0,.012,.001);g.add(sh,bg,ph);g.rotation.x=-Math.PI/2;g.renderOrder=-.5;scene.add(g);return {g,x,z,r:r*Math.PI/180};
+});
+
+// ---------- the hand (pinch point given as a fraction of the picture)
+const HAND={src:'assets/hand.webp',ax:.5352,ay:0.8727,w:.58};
+const hand=new THREE.Mesh(new THREE.BufferGeometry(),flat({alphaTest:.04,depthTest:false}));hand.renderOrder=5;scene.add(hand);
+const shade=new THREE.Mesh(hand.geometry,flat({color:0x000000,opacity:.3,depthTest:false}));shade.renderOrder=4;scene.add(shade);
+hand.material.map=loader.load(HAND.src,tx=>{const w=HAND.w,h=w*tx.image.height/tx.image.width;
+  hand.geometry=new THREE.PlaneGeometry(w,h).translate((.5-HAND.ax)*w,(HAND.ay-.5)*h,0);shade.geometry=hand.geometry;shade.material.map=tx;shade.material.needsUpdate=true;});
+
+// ---------- timeline: everything below depends on t only
+const END=6.6;
+function draw(t){
+  const rise=ease2(seg(t,.15,1.9));                        // out of the car, up to the zenith
+  const lift=ease2(seg(t,2.75,4.9)), u=t-4.9;
+  const bounce=u>0?.035*Math.exp(-u*4.2)*Math.sin(u*13):0;
+  const top=bend(lift,bounce);
+  stops.forEach((m,i)=>{const k=seg(t,1.25+(9-i)*.085,1.75+(9-i)*.085), f=k*k*(2.2-1.2*k);
+    m.rotation.x=-Math.PI/2*f; m.scale.setScalar(1+.35*(1-f)); m.material.opacity=1-seg(t,2.0+(9-i)*.05,2.5+(9-i)*.05); m.visible=m.material.opacity>0;});
+  cards.forEach((c,i)=>{const k=ease(seg(t,2.95+i*.1,3.75+i*.1)), away=1-k;
+    c.g.visible=k>0; c.g.position.set(c.x*(1+away*1.1),.0015+i*.0002,c.z*(1+away*.35)); c.g.rotation.z=c.r*(1+away*2.2);});
+  // hand: comes down, pinches, travels with the edge, lets go
+  const inn=ease(seg(t,1.95,2.6)), out=ease2(seg(t,5.15,5.9)), grip=Math.sin(Math.PI*seg(t,2.55,2.8));
+  hand.visible=t>1.95&&out<1;
+  hand.position.set(.1,top.y+.012,top.z+.07-(1-inn)*1.1-out*1.3); hand.rotation.set(-Math.PI/2,0,(1-inn)*.18-out*.12+.02*Math.sin(t*5)*lift*(1-lift));
+  hand.scale.setScalar(1-grip*.035);
+  const gap=.022+(1-grip)*.03+lift*.02; shade.visible=hand.visible; shade.position.set(hand.position.x+gap,hand.position.y-.004,hand.position.z+gap*1.4); shade.rotation.copy(hand.rotation); shade.scale.copy(hand.scale);
+  // camera: driver's eye -> zenith, a step back while the paper travels, then the push that fills the frame
+  const back=ease(seg(t,1.7,2.9)), push=ease2(seg(t,4.6,6.3));
+  const D=lerp(lerp(D1,4.15,back),D1,push);
+  const tilt=back*(1-push);                                 // lean in while the paper travels: the curl reads
+  cam.fov=lerp(68,40,rise);cam.updateProjectionMatrix();
+  cam.position.set(tilt*.45,lerp(.5,D*(1-.1*tilt),rise),lerp(1.5,0,ease(rise))+tilt*1.55);
+  cam.up.set(0,1-rise,-rise).normalize();
+  cam.lookAt(0,lerp(-.08,tilt*.22,rise),lerp(-.1,0,rise));
+  const c=ease(seg(t,.05,1.15));
+  $('cab').style.transform='translateY('+(c*46)+'%) scale('+(1+c*.9)+')';$('cab').style.opacity=1-seg(t,.65,1.15);
+  renderer.render(scene,cam);
+}
+
+// ---------- sound: paper rustle follows the speed of the sheet, a soft thud on landing
+let ac=null,rustle,rg;
+function audio(){
+  if(ac)return; ac=new (window.AudioContext||window.webkitAudioContext)();
+  const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0,e=0;i<d.length;i++){if(i%700===0)e=.25+Math.random()*.75;d[i]=(Math.random()*2-1)*e;}
+  rustle=ac.createBufferSource();rustle.buffer=b;rustle.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.6;rg=ac.createGain();rg.gain.value=0;rustle.connect(f).connect(rg).connect(ac.destination);rustle.start();
+}
+function thud(){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.22);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);}
+const speed=t=>Math.abs(ease2(seg(t+.03,2.75,4.9))-ease2(seg(t-.03,2.75,4.9)))/.06;
+
+let T=0,playing=false,t0=0,landed=false;
+function frame(now){
+  if(!playing)return; T=Math.min(END,(now-t0)/1000); draw(T);
+  if(rg){rg.gain.setTargetAtTime(Math.min(.3,speed(T)*.3)+(T>1.2&&T<2.3?.05:0),ac.currentTime,.04); if(!landed&&T>4.9){landed=true;thud();}}
+  if(T<END)requestAnimationFrame(frame); else stop();
+}
+function stop(){playing=false;if(rg)rg.gain.setTargetAtTime(0,ac.currentTime,.05);$('again').style.display='block';}
+function play(){audio();ac.resume();const m=$('music');m.currentTime=0;m.volume=.5;m.play().catch(()=>{});$('go').style.display=$('again').style.display='none';playing=true;landed=false;t0=performance.now();requestAnimationFrame(frame);}
+$('go').onclick=play;$('again').onclick=play;
+stage.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('button')&&performance.now()-t0>600){T=END;draw(T);stop();}});   // tap to skip
+mgr.onLoad=()=>{setTimeout(()=>{draw(0);$('go').disabled=false;$('go').textContent='Guarda il finale ▶';},60);};
+window.__at=t=>{$('go').style.display='none';draw(t);};
+})();
+</script>
+</body>
+</html>
