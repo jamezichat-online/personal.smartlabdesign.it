@@ -28,7 +28,8 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #start::before{content:'';position:absolute;inset:0;z-index:-1;background:url(assets/poster.jpg) center/cover;animation:soften .9s ease .6s both}
 #start button,#again{margin-bottom:9%;border:.6cqw solid #fff1d4;background:#c9402d;color:#fff1d4;font:700 6cqw Georgia,serif;padding:3cqw 8cqw;border-radius:10cqw;cursor:pointer;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35)}
 #start small{position:absolute;bottom:3.5%;left:5%;right:5%;text-align:center;color:#fff1d4;background:rgba(23,53,58,.9);padding:1cqw 3cqw;border-radius:4cqw;font-size:3cqw}
-#count{inset:0;width:100%;height:100%;object-fit:cover;z-index:6;display:none}
+#count,#cover{inset:0;width:100%;height:100%;object-fit:cover;z-index:6;display:none}
+#cover{position:absolute}   /* first frame of the countdown: covers the cockpit while iOS loads the video */
 #end{display:none;perspective:250cqw;background:#f6e9cf}
 #end>img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%}
 #end.go>img{animation:soften .9s ease 1.2s both}   /* poster steps back when the box or the button arrives */
@@ -111,6 +112,7 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
   <div id="guide"><i id="ring"></i><span id="gTxt"></span></div>
   <div id="card"><img id="cardImg" alt=""><img id="cardLab" alt=""></div>
   <div id="start"><button id="go" disabled>Carico…</button><button id="watch" disabled>Guarda il viaggio</button><small>W gas · S freno · A/D sterzo · P pedali · trascina per guardarti intorno · tocca le arance</small></div>
+  <img id="cover" src="assets/countdown-first.jpg" alt="">
   <video id="count" src="assets/countdown.mp4" playsinline preload="auto"></video>
   <div id="end"><img src="assets/poster.jpg" alt="La locandina completa"><button id="again">Rivivi il viaggio</button>
     <div id="result"><h2>Una giornata, mille ricordi</h2><p><strong id="rScore">0</strong> punti</p><p id="rDet"></p><div id="album"></div><p id="saveMsg" role="status"></p><button type="button" id="saveAll">Scarica tutti i ricordi</button><p id="rBest"></p><button id="replay">Rigioca</button><button id="tour">Guarda il viaggio</button></div></div>
@@ -754,12 +756,14 @@ $('mute').onclick=()=>{muted=!muted;$('mute').style.opacity=muted?.45:1;setPlay(
 addEventListener('keydown',e=>{if(!running) return; if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault(); if(e.code==='Space'&&!e.repeat)setPlay(!playing);
   if(e.code==='KeyR'){look=lookY=0;} if(e.code==='KeyP'&&!e.repeat){look=0;lookY=lookY<-.3?0:-.55;} if(G.on){keys[e.code]=true;return;} if(e.code==='ArrowRight') $('next').click(); if(e.code==='ArrowLeft') $('prev').click();});
 
-function drive(){ $('count').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,6000);} else toast('WASD per guidare · P per i pedali',3.5);} }
+function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,6000);} else toast('WASD per guidare · P per i pedali',3.5);} }
 function begin(game){
   audioInit(); reset(game); $('start').style.display='none';
-  const c=$('count'), m=$('music'); c.style.display='block'; c.currentTime=0; c.muted=muted;
+  const c=$('count'), m=$('music'); $('cover').style.display='block'; c.style.display='block'; c.style.opacity=0; c.currentTime=0; c.muted=muted;
+  c.ontimeupdate=()=>{if(c.currentTime>.02)c.style.opacity=1;};   // reveal only once real frames are running
+  let late=setTimeout(drive,7000); c.onplaying=()=>{clearTimeout(late);c.onplaying=null;late=setTimeout(drive,4200);};
   m.play().then(()=>m.pause()).catch(()=>{});          // unlock on the user's gesture
-  c.onended=drive; c.onerror=drive; c.play().catch(drive); setTimeout(drive,4200);
+  c.onended=drive; c.onerror=drive; c.play().catch(drive);
 }
 $('go').onclick=()=>begin(true); $('watch').onclick=()=>begin(false);
 function restart(game){reset(game);$('music').currentTime=0;setPlay(true);}
