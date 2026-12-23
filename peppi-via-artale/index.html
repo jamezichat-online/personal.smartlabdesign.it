@@ -52,18 +52,26 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #guide{display:none;left:50%;transform:translateX(-50%);top:18.5%;z-index:3;pointer-events:none;align-items:center;gap:2cqw;white-space:nowrap;background:rgba(255,241,212,.95);color:#17353a;border:.4cqw solid #17353a;border-radius:8cqw;padding:.9cqw 3cqw .9cqw 1cqw;font-weight:700;font-size:3.4cqw}
 .game #guide{display:flex}
 #ring{width:6cqw;height:6cqw;border-radius:50%;background:conic-gradient(#c9402d calc(var(--p,0)*1turn),#d9c7a0 0)}
-.game #toast{top:54%}
-#card{left:12%;right:12%;top:52%;z-index:4;pointer-events:none;background:#fff6e2;border:.8cqw solid #17353a;border-radius:3cqw;padding:2.4cqw;box-shadow:0 3cqw 8cqw rgba(0,0,0,.4);opacity:0;transform:translateY(8cqw) rotate(-7deg) scale(.8);transition:opacity .3s,transform .45s cubic-bezier(.2,1.5,.4,1)}
+.game #toast{top:39%}
+#card{left:12%;right:12%;top:46.5%;z-index:4;pointer-events:none;background:#fff6e2;border:.8cqw solid #17353a;border-radius:3cqw;padding:2.4cqw;box-shadow:0 3cqw 8cqw rgba(0,0,0,.4);opacity:0;transform:translateY(8cqw) rotate(-7deg) scale(.8);transition:opacity .3s,transform .45s cubic-bezier(.2,1.5,.4,1)}
 #card.on{opacity:1;transform:rotate(-2deg)}
 #card img{display:block;margin:0 auto;max-width:100%}
-#cardImg{max-height:48cqw;margin-bottom:1.6cqw!important}
+#cardImg{width:100%;aspect-ratio:4/3;margin-bottom:1.6cqw!important;border-radius:1.6cqw}
 #album{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4cqw;margin:1.6cqw 0}
-#album img{width:100%;aspect-ratio:1;object-fit:contain;background:#f6e9cf;border:.35cqw solid #17353a;border-radius:1.6cqw}
+#album img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;background:#f6e9cf;border:.35cqw solid #17353a;border-radius:1.6cqw}
 #album img.miss{filter:grayscale(1);opacity:.3}
 #result #album button{margin:0;padding:0;background:none;border-radius:1.6cqw;position:relative;cursor:pointer}
 #album button img{display:block}
-#album button::after{content:"↓";position:absolute;right:-.6cqw;bottom:-.6cqw;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#c9402d;color:#fff1d4;font:700 3.2cqw/4.6cqw Georgia,serif}
+#album button::after{content:"⤢";position:absolute;right:-.6cqw;bottom:-.6cqw;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#c9402d;color:#fff1d4;font:700 3.2cqw/4.6cqw Georgia,serif}
 #result #saveAll{background:#17353a}
+#view{inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;background:rgba(23,18,15,.94);color:#fff1d4;text-align:center;padding:0 3cqw;box-sizing:border-box}
+#view.on{display:flex;animation:fade .25s both}
+#view img{width:100%;aspect-ratio:4/3;border:.8cqw solid #fff1d4;border-radius:2cqw;box-sizing:border-box}
+#view p{margin:0;font-size:4.6cqw;font-weight:700}
+#view small{font-size:3.2cqw;min-height:1.2em}
+#view div{display:flex;gap:2.4cqw}
+#view button{border:.5cqw solid #fff1d4;border-radius:9cqw;background:#17353a;color:#fff1d4;font:700 4.6cqw Georgia,serif;padding:2.4cqw 6cqw;cursor:pointer}
+#view #viewSave{background:#c9402d}
 #result #saveMsg{font-size:3.2cqw;min-height:1.2em}
 /* touch: invisible zones plus a short first-run coach */
 #wrap{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -99,6 +107,7 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
   <video id="count" src="assets/countdown.mp4" playsinline preload="auto"></video>
   <div id="end"><img src="assets/poster.jpg" alt="La locandina completa"><button id="again">Rivivi il viaggio</button>
     <div id="result"><h2>Una giornata, mille ricordi</h2><p><strong id="rScore">0</strong> punti</p><p id="rDet"></p><div id="album"></div><p id="saveMsg" role="status"></p><button type="button" id="saveAll">Scarica tutti i ricordi</button><p id="rBest"></p><button id="replay">Rigioca</button><button id="tour">Guarda il viaggio</button></div></div>
+  <div id="view" role="dialog" aria-modal="true" aria-labelledby="viewName"><img id="viewImg" alt=""><p id="viewName"></p><div><button type="button" id="viewSave">Scarica</button><button type="button" id="viewClose">Chiudi</button></div><small id="viewMsg" role="status"></small></div>
   <div id="err">Questo browser non riesce ad avviare la grafica 3D (WebGL). Prova con Chrome o Safari aggiornati.</div>
 </div></div>
 <audio id="music" src="assets/music.mp3" loop preload="auto"></audio>
@@ -265,7 +274,7 @@ function chime(f){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscilla
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function hud(){$('hScore').textContent=Math.round(G.score)+' pt';$('hStops').textContent='Ricordi '+bays.filter(b=>b.got).length+'/'+N;$('hTime').textContent=fmt(G.time);}
 let cardT=0;
-function postcard(i){$('cardImg').src='assets/c'+(i+1)+'.webp';$('cardLab').src='assets/l'+(i+1)+'.webp';$('card').className='on';cardT=2.4;}
+function postcard(i){$('cardImg').src='assets/t'+(i+1)+'.jpg';$('cardLab').src='assets/l'+(i+1)+'.webp';$('card').className='on';cardT=3.2;}
 function guide(){
   const b=bays.findIndex(b=>!b.got&&!b.missed), el=$('ring');
   if(b<0){$('gTxt').textContent='Tutti al pranzo!';el.style.setProperty('--p',1);return;}
@@ -276,7 +285,7 @@ function guide(){
 function reset(game){
   G.on=game; Object.assign(G,{x:roadX(0)+.55,yaw:headingAt(0),steer:0,gas:false,brake:false,score:0,time:0,fruit:0,off:0,wasOff:false,done:false});
   for(const g of groves){g.userData.got=false;g.visible=true;} for(const b of bays){Object.assign(b,{got:false,missed:false,hold:0});b.m.visible=game;}
-  s=0;vel=0;finale=0;visited=-1;dwell=0;look=0;lookY=0;wheelA=0; $('end').className=''; stage.classList.toggle('game',game); cardT=0;$('card').className=''; padEnd(); coachOff(); hud(); guide();
+  s=0;vel=0;finale=0;visited=-1;dwell=0;look=0;lookY=0;wheelA=0; $('end').className=''; stage.classList.toggle('game',game); cardT=0;$('card').className=''; padEnd(); coachOff(); $('view').className=''; if(game) bays.forEach((b,i)=>new Image().src='assets/t'+(i+1)+'.jpg'); hud(); guide();
 }
 function play(dt){                       // player-driven step
   const gas=G.gas||T.gas||keys.KeyW||keys.ArrowUp, brake=G.brake||T.brake||keys.KeyS||keys.ArrowDown;
@@ -311,10 +320,10 @@ function finish(){
   G.score=Math.round(G.score+bonus);
   let best=0; try{best=+localStorage.getItem('peppi-best')||0; localStorage.setItem('peppi-best',Math.max(best,G.score));}catch(e){}
   $('rScore').textContent=G.score; $('rDet').textContent=got+'/'+N+' ricordi · '+G.fruit+' arance · '+fmt(G.time)+' · bonus tempo '+bonus;
-  $('album').innerHTML=bays.map((b,i)=>{const img='<img src="assets/c'+(i+1)+'.webp" alt="Tappa '+(i+1)+(b.got?' raccolta':' saltata')+'"'+(b.got?'':' class="miss"')+'>';
-    return b.got?'<button type="button" data-shot="'+i+'" aria-label="Scarica il ricordo '+(i+1)+', '+STOPS[i]+'">'+img+'</button>':img;}).join('');
+  $('album').innerHTML=bays.map((b,i)=>{const img='<img src="assets/'+(b.got?'t'+(i+1)+'.jpg':'c'+(i+1)+'.webp')+'" alt="Tappa '+(i+1)+(b.got?' raccolta':' saltata')+'"'+(b.got?'':' class="miss"')+'>';
+    return b.got?'<button type="button" data-shot="'+i+'" aria-label="Guarda il ricordo '+(i+1)+', '+STOPS[i]+'">'+img+'</button>':img;}).join('');
   $('saveAll').hidden=!got||!canSave; $('saveAll').textContent=got>1?'Scarica tutti i ricordi ('+got+')':'Scarica il ricordo';
-  $('saveMsg').textContent=got&&canSave?'Tocca uno scatto per scaricarlo':'';
+  $('saveMsg').textContent=got&&'Tocca uno scatto per vederlo';
   $('rBest').textContent=G.score>best?'Nuovo record!':'Record: '+best;
 }
 
@@ -322,10 +331,10 @@ function finish(){
 const STOPS=['Via Artale','Colazione da Massaro','Santi Romano','Via Oreto','Ballarò','Teatro Massimo','Politeama','Mondello','Vucciria','Pranzo da Ganci alla Cala'];
 let canSave=true, saver=null, saving=false;
 if(window.claude&&window.claude.use) window.claude.use('downloads').then(d=>{saver=d;if(!d){canSave=false;$('saveAll').hidden=true;$('saveMsg').textContent='';}});
-const slug=i=>'ricordo-'+String(i+1).padStart(2,'0')+'-'+STOPS[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';
-function shot(i){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png');};im.onerror=ko;im.src='assets/c'+(i+1)+'.webp';});}
+const slug=i=>'ricordo-'+String(i+1).padStart(2,'0')+'-'+STOPS[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.jpg';
+function shot(i){return fetch('assets/s'+(i+1)+'.jpg').then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();});}
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
-function zip(files){                                    // store-only archive: PNGs are already compressed
+function zip(files){                                    // store-only archive: JPEGs are already compressed
   const parts=[],dir=[];let at=0;
   for(const f of files){
     let c=~0;for(const x of f.data)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
@@ -339,7 +348,7 @@ function zip(files){                                    // store-only archive: P
   return new Blob([...parts,...dir,end.buffer],{type:'application/zip'});
 }
 async function save(list){
-  if(saving||!list.length) return; saving=true; const msg=$('saveMsg'); msg.textContent='Preparo…';
+  if(saving||!list.length) return; saving=true; const msg=$($('view').classList.contains('on')?'viewMsg':'saveMsg'); msg.textContent='Preparo…';
   try{
     let name=slug(list[0]), data;
     if(list.length===1) data=await shot(list[0]);
@@ -350,7 +359,11 @@ async function save(list){
   }catch(e){msg.textContent=e&&e.code==='declined'?'Download annullato':'Non riesco a salvare qui: riprova o apri il gioco dal browser';console.warn(e);}
   saving=false;
 }
-$('album').addEventListener('click',e=>{const b=e.target.closest('button[data-shot]');if(b&&canSave)save([+b.dataset.shot]);});
+let viewing=0;
+$('album').addEventListener('click',e=>{const b=e.target.closest('button[data-shot]');if(!b)return;viewing=+b.dataset.shot;
+  $('viewImg').src='assets/s'+(viewing+1)+'.jpg';$('viewImg').alt=$('viewName').textContent=STOPS[viewing];$('viewMsg').textContent='';$('viewSave').hidden=!canSave;$('view').className='on';});
+$('viewSave').onclick=()=>save([viewing]);
+$('viewClose').onclick=()=>$('view').className='';
 $('saveAll').onclick=()=>save(bays.map((b,i)=>b.got?i:-1).filter(i=>i>=0));
 
 // tap an orange to pick it
@@ -685,7 +698,7 @@ function pop(i){
 // ---------- input
 let drag=null;
 $('wrap').addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,#start,#end')) return;
+  if(e.target.closest('button,#start,#end,#view')) return;
   const touch=e.pointerType!=='mouse'; if(touch) touchUI=true;
   if(running&&!finale&&pick(e.clientX,e.clientY)) return;
   const r=stage.getBoundingClientRect();
