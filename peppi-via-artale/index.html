@@ -30,10 +30,9 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #count{inset:0;width:100%;height:100%;object-fit:cover;z-index:6;display:none}
 #end{display:none;perspective:250cqw;background:#f6e9cf}
 #end>img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 100%}
-#end.go>img{animation:settle 2.8s cubic-bezier(.2,.75,.2,1) both}
+#fin{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:8;visibility:hidden}
 #end.go{display:block;animation:fade .7s both}
 @keyframes fade{from{opacity:0}}
-@keyframes settle{from{transform:translateY(6%) rotateX(58deg) scale(1.12)}to{transform:none}}
 #again{position:absolute;right:3%;bottom:4.2%;margin:0;font-size:3.6cqw;padding:1.6cqw 3cqw;animation:fade 1s 3.4s both}
 #grade{z-index:1}
 #start{gap:2.6cqw}
@@ -48,7 +47,7 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #toast.on{opacity:1;transform:none}
 .game #prev,.game #next,.game #spd{display:none}
 .game #gl,.game #car{cursor:grab}
-#result{display:none;position:absolute;left:7%;right:7%;bottom:5%;background:rgba(255,241,212,.97);border:.7cqw solid #17353a;border-radius:4cqw;padding:3cqw;text-align:center;color:#17353a;z-index:6;animation:fade .8s 3s both}
+#result{display:none;position:absolute;left:7%;right:7%;bottom:5%;background:rgba(255,241,212,.97);border:.7cqw solid #17353a;border-radius:4cqw;padding:3cqw;text-align:center;color:#17353a;z-index:6;animation:fade .8s 1.2s both}
 #result h2{margin:0 0 1cqw;font-size:5.4cqw}#result p{margin:1cqw 0;font-size:3.8cqw}#result strong{font-size:8.5cqw;color:#c9402d}
 #result button{margin:1.5cqw 1cqw 0;border:0;border-radius:8cqw;padding:2cqw 5cqw;background:#c9402d;color:#fff1d4;font:700 4.2cqw Georgia,serif;cursor:pointer}
 #end.won #again{display:none}
@@ -286,7 +285,18 @@ function guide(){
   $('gTxt').textContent=d>0?'Tappa '+(b+1)+' tra '+d+' m':(vel<1.6?'Resta fermo…':'Frena qui!');
   el.style.setProperty('--p',clamp(bays[b].hold/.6));
 }
+// ---------- the ending lives in finale.html: preloaded on the way, played on arrival
+let fin=null,finReady=false,finState=0,finT=0;           // 0 waiting, 1 playing, 2 over
+function loadFinale(){if(fin)return;finReady=false;fin=document.createElement('iframe');fin.id='fin';fin.allow='autoplay';fin.title='Finale';fin.src='finale.html?embed=1';stage.appendChild(fin);}
+function dropFinale(){clearTimeout(finT);finState=0;if(fin){fin.remove();fin=null;}}
+function startFinale(){finState=1;loadFinale();const t0=performance.now();
+  (function go(){if(finState!==1)return;
+    if(finReady){fin.style.visibility='visible';fin.contentWindow.__start(muted,G.on?bays.map(b=>b.got):null);finT=setTimeout(endFinale,9000);}
+    else if(performance.now()-t0>5000)endFinale(); else finT=setTimeout(go,100);})();}
+function endFinale(){if(finState!==1)return;finState=2;clearTimeout(finT);finale=10;$('end').className='go'+(G.on?' won':'');const f=fin;setTimeout(()=>{if(f&&fin===f){f.remove();fin=null;}},800);}
+addEventListener('message',e=>{if(!fin||e.source!==fin.contentWindow)return;if(e.data==='fin-ready')finReady=true;if(e.data==='fin-done')endFinale();});
 function reset(game){
+  dropFinale();
   G.on=game; Object.assign(G,{x:roadX(0)+.55,yaw:headingAt(0),steer:0,gas:false,brake:false,score:0,time:0,fruit:0,off:0,wasOff:false,done:false});
   for(const g of groves){g.userData.got=false;g.visible=true;} for(const b of bays){Object.assign(b,{got:false,missed:false,hold:0});b.m.visible=game;}
   s=0;vel=0;finale=0;visited=-1;dwell=0;look=0;lookY=0;wheelA=0; $('end').className=''; stage.classList.toggle('game',game); cardT=0;$('card').className=''; padEnd(); coachOff(); $('view').className=''; if(game) bays.forEach((b,i)=>new Image().src='assets/t'+(i+1)+'.jpg'); hud(); guide();
@@ -562,7 +572,7 @@ const speedAt=q=>{let k=0;for(let i=0;i<N-1;i++)k=Math.max(k,Math.exp(-(((q-view
 const headingAt=q=>Math.atan2(roadX(q+13)-roadX(q),13);   // + = to the right
 const current=()=>{for(let i=0;i<N-1;i++) if(s<stopS(i)-3) return i; return N-1;};
 
-function jump(i){vel=0;i=clamp(i,0,N-1);s=i===N-1?SEND-34:Math.max(0,view(i)-13);finale=0;dwell=0;visited=i-1;$('end').className='';}
+function jump(i){vel=0;i=clamp(i,0,N-1);s=i===N-1?SEND-34:Math.max(0,view(i)-13);finale=0;dwell=0;visited=i-1;$('end').className='';dropFinale();}
 
 function update(dt){
   clock+=dt;
@@ -580,7 +590,8 @@ function update(dt){
     s+=v*dt;
     if(s>=SEND){s=SEND;finale=.001;vel=0;}
   }
-  if(finale>0&&playing){finale+=dt; if(finale>4.6&&!$('end').classList.contains('go')) $('end').className='go'+(G.on?' won':'');}
+  if(playing&&!fin&&!finState&&s>SEND*.6) loadFinale();
+  if(finale>0&&playing){if(!finState) startFinale();}
   else if(!playing){vel=0;body.acc=0;}
   return v;
 }

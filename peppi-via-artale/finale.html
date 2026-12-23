@@ -118,6 +118,8 @@ hand.material.map=loader.load(HAND.src,tx=>{const w=HAND.w,h=w*tx.image.height/t
 
 // ---------- timeline: everything below depends on t only
 const END=6.3, DUR=5.2;
+const EMBED=location.search.includes('embed'), tell=m=>parent.postMessage(m,location.origin);   // inside the game
+let MUTE=false, GOT=null;   // GOT: which shots were earned (null = all)
 // speed ramp [seconds on screen -> scene time]: quick exit, breath before the pinch, snatch, long brake
 const RX=[0,1.25,1.75,2.05,2.45,3.60,4.20,DUR], RY=[0,1.90,2.55,2.80,3.55,4.90,5.60,END];
 const RM=(()=>{const d=RX.slice(1).map((x,i)=>(RY[i+1]-RY[i])/(x-RX[i]));
@@ -133,7 +135,7 @@ function draw(t){
   stops.forEach((m,i)=>{const k=seg(t,1.25+(9-i)*.085,1.75+(9-i)*.085), f=k*k*(2.2-1.2*k);
     m.rotation.x=-Math.PI/2*f; m.scale.setScalar(1+.35*(1-f)); m.material.opacity=1-seg(t,2.0+(9-i)*.05,2.5+(9-i)*.05); m.visible=m.material.opacity>0;});
   cards.forEach((c,i)=>{const k=ease(seg(t,2.95+i*.1,3.75+i*.1)), away=1-k;
-    c.g.visible=k>0; c.g.position.set(c.x*(1+away*1.1),.0015+i*.0002,c.z*(1+away*.35)); c.g.rotation.z=c.r*(1+away*2.2);});
+    c.g.visible=k>0&&(!GOT||!!GOT[i]); c.g.position.set(c.x*(1+away*1.1),.0015+i*.0002,c.z*(1+away*.35)); c.g.rotation.z=c.r*(1+away*2.2);});
   // hand: comes down, pinches, travels with the edge, lets go
   const inn=ease(seg(t,1.95,2.6)), out=ease2(seg(t,5.15,5.9)), grip=Math.sin(Math.PI*seg(t,2.55,2.8));
   hand.visible=t>1.95&&out<1;
@@ -170,11 +172,12 @@ function frame(now){
   if(rg){rg.gain.setTargetAtTime(Math.min(.3,speed(T)*.3)+(a>1.2&&a<2.3?.05:0),ac.currentTime,.04); if(!landed&&a>4.9){landed=true;thud();}}
   if(T<DUR)requestAnimationFrame(frame); else stop();
 }
-function stop(){playing=false;if(rg)rg.gain.setTargetAtTime(0,ac.currentTime,.05);$('again').style.display='block';}
-function play(){audio();ac.resume();const m=$('music');m.currentTime=0;m.volume=.5;m.play().catch(()=>{});$('go').style.display=$('again').style.display='none';playing=true;landed=false;t0=performance.now();requestAnimationFrame(frame);}
+function stop(){playing=false;if(rg)rg.gain.setTargetAtTime(0,ac.currentTime,.05);if(EMBED)tell('fin-done');else $('again').style.display='block';}
+function play(){if(!MUTE){audio();ac.resume();}if(!EMBED){const m=$('music');m.currentTime=0;m.volume=.5;m.play().catch(()=>{});}$('go').style.display=$('again').style.display='none';playing=true;landed=false;t0=performance.now();requestAnimationFrame(frame);}
 $('go').onclick=play;$('again').onclick=play;
 stage.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('button')&&performance.now()-t0>600){T=DUR;draw(END);stop();}});   // tap to skip
-mgr.onLoad=()=>{setTimeout(()=>{draw(0);$('go').disabled=false;$('go').textContent='Guarda il finale ▶';},60);};
+mgr.onLoad=()=>{setTimeout(()=>{draw(0);$('go').disabled=false;$('go').textContent='Guarda il finale ▶';if(EMBED){$('go').style.display='none';tell('fin-ready');}},60);};
+window.__start=(mute,got)=>{MUTE=!!mute;GOT=got||null;play();};
 window.__at=t=>{$('go').style.display='none';draw(warp(t));};
 // QA: highest screen position (NDC, >1 = out of frame) reached by the cut end of the sleeve
 window.__cut=t=>{draw(warp(t));if(!hand.visible)return 9;hand.updateMatrixWorld();cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
