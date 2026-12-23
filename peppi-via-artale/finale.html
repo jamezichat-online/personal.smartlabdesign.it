@@ -110,7 +110,7 @@ const cards=CARDS.map(([x,z,r],i)=>{
 });
 
 // ---------- the hand (pinch point given as a fraction of the picture)
-const HAND={src:'assets/hand.webp?v=2',ax:.524,ay:.911,w:1.04};
+const HAND={src:'assets/hand-lunga.webp',ax:.524,ay:.911,w:1.04};
 const hand=new THREE.Mesh(new THREE.BufferGeometry(),flat({alphaTest:.04,depthTest:false}));hand.renderOrder=5;scene.add(hand);
 const shade=new THREE.Mesh(hand.geometry,flat({color:0x000000,opacity:.3,depthTest:false}));shade.renderOrder=4;scene.add(shade);
 hand.material.map=loader.load(HAND.src,tx=>{const w=HAND.w,h=w*tx.image.height/tx.image.width;
