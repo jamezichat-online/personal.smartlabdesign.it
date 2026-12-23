@@ -42,7 +42,8 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #start{gap:2.6cqw}
 #go,#watch,#again{border:.6cqw solid #fff1d4;color:#fff1d4;font:700 5.6cqw Georgia,serif;padding:2.6cqw 7cqw;border-radius:10cqw;cursor:pointer;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35)}
 #start #go{margin:0;background:#c9402d;font-size:7cqw}
-#prizeNote{display:flex;align-items:center;gap:2.6cqw;width:84%;margin:0 0 1.4cqw;padding:2.4cqw 3.6cqw;box-sizing:border-box;background:#fff1d4;border:.6cqw solid #c9402d;border-radius:4cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35);color:#17353a;font:400 3.7cqw/1.3 Georgia,serif;text-align:left;animation:pulseNote 1.8s ease-in-out infinite}
+#prizeNote{position:absolute;left:7%;top:36%;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;display:flex;align-items:center;gap:2.6cqw;width:86%;margin:0;padding:2.4cqw 3.6cqw;box-sizing:border-box;background:#fff1d4;border:.6cqw solid #c9402d;border-radius:4cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.35);color:#17353a;font:400 3.7cqw/1.3 Georgia,serif;text-align:left;animation:pulseNote 1.8s ease-in-out infinite}
+#prizeNote.on{opacity:1;visibility:visible}
 #prizeNote img{width:13cqw;flex:none}#prizeNote b{display:block;font-size:4.6cqw;color:#c9402d}
 @keyframes pulseNote{50%{transform:scale(1.035)}}
 #start #watch{margin:0;background:#17353a;font-size:4.2cqw}
@@ -115,11 +116,12 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
     <button id="mute" aria-label="Audio">♪</button>
   </div>
   <div id="hud"><b id="hScore">0</b><b id="hStops">Ricordi 0/10</b><b id="hFruit">Arance 0/30</b><b id="hTime">0:00</b></div>
+  <p id="prizeNote"><img src="assets/oranges.webp" alt=""><span><b>Non dimenticare le arance!</b>Raccoglile tutte e 30: ti aspetta un premio speciale</span></p>
   <div id="coach"><div id="coachLook"><i></i><span>Trascina in alto: ti guardi intorno</span></div><div id="coachDrive"><i></i><span class="steps"><b>● Tieni premuto: parti</b><b>↔ Scorri di lato: sterzi</b><b>↓ Trascina il pollice giù: freni</b></span></div></div>
 <div id="toast" role="status"><span></span></div>
   <div id="guide"><i id="ring"></i><span id="gTxt"></span></div>
   <div id="card"><img id="cardImg" alt=""><img id="cardLab" alt=""></div>
-  <div id="start"><p id="prizeNote"><img src="assets/oranges.webp" alt=""><span><b>Non dimenticare le arance!</b>Raccoglile tutte e 30: ti aspetta un premio speciale</span></p><button id="go" disabled>Carico…</button><button id="watch" disabled>Guarda il viaggio</button><small>W gas · S freno · A/D sterzo · P pedali · trascina per guardarti intorno · tocca le arance</small></div>
+  <div id="start"><button id="go" disabled>Carico…</button><button id="watch" disabled>Guarda il viaggio</button><small>W gas · S freno · A/D sterzo · P pedali · trascina per guardarti intorno · tocca le arance</small></div>
   <img id="cover" src="assets/countdown-first.jpg" alt="">
   <video id="count" src="assets/countdown.mp4" playsinline preload="auto"></video>
   <div id="end"><img src="assets/poster.jpg" alt="La locandina completa"><button id="again">Rivivi il viaggio</button>
@@ -347,6 +349,7 @@ function play(dt){                       // player-driven step
 }
 function finish(){
   s=Math.min(s,SEND);vel=0;finale=.001;
+  note(false);
   const got=bays.filter(b=>b.got).length, bonus=got?Math.max(0,Math.round((240-G.time)*got/2)):0;
   G.score=Math.round(G.score+bonus);
   let best=0; try{best=+localStorage.getItem('peppi-best')||0; localStorage.setItem('peppi-best',Math.max(best,G.score));}catch(e){}
@@ -772,8 +775,10 @@ $('mute').onclick=()=>{muted=!muted;$('mute').style.opacity=muted?.45:1;setPlay(
 addEventListener('keydown',e=>{if(!running) return; if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault(); if(e.code==='Space'&&!e.repeat)setPlay(!playing);
   if(e.code==='KeyR'){look=lookY=0;} if(e.code==='KeyP'&&!e.repeat){look=0;lookY=lookY<-.3?0:-.55;} if(G.on){keys[e.code]=true;return;} if(e.code==='ArrowRight') $('next').click(); if(e.code==='ArrowLeft') $('prev').click();});
 
-function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ toast('Raccogli tutte le 30 arance: premio speciale!',4.5); if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,9000);} else setTimeout(()=>{if(running&&G.on&&toastT<=0.2) toast('WASD per guidare · P per i pedali',3.5);},4600);} }
-function begin(game){
+let noteT=0;
+function note(on){clearTimeout(noteT); $('prizeNote').className=on?'on':''; if(on) noteT=setTimeout(()=>note(false),5500);}
+function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ note(true); if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,9000);} else setTimeout(()=>{if(running&&G.on&&toastT<=0.2) toast('WASD per guidare · P per i pedali',3.5);},5800);} }
+function begin(game){ note(false);
   audioInit(); reset(game); $('start').style.display='none';
   const c=$('count'), m=$('music'); $('cover').style.display='block'; c.style.display='block'; c.style.opacity=0; c.currentTime=0; c.muted=muted;
   c.ontimeupdate=()=>{if(c.currentTime>.02)c.style.opacity=1;};   // reveal only once real frames are running
