@@ -87,11 +87,12 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
 #coach div{position:absolute;left:6%;right:6%;display:flex;flex-direction:column;align-items:center;gap:2cqw}
 #coach span{background:rgba(23,53,58,.92);border:.4cqw solid #fff1d4;border-radius:5cqw;padding:1.6cqw 3.4cqw}
 #coach i{width:11cqw;height:11cqw;border-radius:50%;background:rgba(255,241,212,.9);border:.8cqw solid #c9402d;box-shadow:0 0 0 2.4cqw rgba(255,241,212,.28)}
-#coachLook{top:27%}#coachDrive{top:66%}
+#coachLook{top:27%}#coachDrive{top:57%}
+#coach .steps{display:flex;flex-direction:column;gap:1.4cqw;text-align:left}#coach .steps b:last-child{color:#ffc53d}
 #coachLook i{animation:swipeX 1.8s ease-in-out infinite}
-#coachDrive i{animation:steer 2.4s ease-in-out infinite}
+#coachDrive i{animation:steer 3.2s ease-in-out infinite;margin-bottom:7cqw}
 @keyframes swipeX{0%,100%{transform:translateX(-14cqw)}50%{transform:translateX(14cqw)}}
-@keyframes steer{0%{transform:scale(1.25)}20%{transform:none}45%{transform:translateX(-12cqw)}70%{transform:translateX(12cqw)}100%{transform:scale(1.25)}}
+@keyframes steer{0%{transform:scale(1.25)}12%{transform:none}28%{transform:translateX(-12cqw)}44%{transform:translateX(12cqw)}56%{transform:none}74%,86%{transform:translateY(9cqw)}100%{transform:scale(1.25)}}
 #err{left:8%;right:8%;top:40%;z-index:9;color:#17353a;font-size:4cqw;text-align:center;display:none}
 </style>
 </head>
@@ -107,7 +108,7 @@ button:focus-visible{outline:.8cqw solid #f2b31b}
     <button id="mute" aria-label="Audio">♪</button>
   </div>
   <div id="hud"><b id="hScore">0</b><b id="hStops">Ricordi 0/10</b><b id="hTime">0:00</b></div>
-  <div id="coach"><div id="coachLook"><i></i><span>Trascina in alto: ti guardi intorno</span></div><div id="coachDrive"><i></i><span>Tieni premuto: parti · di lato: sterzi · giù: freni</span></div></div>
+  <div id="coach"><div id="coachLook"><i></i><span>Trascina in alto: ti guardi intorno</span></div><div id="coachDrive"><i></i><span class="steps"><b>● Tieni premuto: parti</b><b>↔ Scorri di lato: sterzi</b><b>↓ Trascina il pollice giù: freni</b></span></div></div>
 <div id="toast" role="status"><span></span></div>
   <div id="guide"><i id="ring"></i><span id="gTxt"></span></div>
   <div id="card"><img id="cardImg" alt=""><img id="cardLab" alt=""></div>
@@ -269,12 +270,14 @@ const bays=Array.from({length:N},(_,i)=>{
 });
 const G={on:false,x:.55,yaw:0,steer:0,gas:false,brake:false,score:0,time:0,fruit:0,off:0,wasOff:false,done:false};
 const keys={};
-const TOUCH_HINT='Pollice in basso: guidi · dito in alto: ti guardi intorno · tocca le arance';
+const TOUCH_HINT='Pollice in basso: guidi (trascina giù per frenare) · dito in alto: ti guardi intorno · tocca le arance';
 const T={pad:null,gas:false,brake:false,steer:0,tap:0};                 // thumb on the lower half
 let touchUI=matchMedia('(pointer:coarse)').matches, coachT=0;
 if(touchUI) document.querySelector('#start small').textContent=TOUCH_HINT;
 function padEnd(){T.pad=null;T.gas=T.brake=false;T.steer=0;}
-function coachOff(){coachT=0;$('coach').className='';}
+function coachOff(){clearTimeout(coachT);coachT=0;coachSeen=false;$('coach').className='';}
+let coachSeen=false;
+function coachSoon(){if(coachSeen||!$('coach').className)return;coachSeen=true;clearTimeout(coachT);coachT=setTimeout(coachOff,4500);}
 let toastT=0;
 function toast(t,d){$('toast').firstChild.textContent=t;$('toast').className='on';toastT=d||1.6;}
 function chime(f){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
@@ -722,11 +725,11 @@ $('wrap').addEventListener('pointerdown',e=>{
   if(running&&!finale&&pick(e.clientX,e.clientY)) return;
   const r=stage.getBoundingClientRect();
   if(touch&&G.on&&running&&!finale&&!T.pad&&e.clientY-r.top>r.height*.5){      // below the windscreen: drive
-    T.pad={id:e.pointerId,x:e.clientX,y:e.clientY};T.gas=true;T.brake=false;T.steer=0;coachOff();
+    T.pad={id:e.pointerId,x:e.clientX,y:e.clientY};T.gas=true;T.brake=false;T.steer=0;coachSoon();
     if(!playing) setPlay(true);
   } else {
     if(touch){const n=performance.now(); if(n-T.tap<300){look=lookY=0;} T.tap=n;}
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:look,p:lookY};coachOff();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:look,p:lookY};coachSoon();
   }
   try{$('wrap').setPointerCapture(e.pointerId);}catch(_){}});
 $('wrap').addEventListener('pointermove',e=>{
@@ -756,7 +759,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').style.opacity=muted?.45:1;setPlay(
 addEventListener('keydown',e=>{if(!running) return; if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault(); if(e.code==='Space'&&!e.repeat)setPlay(!playing);
   if(e.code==='KeyR'){look=lookY=0;} if(e.code==='KeyP'&&!e.repeat){look=0;lookY=lookY<-.3?0:-.55;} if(G.on){keys[e.code]=true;return;} if(e.code==='ArrowRight') $('next').click(); if(e.code==='ArrowLeft') $('prev').click();});
 
-function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,6000);} else toast('WASD per guidare · P per i pedali',3.5);} }
+function drive(){ $('count').style.display='none'; $('cover').style.display='none'; if(running) return; running=true; setPlay(true); if(G.on){ if(touchUI){$('coach').className='on';coachT=setTimeout(coachOff,9000);} else toast('WASD per guidare · P per i pedali',3.5);} }
 function begin(game){
   audioInit(); reset(game); $('start').style.display='none';
   const c=$('count'), m=$('music'); $('cover').style.display='block'; c.style.display='block'; c.style.opacity=0; c.currentTime=0; c.muted=muted;
