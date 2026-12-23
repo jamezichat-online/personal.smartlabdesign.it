@@ -110,7 +110,7 @@ const cards=CARDS.map(([x,z,r],i)=>{
 });
 
 // ---------- the hand (pinch point given as a fraction of the picture)
-const HAND={src:'assets/hand.webp?v=2',ax:.524,ay:.911,w:.82};
+const HAND={src:'assets/hand.webp?v=2',ax:.524,ay:.911,w:1.04};
 const hand=new THREE.Mesh(new THREE.BufferGeometry(),flat({alphaTest:.04,depthTest:false}));hand.renderOrder=5;scene.add(hand);
 const shade=new THREE.Mesh(hand.geometry,flat({color:0x000000,opacity:.3,depthTest:false}));shade.renderOrder=4;scene.add(shade);
 hand.material.map=loader.load(HAND.src,tx=>{const w=HAND.w,h=w*tx.image.height/tx.image.width;
@@ -176,6 +176,10 @@ $('go').onclick=play;$('again').onclick=play;
 stage.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('button')&&performance.now()-t0>600){T=DUR;draw(END);stop();}});   // tap to skip
 mgr.onLoad=()=>{setTimeout(()=>{draw(0);$('go').disabled=false;$('go').textContent='Guarda il finale ▶';},60);};
 window.__at=t=>{$('go').style.display='none';draw(warp(t));};
+// QA: highest screen position (NDC, >1 = out of frame) reached by the cut end of the sleeve
+window.__cut=t=>{draw(warp(t));if(!hand.visible)return 9;hand.updateMatrixWorld();cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  const b=hand.geometry.boundingBox||(hand.geometry.computeBoundingBox(),hand.geometry.boundingBox);let m=9;
+  for(let k=0;k<=8;k++){const v=new THREE.Vector3(lerp(b.min.x*.45,b.max.x*.45,k/8),b.max.y,0).applyMatrix4(hand.matrixWorld).project(cam);if(Math.abs(v.x)<1)m=Math.min(m,v.y);}return m;};
 })();
 </script>
 </body>
