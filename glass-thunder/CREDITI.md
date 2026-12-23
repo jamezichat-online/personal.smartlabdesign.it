@@ -10,52 +10,42 @@ Effetti: suoni CC0 1.0 (pubblico dominio), tagliati, mescolati ed equalizzati pe
 ## Pacchetto "40 CC0 water / splash / slime SFX" (raccolta lavenderdotpet/CC0-Public-Domain-Sounds)
 - Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
 - Licenza: CC0 1.0
-- File: loop_bubbles_02.ogg, loop_water_02.ogg, splash_01.ogg, splash_02.ogg, splash_03.ogg, splash_04.ogg, splash_05.ogg, splash_06.ogg, splash_07.ogg, splash_08.ogg, splash_11.ogg, splash_12.ogg, splash_13.ogg, splash_14.ogg, splash_15.ogg
+- File: loop_bubbles_02.ogg, loop_bubbles_1.ogg, loop_rain.ogg, loop_water_02.ogg, splash_01.ogg, splash_02.ogg, splash_03.ogg, splash_04.ogg, splash_05.ogg, splash_06.ogg, splash_07.ogg, splash_08.ogg, splash_11.ogg, splash_12.ogg, splash_13.ogg, splash_14.ogg, splash_15.ogg
 
 ## Pacchetto "100 CC0 SFX 2" (raccolta lavenderdotpet/CC0-Public-Domain-Sounds)
 - Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
 - Licenza: CC0 1.0
 - File: sfx100v2_loop_water_01.ogg
 
-## Team Forbidden, Warfork
+## Pacchetto "25 CC0 bang / firework SFX" (raccolta lavenderdotpet/CC0-Public-Domain-Sounds)
 - Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
 - Licenza: CC0 1.0
-- File: underwater.ogg, water_in.ogg, water_out.ogg
+- File: fw_01.ogg, fw_02.ogg, fw_03.ogg, fw_04.ogg, fw_06.ogg, fw_loop.ogg
 
-## Wyzowl, sfx-kit (github.com/wyzowl/sfx-kit)
+## Ben Burnes (Abstraction), Micro Pack Organic Wooshes
 - Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
 - Licenza: CC0 1.0
-- File: celebration-applause-big.wav, celebration-fireworks.wav, celebration-popper.wav, cinematic-slam-big.wav, cinematic-thunder-massive.wav, impact-deep-soft.wav, click-toggle-on-medium.wav, sting-bold-long.wav, sting-bright-short.wav, sting-minimal-short.wav, shimmer-long-sparkle.wav, whoosh-fast-medium.wav, whoosh-medium-soft.wav, whoosh-slow-medium.wav
+- File: Twirl 2.wav, Twirl 3.wav
+
+## Ben Burnes (Abstraction), Smol Mechanisms
+- Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
+- Licenza: CC0 1.0
+- File: Click Button 3.wav
+
+## Karoryfer Samples (stargatedaw/stargate-sample-pack)
+- Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
+- Licenza: CC0 1.0
+- File: crash_UD_16.wav, canvas_head_drum_with_jingles_14.wav, frame_drum_16.wav, medieval_drum_20.wav, medieval_drum_24.wav, tom_Szpaderski_15.wav
+
+## Sam Gossner, VCSL e VCSO 2 CE (stargatedaw/stargate-sample-pack)
+- Fonte: https://github.com/Robj1925/free-sfx-library (commit 813cc8a)
+- Licenza: CC0 1.0
+- File: BDrumNew_hit_v5_rr1_Sum.wav, BDrumNew_hit_v7_rr1_Sum.wav, gongHit_f.wav
 
 ## qubodup, da jasinski (Freesound 18363) (opengameart.org/content/beach-ocean-waves)
 - Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-11 (commit a9b33a0)
 - Licenza: CC0 1.0
 - File: wave_01_cc0-18363__jasinski__alkaibeach.flac, wave_02_cc0-18363__jasinski__alkaibeach.flac, wave_03_cc0-18363__jasinski__alkaibeach.flac, wave_04_cc0-18363__jasinski__alkaibeach.flac
-
-## Roars Games (opengameart.org/content/nhfea-sound)
-- Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-11 (commit a9b33a0)
-- Licenza: CC0 1.0
-- File: as_r_waterfall.wav
-
-## pauliuw (opengameart.org/content/action-sounds)
-- Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-11 (commit a9b33a0)
-- Licenza: CC0 1.0
-- File: Drop In Water.wav
-
-## Écrivain (opengameart.org/content/random-sfx)
-- Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-11 (commit a9b33a0)
-- Licenza: CC0 1.0
-- File: Muck Bubbles.wav
-
-## Rango Mango (opengameart.org/content/solo-seagull-sound-effects)
-- Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-10 (commit 538d3bd)
-- Licenza: CC0 1.0
-- File: Seagull Ambient 3.wav, Seagull Ambient 5.wav, Seagull Big Ambient 2.wav
-
-## SketchMan3 (opengameart.org/content/wind-whoosh-loop)
-- Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-10 (commit 538d3bd)
-- Licenza: CC0 1.0
-- File: wind woosh loop.ogg
 
 ## isaiah658 (opengameart.org/content/ambient-bird-sounds)
 - Fonte: https://github.com/zuujis-cc0/opengameart-sound-effect-10 (commit 538d3bd)
