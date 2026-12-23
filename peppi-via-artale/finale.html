@@ -110,14 +110,21 @@ const cards=CARDS.map(([x,z,r],i)=>{
 });
 
 // ---------- the hand (pinch point given as a fraction of the picture)
-const HAND={src:'assets/hand.webp',ax:.5352,ay:0.8727,w:.58};
+const HAND={src:'assets/hand.webp?v=2',ax:.524,ay:.911,w:.82};
 const hand=new THREE.Mesh(new THREE.BufferGeometry(),flat({alphaTest:.04,depthTest:false}));hand.renderOrder=5;scene.add(hand);
 const shade=new THREE.Mesh(hand.geometry,flat({color:0x000000,opacity:.3,depthTest:false}));shade.renderOrder=4;scene.add(shade);
 hand.material.map=loader.load(HAND.src,tx=>{const w=HAND.w,h=w*tx.image.height/tx.image.width;
   hand.geometry=new THREE.PlaneGeometry(w,h).translate((.5-HAND.ax)*w,(HAND.ay-.5)*h,0);shade.geometry=hand.geometry;shade.material.map=tx;shade.material.needsUpdate=true;});
 
 // ---------- timeline: everything below depends on t only
-const END=6.6;
+const END=6.3, DUR=5.2;
+// speed ramp [seconds on screen -> scene time]: quick exit, breath before the pinch, snatch, long brake
+const RX=[0,1.25,1.75,2.05,2.45,3.60,4.20,DUR], RY=[0,1.90,2.55,2.80,3.55,4.90,5.60,END];
+const RM=(()=>{const d=RX.slice(1).map((x,i)=>(RY[i+1]-RY[i])/(x-RX[i]));
+  return RX.map((x,i)=>i===0?1:i===RX.length-1?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));})();       // monotone Hermite: never stops, never reverses
+function warp(x){if(x<=0)return 0;if(x>=DUR)return END;let i=0;while(x>RX[i+1])i++;
+  const h=RX[i+1]-RX[i],u=(x-RX[i])/h,u2=u*u,u3=u2*u;
+  return (2*u3-3*u2+1)*RY[i]+(u3-2*u2+u)*h*RM[i]+(-2*u3+3*u2)*RY[i+1]+(u3-u2)*h*RM[i+1];}
 function draw(t){
   const rise=ease2(seg(t,.15,1.9));                        // out of the car, up to the zenith
   const lift=ease2(seg(t,2.75,4.9)), u=t-4.9;
@@ -134,7 +141,7 @@ function draw(t){
   hand.scale.setScalar(1-grip*.035);
   const gap=.022+(1-grip)*.03+lift*.02; shade.visible=hand.visible; shade.position.set(hand.position.x+gap,hand.position.y-.004,hand.position.z+gap*1.4); shade.rotation.copy(hand.rotation); shade.scale.copy(hand.scale);
   // camera: driver's eye -> zenith, a step back while the paper travels, then the push that fills the frame
-  const back=ease(seg(t,1.7,2.9)), push=ease2(seg(t,4.6,6.3));
+  const back=ease(seg(t,1.7,2.9)), push=ease2(seg(t,4.25,6.3));
   const D=lerp(lerp(D1,4.15,back),D1,push);
   const tilt=back*(1-push);                                 // lean in while the paper travels: the curl reads
   cam.fov=lerp(68,40,rise);cam.updateProjectionMatrix();
@@ -155,20 +162,20 @@ function audio(){
   rustle=ac.createBufferSource();rustle.buffer=b;rustle.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=.6;rg=ac.createGain();rg.gain.value=0;rustle.connect(f).connect(rg).connect(ac.destination);rustle.start();
 }
 function thud(){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.22);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4);}
-const speed=t=>Math.abs(ease2(seg(t+.03,2.75,4.9))-ease2(seg(t-.03,2.75,4.9)))/.06;
+const speed=x=>Math.abs(ease2(seg(warp(x+.03),2.75,4.9))-ease2(seg(warp(x-.03),2.75,4.9)))/.06;
 
 let T=0,playing=false,t0=0,landed=false;
 function frame(now){
-  if(!playing)return; T=Math.min(END,(now-t0)/1000); draw(T);
-  if(rg){rg.gain.setTargetAtTime(Math.min(.3,speed(T)*.3)+(T>1.2&&T<2.3?.05:0),ac.currentTime,.04); if(!landed&&T>4.9){landed=true;thud();}}
-  if(T<END)requestAnimationFrame(frame); else stop();
+  if(!playing)return; T=Math.min(DUR,(now-t0)/1000); const a=warp(T); draw(a);
+  if(rg){rg.gain.setTargetAtTime(Math.min(.3,speed(T)*.3)+(a>1.2&&a<2.3?.05:0),ac.currentTime,.04); if(!landed&&a>4.9){landed=true;thud();}}
+  if(T<DUR)requestAnimationFrame(frame); else stop();
 }
 function stop(){playing=false;if(rg)rg.gain.setTargetAtTime(0,ac.currentTime,.05);$('again').style.display='block';}
 function play(){audio();ac.resume();const m=$('music');m.currentTime=0;m.volume=.5;m.play().catch(()=>{});$('go').style.display=$('again').style.display='none';playing=true;landed=false;t0=performance.now();requestAnimationFrame(frame);}
 $('go').onclick=play;$('again').onclick=play;
-stage.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('button')&&performance.now()-t0>600){T=END;draw(T);stop();}});   // tap to skip
+stage.addEventListener('pointerdown',e=>{if(playing&&!e.target.closest('button')&&performance.now()-t0>600){T=DUR;draw(END);stop();}});   // tap to skip
 mgr.onLoad=()=>{setTimeout(()=>{draw(0);$('go').disabled=false;$('go').textContent='Guarda il finale ▶';},60);};
-window.__at=t=>{$('go').style.display='none';draw(t);};
+window.__at=t=>{$('go').style.display='none';draw(warp(t));};
 })();
 </script>
 </body>
