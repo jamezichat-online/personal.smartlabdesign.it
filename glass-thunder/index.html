@@ -4699,26 +4699,27 @@ vec3 clouds(vec3 d,vec3 c){
         vec2 w=vec2(az*cos(vC.y),el*(kind==2.?3.:1.25))/max(vC.z,.02);
         vec2 warp=vec2(fb(w*3.1+seed),fb(w*3.1+seed+17.))-.49;
         vec2 wf=vec2(fb(w*11.+seed+5.),fb(w*11.+seed+29.))-.49;
-        p+=warp*(kind==2.?1.1:.75)+wf*.38;
+        vec2 wh=vec2(fb(w*31.+seed+3.),fb(w*31.+seed+41.))-.49;
+        p+=warp*(kind==2.?1.1:.80)+wf*.62+wh*.34;
         float r=length(p);
         if(r>1.) discard;
-        float a=smoothstep(1.,kind==2.?.15:.8,r);
+        float er=fb(w*22.+seed+11.), a=smoothstep(1.,kind==2.?.15:.34,r+(er-.48)*.55*smoothstep(.25,.9,r));
         if(kind==2.) a*=smoothstep(.3,.72,fb(vec2(w.x*2.2,w.y*5.)+seed))*1.25;
         vec3 nl=vec3(p,sqrt(max(0.,1.-r*r)));
         vec2 gq=vec2((az-vC.x)*cos(vC.y)/vC.z,(el-vC.y)/vC.w);
         vec3 ng=normalize(vec3(gq.x*.9,(gq.y-.45)*1.3,.75));
-        vec3 n=normalize(nl*.85+ng*.7+vec3(warp*.5,0.));
+        vec3 n=normalize(nl*.42+ng*.95+vec3(warp*.75+wf*.85+wh*.5,0.));
         float rel=sin(uSunAz-vC.x);
         vec3 L=normalize(vec3(rel*.85,.72,.42));
         float li=smoothstep(-.35,.95,dot(n,L));
         float hgt=clamp(gq.y*.95+.06,0.,1.);
-        vec3 shade=mix(vec3(.27,.39,.62),vec3(.55,.66,.86),hgt);
+        vec3 shade=mix(vec3(.35,.45,.62),vec3(.62,.72,.88),hgt);
         vec3 lit=vec3(.99,.955,.915);
-        vec3 col=mix(shade,lit,clamp(li*(.42+.75*hgt),0.,1.));
+        vec3 col=mix(shade,lit,clamp(li*(.66+.62*hgt),0.,1.));
         vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
         float mu=max(dot(d,uSun),0.);
         col+=vec3(1.,.74,.46)*pow(mu,9.)*(.06+.35*smoothstep(.55,1.,r));
-        col*=.92+.16*smoothstep(.3,.7,fb(w*10.+seed));
+        col*=.86+.24*smoothstep(.28,.72,fb(w*10.+seed)*.6+er*.4);
         // base piatta e foschia calda sull'orizzonte
         a*=smoothstep(-.004,.012,el-vC.y-.002+(fb(w*7.+seed)-.5)*.016);
         float haze=1.-smoothstep(.012,.085,el);
@@ -4814,7 +4815,7 @@ vec3 clouds(vec3 d,vec3 c){
     // ombra del surfer, piu' morbida quando e' in alto
     vec4 sp=uShM*vec4(vP,1.); vec2 su=sp.xy*.5+.5; float srf=0.;
     if(all(lessThan(abs(sp.xy),vec2(.98)))&&dot(uShP-vP,uSun)>-.6){ float bl=.006+.004*clamp(length(uShP-vP)-1.,0.,6.);
-      for(int i=0;i<8;i++){ float a=float(i)*2.4+.4; srf+=texture2D(uSh,su+vec2(cos(a),sin(a))*bl*sqrt((float(i)+.5)/8.)).a; } srf/=8.; }
+      for(int i=0;i<8;i++){ float a=float(i)*2.4+.4; srf+=texture2D(uSh,su+vec2(cos(a),sin(a))*bl*sqrt((float(i)+.5)/8.)).a; } srf/=8.; srf*=smoothstep(.98,.62,max(abs(sp.x),abs(sp.y))); }
     float tubeO=1.;
     if(uHero>.5){
       float hs0=heroS(Q), Hm=HH*amp, sx=vP.z-vU+D, inn=smoothstep(1.7,2.6,D)*smoothstep(.02,.22,hs0)*curl;
@@ -4830,9 +4831,10 @@ vec3 clouds(vec3 d,vec3 c){
     vec2 f=vec2(vX,vU-.62*(vH-top)*clamp(D/4.,-1.,1.)*(1.-smoothstep(18.,38.,abs(D))));
     vec4 w1=texture2D(uWave,f/43.+vec2(.004,-.017)*t), w2=texture2D(uWave,mat2(.8,.6,-.6,.8)*f/13.7+vec2(.011,-.037)*t), w3=texture2D(uWave,mat2(.6,-.8,.8,.6)*f/3.9+vec2(-.03,-.075)*t);
     vec2 s2=w2.xy*mat2(.8,.6,-.6,.8), s3=w3.xy*mat2(.6,-.8,.8,.6);
+    float cap=(1.-smoothstep(10.,55.,dist))*uHero; vec4 w4=vec4(0.); if(cap>0.) w4=texture2D(uWave,mat2(.28,.96,-.96,.28)*f/1.37+vec2(.06,-.13)*t); vec2 s4=w4.xy*mat2(.28,.96,-.96,.28);
     float k1=mix(1.15,.55,face)*uRuf, k2=mix(1.,.62,face)*uRuf, k3=mix(.62,.42,face)*uRuf;
-    vec2 s=w1.xy*k1+s2*k2+s3*k3;
-    float var=max(w1.w-dot(w1.xy,w1.xy),0.)*k1*k1+max(w2.w-dot(w2.xy,w2.xy),0.)*k2*k2+max(w3.w-dot(w3.xy,w3.xy),0.)*k3*k3+.0022;
+    float k4=mix(.46,.34,face)*uRuf*cap; vec2 s=w1.xy*k1+s2*k2+s3*k3+s4*k4;
+    float var=max(w1.w-dot(w1.xy,w1.xy),0.)*k1*k1+max(w2.w-dot(w2.xy,w2.xy),0.)*k2*k2+max(w3.w-dot(w3.xy,w3.xy),0.)*k3*k3+max(w4.w-dot(w4.xy,w4.xy),0.)*k4*k4+.0022;
     // campo interattivo: scia, increspature e schiuma lasciate dalla tavola
     vec2 fu=(vec2(vX,vU)-uFOrg)/${WD.toFixed(1)}+.5; float wake=0.;
     if(all(greaterThan(fu,vec2(.01)))&&all(lessThan(fu,vec2(.99)))){
@@ -4898,8 +4900,9 @@ vec3 clouds(vec3 d,vec3 c){
     if(uHero>.5){ q+=(vec2(hB.b,hE.b)-.5)*3.2+(hE.g-.5)*.5; hA=texture2D(uHT,q/11.+s*.002); pat=.30+hA.r*.62+(hA.g-.5)*.3; }
     else { q+=(vec2(noise(q*.33),noise(q*.33+31.))-.5)*2.0+(vec2(noise(q*1.3+7.),noise(q*1.3+53.))-.5)*.35+s*.2; pat=texture2D(uFoam,q/9.7).r*.40+texture2D(uFoam,mat2(.8,.6,-.6,.8)*q/3.3).r*.32+texture2D(uFoam,q/1.1).b*.12+(fbm(q*.55)-.3)*.55; }
     pat=mix(pat,.42,fz*.7);
+    float nr=1.-smoothstep(22.,85.,dist), fd=-1.; vec4 hD=vec4(.5); if(uHero>.5&&nr>0.) hD=texture2D(uHT,mat2(.6,.8,-.8,.6)*q/2.3+s*.012); float mic=(hD.r*.75+hD.g*.25-.50)*.46*nr;
     float foam=smoothstep(1.04-rho*1.02,1.42-rho*.98,pat+.26+.14*rho+smoothstep(.62,1.,rho)*.38);
-    if(uHero>.5){ float th=mix(.98,.22,clamp(rho,0.,1.)), w0=.045+.12*fz; foam=smoothstep(th-w0,th+w0,hA.r+(hA.g-.5)*.24)*smoothstep(.05,.22,rho); }
+    if(uHero>.5){ float th=mix(.98,.22,clamp(rho,0.,1.)), w0=.045+.12*fz; fd=hA.r+(hA.g-.5)*.24-th; foam=smoothstep(-w0,w0,fd+mic)*smoothstep(.05,.22,rho); fd=mix(-1.,fd,smoothstep(.05,.22,rho)); }
     // lacework: filamenti di schiuma tirati su lungo il profilo (advezione verso la cresta)
     if(uHero>.5){
       float wall=smoothstep(2.0,4.2,D)*(1.-smoothstep(15.,23.,D))*smoothstep(.3,.6,amp);
@@ -4909,22 +4912,22 @@ vec3 clouds(vec3 d,vec3 c){
       cover=smoothstep(.37,.78,cover-.13*(1.-smoothstep(.4,1.4,uChop))-.05*smoothstep(12.,17.,D)+.07*exp(-pow((D-3.6)/2.2,2.))+.05*exp(-pow((D-14.)/3.,2.))-.06*exp(-pow((D-8.)/2.6,2.)));
       // stessa trama, soglia diversa: chiazze dense al centro, filigrana sui margini, poi frammenti
       float web=hA.r*.72+hC.r*.28, thr=mix(.86,.36,cover), aa=.035+.10*fz;
-      float lace=smoothstep(thr-aa,thr+aa,web+(hC.g-.5)*.22)*smoothstep(.02,.16,cover)*wall;
+      float ld=web+(hC.g-.5)*.22-thr, lg=smoothstep(.02,.16,cover)*wall, lace=smoothstep(-aa,aa,ld+mic)*lg; fd=max(fd,mix(-1.,ld,lg));
       foam=max(foam,lace*mix(.80,.97,cover)*(1.-.45*smoothstep(90.,260.,dist)));
       // scia: nastro d'acqua battuta, bordo mangiato dalla trama, due linee di rail piu' vive
       float wn=hC.r*.6+hA.r*.4-.45, wk=smoothstep(.20,.44,wake+wn*(.62+.5*(1.-wake))*(1.-wake*.7)), core=smoothstep(.35,.85,wake*.75+wn*.8+.1);
-      foam=max(foam*(1.-wk*.3),wk*(.42+.58*core)); pat=mix(pat,.62+.5*hC.g,wk*.7);
+      foam=max(foam*(1.-wk*.3),wk*(.42+.58*core)*(1.-.45*nr*(1.-core)*smoothstep(.55,.30,hD.r))); fd=max(fd,mix(-1.,core*.34,wk)); pat=mix(pat,.62+.5*hC.g,wk*.7);
       // parete: piede profondo, cresta chiara
       col*=mix(1.,.78+.30*smoothstep(.15,.9,vH/max(top,.1)),wall);
     }
     // bolle in sospensione: alone turchese lattiginoso attorno e sotto la schiuma
-    float milk=smoothstep(.12,.8,rho)*(1.-foam); col=mix(col,mix(uW0*2.2+vec3(.02,.02,0.),uW2*1.05+vec3(.10,.05,.02),sunV),milk*mix(.55,.28,uHero));
+    float thick=mix(1.,smoothstep(.0,.26,fd),nr*uHero), milk=max(smoothstep(.12,.8,rho),uHero*nr*smoothstep(-.20,.04,fd)*1.5)*(1.-foam); col=mix(col,mix(uW0*2.2+vec3(.02,.02,0.),uW2*1.05+vec3(.10,.05,.02),sunV),milk*mix(.55,.28,uHero));
     float gx,gy; if(uHero>.5){ vec4 gA=texture2D(uHT,q/11.+vec2(.0035,.0)), gB=texture2D(uHT,q/11.+vec2(.0,.0035)); gx=(gA.r-hA.r)*.55; gy=(gB.r-hA.r)*.55; }
     else { gx=texture2D(uFoam,q/9.7+vec2(.004,0.)).r-texture2D(uFoam,q/9.7-vec2(.004,0.)).r; gy=texture2D(uFoam,q/9.7+vec2(0.,.004)).r-texture2D(uFoam,q/9.7-vec2(0.,.004)).r; }
     vec3 Nf=normalize(Ng-T*(gx*1.6+s.x*.6)-B*(gy*1.6+s.y*.6));
     float lit=clamp(dot(Nf,uSun)*1.05+.32,0.,1.15)*sunV, thru=front*pow(max(dot(-V,uSun),0.),3.)*.25;
     vec3 fc=vec3(.43,.56,.63)*(.80+.35*pat+.2*Nf.y)+vec3(.80,.62,.42)*(lit+thru);
-    if(uHero>.5) fc*=mix(vec3(1.),uCT.rgb/max(uCT.r,max(uCT.g,uCT.b)),.55);
+    if(uHero>.5){ fc*=mix(vec3(1.),uCT.rgb/max(uCT.r,max(uCT.g,uCT.b)),.55); fc*=mix(1.,.74+.46*hD.r,nr); fc=mix(mix(fc,uW2*(.35+.75*sunV)+.10,.42),fc,thick); foam*=mix(.72,1.,thick); }
     col=mix(col,fc,clamp(foam,0.,1.)*mix(.95,.8,fz));
     // vista da sotto: finestra di Snell, riflessione interna, schiuma in controluce, assorbimento con la distanza
     if(uUnder>.5){
@@ -4948,23 +4951,25 @@ vec3 clouds(vec3 d,vec3 c){
       if(D<.70) u=.62*clamp((D+.84)/1.54,0.,1.); else if(D<1.68) u=mix(.62,1.,(D-.70)/.98); else if(D<2.94) u=mix(1.,.80,(D-1.68)/1.26); else if(D<4.48) u=mix(.80,.36,(D-2.94)/1.54); else u=.36*(1.-clamp((D-4.48)/1.68,0.,1.));
       float age=u*hs*T0, an=u*hs, lab=t-age+(1.-smoothstep(.0,.22,hs))*D*.35;
       float born=smoothstep(.02,.30,hs), jet=curl*smoothstep(-2.6,-.6,D)*(1.-smoothstep(mix(2.2,4.4,born),mix(3.4,6.2,born),D))*mix(.55,1.,born);
+      vec3 tint=mix(vec3(1.),uCT.rgb/max(uCT.r,max(uCT.g,uCT.b)),.62);   // bianchi illuminati dal cielo dello spot
+      if(curl>0.){
       // turbolenza: cresce con l'eta' e sposta il disegno
       vec4 j0=texture2D(uHT,vec2(vX/31.,lab/9.)); float jx=vX+(j0.b-.5)*(1.6+2.2*an);
       vec4 j1=texture2D(uHT,vec2(jx/13.,lab/5.2)), j2=texture2D(uHT,vec2(jx/4.7+.31,lab/2.1+.2));
-      float fib=j1.a*.55+j2.a*.45;                                       // fibre sottili, allungate dalla caduta
+      vec4 j3=texture2D(uHT,vec2(jx/6.3+.6,lab/2.9)+(j1.rg-.5)*.05); float lump=j3.r*.62+j3.g*.38, fib=mix(j1.a*.55+j2.a*.45,(j1.a*.55+j2.a*.45)*.42+lump*.58,.35+.45*smoothstep(.05,.6,an));                                       // fibre sottili, allungate dalla caduta
       // cortina: bianca e compatta; l'acqua verde si intravede solo in gruppi di fessure, soprattutto vicino allo stacco
-      float gap=smoothstep(.50,.74,j0.b+.20*(1.-smoothstep(.10,.55,an))-.05), slit=1.-smoothstep(.36,.50,fib+.10*(1.-gap));
-      float white=mix(smoothstep(.40,.62,fib+.42*smoothstep(.0,.30,an)+.12*(j1.r-.5)),1.,smoothstep(.12,.40,an))*(1.-.80*slit*gap);
-      vec3 jc=mix(vec3(.62,.74,.79),vec3(.93,.98,1.01),smoothstep(.25,.68,fib*.75+j1.g*.25))*(.94+.10*j0.g);
+      float gap=smoothstep(.50,.74,j0.b+.20*(1.-smoothstep(.10,.55,an))-.05), slit=1.-smoothstep(.26,.54,fib+.10*(1.-gap));
+      float white=mix(smoothstep(.40,.62,fib+.42*smoothstep(.0,.30,an)+.12*(j1.r-.5)),1.,smoothstep(.12,.40,an))*(1.-.62*slit*gap);
+      vec3 jc=mix(vec3(.56,.70,.76),vec3(.95,.99,1.01),smoothstep(.22,.74,fib*.6+lump*.4))*(.90+.18*j0.g);
       // faccia interna vista da fuori (maglia rada che buca la cortina): si dipinge come la cortina
       float bk=step(dot(vN,cameraPosition-vP),0.)*step(1.68,D)*step(D,6.4)*smoothstep(.3,.6,curl)*(1.-uUnder); jet=max(jet,bk); white=max(white,bk*.94); sunV=mix(sunV,max(sunV,.8),bk); tubeO=mix(tubeO,1.,bk);
-      vec3 tint=mix(vec3(1.),uCT.rgb/max(uCT.r,max(uCT.g,uCT.b)),.62);   // bianchi illuminati dal cielo dello spot
       col=mix(col,jc*tint*(.78+.34*sunV),jet*white);
       // rottura: verso la punta (acqua piu' vecchia, lamina piu' sottile) la cortina si apre in fili e poi in grana
-      float tip=smoothstep(.50,1.,u), thin=smoothstep(.15,1.,an), body2=fib*.62+j2.g*.38;
+      float tip=smoothstep(.50,1.,u), thin=smoothstep(.15,1.,an), body2=fib*.45+j2.g*.25+lump*.30;
       float hole=tip*tip*(.44+.34*thin)*smoothstep(.10,.50,hs)+(D>1.68?.20*tip*smoothstep(.1,.5,hs):0.);
       float a2=clamp((body2-hole+.02)*mix(11.,4.,tip*tip),0.,1.);
       alpha=mix(1.,a2,smoothstep(.15,.5,curl)*smoothstep(.0,.12,hs)*step(-.84,D)*step(D,6.2));
+      }
       float crestLine=exp(-pow(D/1.5,2.))*smoothstep(.42,.72,noise(vec2(vX*1.1,vU*1.6))*.6+noise(vec2(vX*3.7,vU*4.))*.4)*smoothstep(.45,.8,amp)*(1.-born*curl);
       col=mix(col,vec3(.84,.94,1.0)*tint*(.76+.3*sunV),crestLine*.85);
     }
@@ -4985,12 +4990,15 @@ vec3 clouds(vec3 d,vec3 c){
       void main(){ vQ=position.xy; vK=mis.y; vS=mis.w; vec4 m=viewMatrix*vec4(off.xyz,1.);
         vec2 v=(mat3(viewMatrix)*(vel.xyz-uCamV*.75)).xy; float l=length(v), s=off.w; vec2 a,b; float st;
         if(vK<.5){ float c=cos(mis.z),n=sin(mis.z); a=vec2(c,n); b=vec2(-n,c); st=1.+min(l*.016,.55); vec2 dir=l>.01?v/l:vec2(1.,0.); vec2 o=a*position.x*s+b*position.y*s; o+=dir*dot(dir,o)*(st-1.); m.xy+=o; }
-        else { a=l>.01?v/l:vec2(1.,0.); b=vec2(-a.y,a.x); st=1.+l*.012/max(s,.012); m.xy+=a*position.x*s*min(st,8.)+b*position.y*s; }
-        float vr=mod(floor(vel.w),4.); vUv=(vec2(mod(vr,2.),floor(vr*.5))+position.xy*.48+.5)*.5;
+        else { a=l>.01?v/l:vec2(1.,0.); b=vec2(-a.y,a.x); s=s*3.6+.02; st=1.+l*.0045/max(s,.012); m.xy+=a*position.x*s*min(st,2.6)+b*position.y*s; }
+        float vr=mod(floor(vel.w),4.); vUv=vK<.5?(vec2(mod(vr,2.),floor(vr*.5))+position.xy*.48+.5)*.5:vec2(mis.z,-m.z);
         vec3 L=mat3(viewMatrix)*uSun; vL=vec3(dot(L.xy,a),dot(L.xy,b),L.z);
-        vA=mis.x*smoothstep(1.2,vK<.5?7.:2.,-m.z)*(vK<.5?1.:min(1.,3./sqrt(st))); gl_Position=projectionMatrix*m; }`,fragmentShader:`uniform sampler2D uPuff; uniform float uCool; uniform vec3 uTint; varying vec2 vQ,vUv; varying float vA,vK,vS; varying vec3 vL;
+        vA=mis.x*smoothstep(1.2,vK<.5?7.:2.,-m.z)*(vK<.5?1.:1.); gl_Position=projectionMatrix*m; }`,fragmentShader:`uniform sampler2D uPuff; uniform float uCool; uniform vec3 uTint; varying vec2 vQ,vUv; varying float vA,vK,vS; varying vec3 vL;
       void main(){
-        if(vK>.5){ float a=smoothstep(1.,.25,length(vQ))*vA; if(a<.01) discard; gl_FragColor=vec4(mix(vec3(.50,.66,.76),vec3(1.12,1.04,.94),vS),a); return; }
+        if(vK>.5){ // un grappolo di goccioline di misure diverse, non un ovale: stesso numero di istanze, sei volte le gocce
+          float a=0.,hi=0.; for(int i=0;i<6;i++){ vec3 k=fract(sin(vec3(vUv.x*91.7,vUv.x*47.3,vUv.x*63.1)+float(i)*vec3(12.9,78.2,37.7))*vec3(43758.5,22578.1,19642.3));
+            float R=min(.30,mix(.030,.175,k.z*k.z*k.z)*(1.+vUv.y*.11)), d=length(vQ-(k.xy*2.-1.)*(.95-R))/R; a=max(a,smoothstep(1.,.35,d)*mix(.55,1.,k.x)); hi=max(hi,smoothstep(.55,.0,d)); }
+          a*=vA; if(a<.01) discard; gl_FragColor=vec4(mix(vec3(.42,.54,.62),vec3(1.02,.98,.92),vS*(.45+.55*hi))+hi*vS*.22,a); return; }
         vec4 p=texture2D(uPuff,vUv); float a=smoothstep(.02,.95,p.a)*vA; if(a<.004) discard;
         float li=mix(1.-p.r,p.r,vL.x*.5+.5)*abs(vL.x)+mix(1.-p.g,p.g,vL.y*.5+.5)*abs(vL.y)+mix(p.b*1.25,p.r*.5+p.g*.5,vL.z*.5+.5)*abs(vL.z); li/=abs(vL.x)+abs(vL.y)+abs(vL.z);
         vec3 c=mix(vec3(.50,.60,.67)*(.62+.55*p.g)+vec3(.95,.77,.54)*li*1.05*vS,vec3(.66,.76,.80)*(.85+.25*p.g)+vec3(.30,.29,.27)*li*vS,uCool); c*=mix(vec3(1.),uTint,uCool); a*=mix(1.,.80+.20*a,uCool);
