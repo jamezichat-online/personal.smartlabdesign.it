@@ -58,4 +58,4 @@ Effetti: suoni CC0 1.0 (pubblico dominio), tagliati, mescolati ed equalizzati pe
 - File: background wind.wav
 
 ## Musiche
-Generate con Google Gemini: Against the Rising Gale (menu), Saltwater Meridian (Libeccio), Iron Against the Tide (Teahupo'o), The Gilded Chase (Uluwatu), Salt Spray and Shredded Grip (Pipeline), Siege of the Iron Gate (Nazaré).
+Generate con Google Gemini: Against the Rising Gale (menu), Saltwater Meridian (Capo Mannu), Iron Against the Tide (Teahupo'o), The Gilded Chase (Uluwatu, Jeffreys Bay), Salt Spray and Shredded Grip (Pipeline), Siege of the Iron Gate (Nazaré, Jaws).
