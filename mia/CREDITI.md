@@ -15,7 +15,7 @@ Modello 3D "Mikasa Ball V200W" di vital-krig (CGTrader, licenza Royalty Free), c
 I palloni MVA200, MVL200, tricolore e in cuoio sono disegnati per il gioco: pannelli, cuciture e colori calcolati, nessun modello di terzi.
 
 ## Palazzetti
-Ricostruzioni originali modellate e calcolate in Blender (Cycles) osservando fotografie pubbliche, con proporzioni stimate: non sono rilievi e non contengono immagini di terzi.
+Ricostruzioni originali modellate e calcolate in Blender (Cycles) osservando fotografie pubbliche, con proporzioni stimate: non sono rilievi e non contengono immagini di terzi. Le statue del Foro Italico sono interpretazioni generate con Tripo (tripo3d.ai) da descrizioni testuali e poi rifinite e illuminate per il gioco: non sono scansioni delle opere originali.
 
 ## Codice e font
 - three.js, licenza MIT
