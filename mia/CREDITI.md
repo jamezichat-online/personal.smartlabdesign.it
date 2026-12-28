@@ -8,6 +8,12 @@ Registrazioni dichiarate CC0 1.0 (pubblico dominio), tagliate, equalizzate e riv
 - Luisa_Sanchez, Volleyball spike: freesound.org/s/813420 e freesound.org/s/816991
 - Nolosoelite, Basketball & Shoes squeaking, Kempton Park Indoor courts: freesound.org/s/708443
 - leonelmail, room tone: freesound.org/s/329533
+- savataivanov, passi sulla sabbia: freesound.org/s/384082
+- aglinder, passi su terra battuta: freesound.org/s/264474
+- xkeril, passi su pietra: freesound.org/s/677069
+- PMarcy, passi su legno: freesound.org/s/399309
+- DDT197, passi su metallo: freesound.org/s/445776
+- Yuval, passi sull'erba: freesound.org/s/206030
 
 ## Pallone
 Modello 3D "Mikasa Ball V200W" di vital-krig (CGTrader, licenza Royalty Free), convertito per il web. Mikasa e V200W sono marchi di Mikasa Corporation.
