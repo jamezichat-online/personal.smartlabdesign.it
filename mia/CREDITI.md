@@ -19,6 +19,7 @@ Registrazioni dichiarate CC0 1.0 (pubblico dominio), tagliate, equalizzate e riv
 Modello 3D "Mikasa Ball V200W" di vital-krig (CGTrader, licenza Royalty Free), convertito per il web. Mikasa e V200W sono marchi di Mikasa Corporation.
 
 I palloni MVA200, MVL200, tricolore e in cuoio sono disegnati per il gioco: pannelli, cuciture e colori calcolati, nessun modello di terzi.
+I palloni da beach MIA! Riviera, Adria e Tramonto sono disegni originali del gioco.
 
 ## Palazzetti
 Ricostruzioni originali modellate e calcolate in Blender (Cycles) osservando fotografie pubbliche, con proporzioni stimate: non sono rilievi e non contengono immagini di terzi. Le statue del Foro Italico sono interpretazioni generate con Tripo (tripo3d.ai) da descrizioni testuali e poi rifinite e illuminate per il gioco: non sono scansioni delle opere originali.
